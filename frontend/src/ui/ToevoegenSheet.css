@@ -1,0 +1,53 @@
+.toevoegen { display: flex; flex-direction: column; gap: var(--r-3); }
+
+/* Twee grote keuzes: makkelijk te raken met de duim */
+.toevoegen__optie {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--r-3) var(--r-4);
+  border: var(--rand);
+  border-color: var(--kl-rand-sterk);
+  border-radius: var(--hoek);
+  background: transparent;
+  color: var(--kl-tekst);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duur-snel), border-color var(--duur-snel);
+}
+.toevoegen__optie:hover { background: var(--kl-vlak-hover); border-color: var(--kl-tekst-zwak); }
+.toevoegen__optie > svg:first-child { width: 28px; height: 28px; flex: none; color: var(--kl-accent); }
+.toevoegen__tekst { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.toevoegen__tekst strong { font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
+.toevoegen__tekst span { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.toevoegen__pijl { width: 20px; height: 20px; flex: none; color: var(--kl-tekst-zwak); }
+
+/* Zoekveld over de volle breedte */
+.zoekveld-vol { position: relative; display: block; }
+.zoekveld-vol svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--kl-tekst-zwak);
+  pointer-events: none;
+}
+.zoekveld-vol .invoer { padding-left: 36px; }
+
+/* Apparatenlijst om uit te kiezen */
+.toevoegen__lijst { list-style: none; margin: 0; padding: 0; border: var(--rand); border-radius: var(--hoek); }
+.toevoegen__lijst li + li { border-top: var(--rand); }
+.toevoegen__apparaat {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.toevoegen__apparaat .rij__hoofd { flex-direction: column; align-items: stretch; gap: 0; }

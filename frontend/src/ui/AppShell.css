@@ -125,7 +125,7 @@
     bottom: 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     align-items: center;
     height: calc(var(--tabbalk-hoogte) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);

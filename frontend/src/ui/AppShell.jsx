@@ -5,7 +5,6 @@ import {
   ChevronDoubleRightIcon,
   CheckCircleIcon,
   Cog6ToothIcon,
-  HomeIcon,
   PlusIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline'
@@ -13,12 +12,14 @@ import { useThema } from '../hooks/useThema'
 import { ThemaContext } from './themaContext'
 import { AppContext } from './appContext'
 import RondgangSheet from './RondgangSheet'
+import ToevoegenSheet, { ApparaatKiezenSheet } from './ToevoegenSheet'
+import TaakSheet from './TaakSheet'
 import './AppShell.css'
 
+// Twee plekken: wat moet er (Taken) en wat heb je (Apparaten). Toevoegen zit in de "+".
 const MENU = [
-  { naar: '/', label: 'Overzicht', icoon: HomeIcon },
+  { naar: '/', label: 'Taken', icoon: CheckCircleIcon },
   { naar: '/apparaten', label: 'Apparaten', icoon: WrenchScrewdriverIcon },
-  { naar: '/taken', label: 'Taken', icoon: CheckCircleIcon },
 ]
 
 function leesIngeklapt() {
@@ -31,17 +32,24 @@ function leesIngeklapt() {
 
 // Het frame om elke pagina:
 // - desktop (≥ 768px): iconenbalk links, uit te klappen tot labels zichtbaar zijn
-// - mobiel: tabbalk onderin met een "+" in het midden
+// - mobiel: tabbalk onderin: Taken · + · Apparaten
 // <Outlet /> is de plek waar React Router de huidige pagina invult.
 function AppShell() {
   const themaState = useThema()
   const [smal, setSmal] = useState(leesIngeklapt)
   const [versie, setVersie] = useState(0)
-  const [rondgang, setRondgang] = useState(false)
+  // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | { taakVoor: apparaat }
+  const [toevoegen, setToevoegen] = useState(null)
   const app = useMemo(
-    () => ({ versie, ververs: () => setVersie((v) => v + 1), openRondgang: () => setRondgang(true) }),
+    () => ({ versie, ververs: () => setVersie((v) => v + 1), openToevoegen: () => setToevoegen('kies') }),
     [versie],
   )
+
+  // Sheet dicht: de pagina erachter opnieuw laden, zodat nieuwe apparaten en taken er staan
+  function sluitToevoegen() {
+    setToevoegen(null)
+    app.ververs()
+  }
 
   useEffect(() => {
     try {
@@ -61,7 +69,7 @@ function AppShell() {
             <span className="rail__tekst">Onderhoud</span>
           </Link>
 
-          <button type="button" className="rail__item rail__item--toevoegen" onClick={app.openRondgang} data-tip="Toevoegen">
+          <button type="button" className="rail__item rail__item--toevoegen" onClick={app.openToevoegen} data-tip="Toevoegen">
             <PlusIcon aria-hidden />
             <span className="rail__tekst">Toevoegen</span>
           </button>
@@ -99,9 +107,9 @@ function AppShell() {
         </main>
 
         <nav className="tabbalk" aria-label="Hoofdmenu">
-          {[MENU[0], MENU[1], null, MENU[2]].map((item) =>
+          {[MENU[0], null, MENU[1]].map((item) =>
             item === null ? (
-              <button key="plus" type="button" className="tabbalk__plus" onClick={app.openRondgang} aria-label="Toevoegen">
+              <button key="plus" type="button" className="tabbalk__plus" onClick={app.openToevoegen} aria-label="Toevoegen">
                 <PlusIcon aria-hidden />
               </button>
             ) : (
@@ -113,14 +121,12 @@ function AppShell() {
           )}
         </nav>
 
-        {rondgang && (
-          <RondgangSheet
-            onSluit={() => {
-              setRondgang(false)
-              app.ververs() // pagina erachter laat nieuwe apparaten zien
-            }}
-          />
+        {toevoegen === 'kies' && <ToevoegenSheet onKies={setToevoegen} onSluit={() => setToevoegen(null)} />}
+        {toevoegen === 'rondgang' && <RondgangSheet onSluit={sluitToevoegen} />}
+        {toevoegen === 'taak' && (
+          <ApparaatKiezenSheet onKies={(apparaat) => setToevoegen({ taakVoor: apparaat })} onSluit={() => setToevoegen(null)} />
         )}
+        {toevoegen?.taakVoor && <TaakSheet apparaat={toevoegen.taakVoor} onSluit={sluitToevoegen} />}
       </div>
       </AppContext.Provider>
     </ThemaContext.Provider>

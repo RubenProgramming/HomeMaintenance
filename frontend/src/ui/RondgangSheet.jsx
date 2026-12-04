@@ -5,12 +5,14 @@ import { createAsset, getAssets, getLabels, getTasks } from '../api'
 import { useApi } from '../hooks/useApi'
 import { ruimteNamen, zelfdeRuimte } from '../utils/ruimtes'
 import Sheet from './Sheet'
+import OnderhoudKiezer from './OnderhoudKiezer'
 import './Formulier.css'
 import './Lijst.css'
 import './Rondgang.css'
 
 // "Apparaten toevoegen" als ronde door het huis: kies de ruimte waar je staat,
-// tik namen in, één voor één. Alleen naam + ruimte; de rest vul je later aan.
+// tik namen in, één voor één. Na elk apparaat vraagt de app meteen welk onderhoud erbij hoort
+// (OnderhoudKiezer), zodat het niet "onvolledig" blijft. Merk en details vul je later aan.
 // Op mobiel bijna schermvullend (vol), want je loopt er even mee rond.
 function RondgangSheet({ onSluit }) {
   const navigate = useNavigate()
@@ -102,6 +104,7 @@ function RuimteKiezen({ apparaten, ruimtes, onKies }) {
 
 function InRuimte({ ruimte, apparaten, metTaak, onToegevoegd, onWissel }) {
   const [naam, setNaam] = useState('')
+  const [net, setNet] = useState(null) // net toegevoegd apparaat: eerst het onderhoud kiezen
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
   const invoer = useRef(null)
@@ -112,15 +115,22 @@ function InRuimte({ ruimte, apparaten, metTaak, onToegevoegd, onWissel }) {
     setBezig(true)
     setFout(null)
     try {
-      await createAsset({ name: naam.trim(), location: ruimte })
+      const nieuw = await createAsset({ name: naam.trim(), location: ruimte })
       setNaam('')
+      setNet(nieuw)
       onToegevoegd()
     } catch (err) {
       setFout(err.message)
     } finally {
       setBezig(false)
-      invoer.current?.focus() // toetsenbord open houden voor het volgende apparaat
+      invoer.current?.focus()
     }
+  }
+
+  // Na het kiezen (of "Later") terug naar het invoerveld; autoFocus zet het toetsenbord weer open
+  function verder() {
+    setNet(null)
+    onToegevoegd()
   }
 
   return (
@@ -133,6 +143,9 @@ function InRuimte({ ruimte, apparaten, metTaak, onToegevoegd, onWissel }) {
         </button>
       </div>
 
+      {net ? (
+        <OnderhoudKiezer key={net._id} apparaat={net} onKlaar={verder} onOverslaan={verder} />
+      ) : (
       <form className="rondgang__invoer" onSubmit={toevoegen}>
         <input
           ref={invoer}
@@ -149,10 +162,11 @@ function InRuimte({ ruimte, apparaten, metTaak, onToegevoegd, onWissel }) {
           Toevoegen
         </button>
       </form>
+      )}
       {fout && <p className="formfout">{fout}</p>}
 
       {apparaten.length === 0 ? (
-        <p className="rondgang__hint">Nog niets in deze ruimte. Merk, specificaties en taken vul je later aan.</p>
+        <p className="rondgang__hint">Nog niets in deze ruimte. Na elk apparaat kies je meteen het onderhoud; merk en details vul je later aan.</p>
       ) : (
         <div className="lijst">
           {apparaten.map((a, i) => (

@@ -6,7 +6,6 @@ import { getAssets, getLabels, getTasks } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { datumLabel, urgentie } from '../utils/datum'
-import Kop from '../ui/Kop'
 import ApparaatTegel from '../ui/ApparaatTegel'
 import { iconenPerCategorie } from '../ui/categorieIconen'
 import GroepKop from '../ui/GroepKop'
@@ -22,11 +21,10 @@ import './Overzicht.css'
 // Het Overzicht toont alleen wat binnen een maand moet; de rest staat op Taken
 const GROEPEN = ['telaat', 'week', 'maand'].map((sleutel) => ({ sleutel, ...STATUS[sleutel] }))
 
-const VANDAAG = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
-
 // Het eerste scherm. Je opent de app alleen als er iets moet, dus:
 // bovenaan meteen wat er nu moet, gegroepeerd op urgentie. Geen tegels of grafieken.
-function Overzicht() {
+// kop: de paginakop met de schakelaar Binnenkort | Alles (zie TakenScherm)
+function Overzicht({ kop }) {
   const { versie } = useContext(AppContext)
   const { data, laden, fout, herlaad } = useApi(
     () =>
@@ -39,9 +37,6 @@ function Overzicht() {
   )
   const { acties, panelen } = useTaakActies(herlaad) // afvinken, uitstellen, bewerken, … (⋯-menu)
 
-  const vandaag = VANDAAG.format(new Date())
-
-  const kop = <Kop titel="Overzicht" onder={<span className="eerste-hoofdletter">{vandaag}</span>} />
   if (laden && !data) return <>{kop}<LijstLaden /></>
   if (fout) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
 

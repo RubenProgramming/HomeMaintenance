@@ -9,7 +9,6 @@ import {
   PencilSquareIcon,
   PhotoIcon,
   PlusIcon,
-  PuzzlePieceIcon,
   TrashIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/react/20/solid'
@@ -27,6 +26,7 @@ import TaakPanelen from '../ui/TaakPanelen'
 import ApparaatSheet from '../ui/ApparaatSheet'
 import TaakSheet from '../ui/TaakSheet'
 import LogSheet, { LogVerwijderenSheet } from '../ui/LogSheet'
+import OnderhoudKiezer from '../ui/OnderhoudKiezer'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
 import './ApparaatDetail.css'
@@ -133,28 +133,14 @@ function ApparaatDetail() {
               )}
             </div>
             {taken.length === 0 ? (
-              <div className="lijst lijst-leeg">
-                {gearchiveerd ? (
-                  'Geen taken.'
-                ) : (
-                  <>
-                    <strong>
-                      <span className="tag tag--info">
-                        <PuzzlePieceIcon aria-hidden />
-                        Onvolledig
-                      </span>{' '}
-                      Nog geen onderhoudstaak
-                    </strong>
-                    Zonder taak krijg je voor dit apparaat nooit een seintje.
-                    <div>
-                      <button type="button" className="btn btn--primair lijst-leeg__knop" onClick={() => setOpen('taak')}>
-                        <PlusIcon aria-hidden />
-                        Taak toevoegen
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
+              gearchiveerd ? (
+                <div className="lijst lijst-leeg">Geen taken.</div>
+              ) : (
+                // Nog geen onderhoud: meteen voorstellen doen in plaats van alleen "onvolledig" melden
+                <div className="lijst apparaat__kiezer">
+                  <OnderhoudKiezer key={apparaat._id} apparaat={apparaat} onKlaar={herlaad} />
+                </div>
+              )
             ) : (
               <div className="lijst">
                 {gesorteerd.map((taak, i) => (

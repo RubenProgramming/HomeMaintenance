@@ -41,6 +41,29 @@ export function verschuif(waarde, { dagen = 0, maanden = 0 } = {}) {
   return datum.toISOString().slice(0, 10)
 }
 
+// Volgende keer = laatst gedaan + interval ("2026-01-13", 3, 'months' → "2026-04-13").
+// Zelfde rekenwijze als de backend (relativedelta): 31 jan + 1 maand = 28/29 feb.
+export function volgendeKeer(laatst, every, unit) {
+  const n = Number(every)
+  if (unit === 'days') return verschuif(laatst, { dagen: n })
+  if (unit === 'weeks') return verschuif(laatst, { dagen: n * 7 })
+  if (unit === 'years') return verschuif(laatst, { maanden: n * 12 })
+  return verschuif(laatst, { maanden: n })
+}
+
+// "Weet ik niet wanneer het laatst was": dan komt de taak binnen een week op de lijst,
+// zodat je hem kunt controleren (en afvinken als het eigenlijk net gedaan is).
+export const ONBEKEND_OVER_DAGEN = 7
+
+// Eerste "nextDue" van een nieuwe taak uit wat je weet over de vorige keer.
+// laatst: { soort: 'onbekend' | 'vandaag' | 'datum', datum: "2026-01-13" }
+// Lang geleden gedaan? Dan ligt de uitkomst in het verleden en staat de taak terecht op "te laat".
+export function eersteKeer(laatst, every, unit) {
+  const vandaag = vandaagInput()
+  if (laatst.soort === 'onbekend') return verschuif(vandaag, { dagen: ONBEKEND_OVER_DAGEN })
+  return volgendeKeer(laatst.soort === 'datum' && laatst.datum ? laatst.datum : vandaag, every, unit)
+}
+
 // Hoeveel dagen tot de datum? Negatief = te laat.
 export function dagenTot(iso) {
   if (!iso) return null

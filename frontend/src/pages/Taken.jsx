@@ -4,7 +4,6 @@ import { useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { urgentie } from '../utils/datum'
 import { AppContext } from '../ui/appContext'
-import Kop from '../ui/Kop'
 import GroepKop from '../ui/GroepKop'
 import StatusChips from '../ui/StatusChips'
 import { STATUS } from '../ui/status'
@@ -15,26 +14,16 @@ import '../ui/Lijst.css'
 
 const GROEPEN = Object.entries(STATUS).map(([sleutel, s]) => ({ sleutel, ...s }))
 
-// Alle onderhoudstaken, ook die van ver weg. Het Overzicht toont alleen wat binnen een maand moet.
+// "Alles": alle onderhoudstaken, ook die van ver weg. "Binnenkort" (Overzicht.jsx) toont alleen wat binnen een maand moet.
 // Nieuwe taken voeg je toe op de pagina van een apparaat.
-function Taken() {
+// kop: de paginakop met de schakelaar Binnenkort | Alles (zie TakenScherm)
+function Taken({ kop }) {
   const { versie } = useContext(AppContext)
   const { data, laden, fout, herlaad } = useApi(
     () => Promise.all([getAssets(), getTasks()]).then(([apparaten, taken]) => ({ apparaten, taken })),
     versie,
   )
   const { acties, panelen } = useTaakActies(herlaad)
-
-  const kop = (
-    <Kop titel="Taken" onder={data && `${data.taken.length} onderhoudstaken`}>
-      <button type="button" className="btn alleen-breed" disabled>
-        Jaarplanning <span className="binnenkort">Binnenkort</span>
-      </button>
-      <button type="button" className="btn alleen-breed" disabled>
-        Herinneringen <span className="binnenkort">Binnenkort</span>
-      </button>
-    </Kop>
-  )
 
   if (laden && !data) return <>{kop}<LijstLaden rijen={6} /></>
   if (fout) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>

@@ -26,13 +26,14 @@ Uitkomst van het ontwerp-interview (2026-10-28). Functies en flows komen uit
 ## Schermen
 | Scherm | Indeling |
 |---|---|
-| Navigatie | Desktop: **inklapbare iconenbalk** links, bovenin Toevoegen, onderin Instellingen. Mobiel: onderbalk met centrale "+", tandwiel rechtsboven in de paginakop. |
-| Overzicht | Geen tegels. Eén samenvattingsregel, dan takenrijen gegroepeerd: Te laat / Deze week / Deze maand. Daaronder klein: Onvolledig. |
+| Navigatie | Twee plekken: **Taken** en **Apparaten**. Desktop: inklapbare iconenbalk, bovenin Toevoegen, onderin Instellingen. Mobiel: tabbalk Taken · + · Apparaten, tandwiel rechtsboven in de kop. |
+| Taken (startscherm) | Schakelaar **Binnenkort \| Alles**. Binnenkort: geen tegels, status-chips, takenrijen per urgentie (te laat / deze week / deze maand), daaronder Onvolledig. Alles: ook later en zonder datum. |
 | Taakrij | Leeg rondje vooraan = afvinken (met undo-toast). Tik op de rij = apparaat openen. `⋯`-menu: afronden met details. Datum rechts. |
 | Apparaten | Rijen gegroepeerd per ruimte, live zoeken bovenaan. Per rij: naam, merk/model, rechts eerstvolgende taak of "onvolledig". |
 | Apparaatpagina | Eén kolom: Taken → Logboek → Gegevens → Bestanden. Desktop: gegevens in smalle rechterkolom. |
 | Formulieren | Desktop: paneel dat van rechts inschuift. Mobiel: sheet van onderen. |
-| Rondgang | Ook een sheet; op mobiel bijna schermvullend met de ruimte bovenin. |
+| Toevoegen ("+") | Eerst kiezen: **Apparaten toevoegen** (rondgang per ruimte) of **Taak toevoegen** (apparaat zoeken, dan het taakformulier). Na elk nieuw apparaat vraagt de app meteen "Welk onderhoud?" met voorstellen uit `utils/sjablonen.js`; op mobiel een bijna schermvullende sheet. |
+| Nieuwe taak | Vraagt **Laatst gedaan** (Weet ik niet / Net gedaan / Datum) in plaats van "eerste keer"; de app rekent de volgende keer uit. |
 | Instellingen | Tandwiel onderin de iconenbalk, op mobiel rechtsboven in de kop. Bevat thema (Systeem/Licht/Donker), ruimtes en categorieën. Hernoemen past apparaten mee aan (zelfde naam = samenvoegen); verwijderen verplaatst eerst de apparaten (bij categorie mag "geen categorie"). |
 | "Binnenkort" | Blijft zichtbaar, ingetogen en uitgeschakeld met klein label. |
 

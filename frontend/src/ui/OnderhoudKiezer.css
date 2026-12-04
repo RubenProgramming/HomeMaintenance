@@ -1,0 +1,52 @@
+.kiezer { display: flex; flex-direction: column; gap: var(--r-4); text-align: left; }
+.kiezer__vraag { margin: 0; color: var(--kl-tekst); }
+
+/* Voorstellen als lijst met vinkjes: de hele rij is de knop */
+.kiezer__lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: var(--rand);
+  border-radius: var(--hoek);
+}
+.kiezer__lijst li + li { border-top: var(--rand); }
+.kiezer__optie {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  width: 100%;
+  min-height: var(--rij-hoogte);
+  padding: var(--r-2) var(--r-3);
+  border: none;
+  background: transparent;
+  color: var(--kl-tekst);
+  font-size: var(--tekst-md);
+  text-align: left;
+  cursor: pointer;
+}
+.kiezer__optie:hover { background: var(--kl-vlak-hover); }
+.kiezer__vink {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1.5px solid var(--kl-tekst-zwak);
+  border-radius: var(--hoek-sm);
+  color: var(--kl-accent-tekst);
+  transition: background var(--duur-snel), border-color var(--duur-snel);
+}
+.kiezer__vink svg { width: 14px; height: 14px; }
+.kiezer__optie[aria-pressed='true'] .kiezer__vink { background: var(--kl-accent); border-color: var(--kl-accent); }
+.kiezer__titel { flex: 1; min-width: 0; font-weight: var(--gewicht-medium); }
+.kiezer__interval { flex: none; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
+
+.kiezer__toevoegen { align-self: flex-start; margin-left: calc(-1 * var(--r-3)); }
+.kiezer__eigen { gap: var(--r-3); }
+
+.kiezer__knoppen { display: flex; justify-content: flex-end; gap: var(--r-2); }
+
+@media (max-width: 767px) {
+  .kiezer__knoppen .btn { flex: 1; height: 48px; font-size: var(--tekst-md); }
+  .kiezer .keuze { height: 36px; }
+}

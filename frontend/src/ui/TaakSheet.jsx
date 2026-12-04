@@ -1,17 +1,11 @@
 import { useState } from 'react'
 import { createTask, updateTask } from '../api'
-import { naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
+import { eersteKeer, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import Sheet from './Sheet'
+import LaatstGedaan from './LaatstGedaan'
+import { SNELKEUZES, voorstellenVoor } from '../utils/sjablonen'
 import './Formulier.css'
 
-// Snelkeuzes voor het interval: de meeste onderhoudstaken zijn een van deze
-const SNEL = [
-  { label: 'Elke maand', every: 1, unit: 'months' },
-  { label: 'Elk kwartaal', every: 3, unit: 'months' },
-  { label: 'Elk half jaar', every: 6, unit: 'months' },
-  { label: 'Elk jaar', every: 1, unit: 'years' },
-  { label: 'Elke 2 jaar', every: 2, unit: 'years' },
-]
 
 // Onderhoudstaak toevoegen of bewerken, met hetzelfde formulier.
 // - nieuw:    <TaakSheet apparaat={apparaat} … />
@@ -24,8 +18,12 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
       ? { title: bestaand.title, every: bestaand.every, unit: bestaand.unit, nextDue: naarInputDatum(bestaand.nextDue) }
       : { title: '', every: 1, unit: 'years', nextDue: vandaagInput() },
   )
+  // Alleen bij een nieuwe taak: wanneer was de vorige keer? Daaruit volgt de eerste datum.
+  const [laatst, setLaatst] = useState({ soort: 'onbekend', datum: vandaagInput() })
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
+  // Gangbaar onderhoud voor dit soort apparaat (utils/sjablonen.js): één tik vult het formulier
+  const voorstellen = !bewerken && apparaat ? voorstellenVoor(apparaat.name) : []
 
   function wijzig(e) {
     setTaak({ ...taak, [e.target.name]: e.target.value })
@@ -39,7 +37,7 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
       title: taak.title.trim(),
       every: Number(taak.every),
       unit: taak.unit,
-      nextDue: vanInputDatum(taak.nextDue),
+      nextDue: vanInputDatum(bewerken ? taak.nextDue : eersteKeer(laatst, taak.every, taak.unit)),
     }
     try {
       if (bewerken) {
@@ -74,6 +72,24 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
       {({ sluit }) => (
         <form id="taak-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
           {apparaat && <p className="gedempt-tekst">{apparaat.name}</p>}
+          {voorstellen.length > 0 && (
+            <div className="veld">
+              <span className="veld__label">Voorstellen</span>
+              <div className="keuzes">
+                {voorstellen.map((v) => (
+                  <button
+                    key={v.title}
+                    type="button"
+                    className="keuze"
+                    aria-pressed={taak.title === v.title}
+                    onClick={() => setTaak({ ...taak, title: v.title, every: v.every, unit: v.unit })}
+                  >
+                    {v.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="veld">
             <span className="veld__label">Wat moet er gebeuren?</span>
             <input className="invoer" name="title" value={taak.title} onChange={wijzig} required placeholder="Bijv. Filter vervangen" />
@@ -82,7 +98,7 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
           <div className="veld">
             <span className="veld__label">Hoe vaak?</span>
             <div className="keuzes">
-              {SNEL.map((s) => (
+              {SNELKEUZES.map((s) => (
                 <button
                   key={s.label}
                   type="button"
@@ -105,10 +121,14 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
             </div>
           </div>
 
-          <label className="veld">
-            <span className="veld__label">{bewerken ? 'Volgende keer' : 'Eerste keer'}</span>
-            <input className="invoer" type="date" name="nextDue" value={taak.nextDue} onChange={wijzig} required />
-          </label>
+          {bewerken ? (
+            <label className="veld">
+              <span className="veld__label">Volgende keer</span>
+              <input className="invoer" type="date" name="nextDue" value={taak.nextDue} onChange={wijzig} required />
+            </label>
+          ) : (
+            <LaatstGedaan waarde={laatst} onChange={setLaatst} volgende={eersteKeer(laatst, taak.every, taak.unit)} />
+          )}
 
           {fout && <p className="formfout">{fout}</p>}
         </form>

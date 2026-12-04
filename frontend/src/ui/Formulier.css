@@ -9,6 +9,7 @@
   font-weight: var(--gewicht-medium);
 }
 .veld__label small { color: var(--kl-tekst-zwak); font-weight: var(--gewicht-normaal); }
+.veld__hint { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
 
 .invoer {
   width: 100%;

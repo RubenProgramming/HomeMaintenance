@@ -48,6 +48,7 @@
 .sectie__kop h2 svg { width: 16px; height: 16px; color: var(--kl-tekst-zwak); }
 .sectie__leeg { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
 .sectie .lijst-leeg { padding: var(--r-6) var(--r-4); }
+.apparaat__kiezer { padding: var(--r-4); }
 .sectie .lijst-leeg strong { display: flex; align-items: center; justify-content: center; gap: var(--r-2); margin-bottom: var(--r-1); }
 
 /* ---------- Logboek: tijdlijn ---------- */
