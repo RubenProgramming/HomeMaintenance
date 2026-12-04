@@ -136,6 +136,41 @@ Open `https://<project>.pages.dev` op je telefoon → code uit je mail invullen 
 De eerste keer na een tijdje stilte duurt het een paar seconden (Cloud Run start dan op).
 Tip: "Zet op beginscherm" in je browser, dan opent hij als een app.
 
+## 7. Pushmeldingen op je telefoon
+Elke ochtend om 08:00 een melding als er die dag iets moet of iets te laat is
+(`backend/routers/push.py`). Het sleutelpaar voor pushmeldingen maakt de backend zelf aan en
+bewaart het in Atlas (collectie `instellingen`); daar hoef je niets voor in te stellen.
+
+### 7a. Dagelijkse trigger: Cloud Scheduler
+Cloud Run slaapt als er niemand is, dus iets moet hem elke ochtend wakker maken.
+1. **Cloud Scheduler → Create job** (in hetzelfde project; de eerste 3 taken zijn gratis).
+   - Naam: `dagelijkse-melding`
+   - Regio: dezelfde als Cloud Run, bijvoorbeeld `europe-west1`
+   - Frequency: `0 8 * * *`
+   - Timezone: **Europe/Amsterdam**
+2. Execution:
+   - Target type: **HTTP**
+   - URL: `https://<cloud-run-adres>/push/dagelijks`
+   - HTTP method: **POST**
+   - Headers: `X-App-Sleutel` = dezelfde sleutel als `APP_SLEUTEL` in Cloud Run
+   - Auth header: **None**
+3. **Create**, en dan bij de taak **Force run** om te testen. In de logs van Cloud Run zie je het
+   verzoek; staat er vandaag niets op de planning, dan antwoordt de backend met `"taken": 0` en komt
+   er (terecht) geen melding.
+
+### 7b. Op je telefoon
+- **iPhone**: open `https://<project>.pages.dev` in **Safari**, log in, tik op **Delen**
+  (vierkant met pijl) → **Zet op beginscherm**. Open de app vanaf het beginscherm, ga naar
+  **Instellingen → Meldingen aanzetten** en sta meldingen toe. (Vanuit een gewoon Safari-tabblad
+  kan het niet; dat is een beperking van iOS.)
+- **Android**: open de site in **Chrome**, log in, kies in het menu **App installeren** (of
+  "Toevoegen aan startscherm"), en zet daarna in **Instellingen** de meldingen aan.
+- Tik op **Testmelding sturen** om te zien of het werkt.
+
+Het icoon en het manifest staan achter Cloudflare Access; de app vraagt ze op met je inlog-cookie
+(`crossorigin="use-credentials"` in `index.html`). Verloopt je Access-sessie, dan vraagt de app
+gewoon opnieuw om de code uit je mail; de meldingen blijven intussen doorkomen.
+
 ## Later
 - **Back-up**: het gratis Atlas-cluster heeft geen automatische back-ups. Draai af en toe stap 2
   andersom (`mongodump --uri "<atlas-url>"`) en bewaar het archief op een veilige plek.

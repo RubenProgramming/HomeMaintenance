@@ -1,0 +1,6 @@
+# Cloudflare Pages: extra headers per pad.
+# De service worker en het manifest altijd vers ophalen, zodat een nieuwe versie meteen werkt.
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

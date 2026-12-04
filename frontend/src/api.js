@@ -107,3 +107,18 @@ export const updateLabel = (soort, id, wijziging) =>
 // naarId: waar de apparaten heen gaan (bij categorieën mag het leeg: dan geen categorie)
 export const deleteLabel = (soort, id, naarId = null) =>
   verzoek(`/${soort}/${id}${naarId ? `?moveTo=${naarId}` : ''}`, { methode: 'DELETE' })
+
+// ---------- Pushmeldingen (routers/push.py) ----------
+
+export const getPushSleutel = () => verzoek('/push/sleutel')
+
+export const getPushAbonnementen = () => verzoek('/push/abonnementen')
+
+// abonnement: PushSubscription.toJSON() + { apparaat }
+export const aanmeldenPush = (abonnement) =>
+  verzoek('/push/abonnementen', { methode: 'POST', body: abonnement })
+
+export const afmeldenPush = (endpoint) =>
+  verzoek('/push/afmelden', { methode: 'POST', body: { endpoint } })
+
+export const testPush = () => verzoek('/push/test', { methode: 'POST' })

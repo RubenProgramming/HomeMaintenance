@@ -1,0 +1,32 @@
+.push { display: flex; flex-direction: column; gap: var(--r-3); min-width: 0; }
+
+.push__status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-2);
+  margin: 0;
+  color: var(--kl-tekst-gedempt);
+  font-size: var(--tekst-sm);
+}
+.push__status svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--kl-tekst-zwak); }
+.push__status--aan { color: var(--kl-tekst); }
+.push__status--aan svg { color: var(--kl-groen); }
+
+.push__knoppen { display: flex; flex-wrap: wrap; gap: var(--r-2); }
+.push__knoppen:empty { display: none; }
+
+.push__apparaten { display: flex; flex-direction: column; gap: var(--r-1); }
+.push__apparaten ul { list-style: none; margin: 0; padding: 0; }
+.push__apparaten li {
+  display: flex;
+  align-items: center;
+  gap: var(--r-2);
+  padding: var(--r-1) 0;
+  color: var(--kl-tekst-gedempt);
+  font-size: var(--tekst-sm);
+}
+.push__apparaten li svg { width: 16px; height: 16px; color: var(--kl-tekst-zwak); }
+
+@media (max-width: 767px) {
+  .push__knoppen .btn { flex: 1; height: 44px; }
+}

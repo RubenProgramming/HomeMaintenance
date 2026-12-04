@@ -1,9 +1,10 @@
 import { useContext } from 'react'
-import { ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon } from '@heroicons/react/20/solid'
+import { BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { ThemaContext } from '../ui/themaContext'
 import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
+import PushInstelling from '../ui/PushInstelling'
 import Melding from '../ui/Melding'
 import './Instellingen.css'
 
@@ -43,6 +44,14 @@ function Instellingen() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="instelling" aria-labelledby="kop-meldingen">
+        <div className="instelling__uitleg">
+          <h2 id="kop-meldingen"><BellIcon aria-hidden />Meldingen</h2>
+          <p>Elke ochtend om 08:00 een melding op je telefoon als er die dag iets moet of iets te laat is.</p>
+        </div>
+        <PushInstelling toon={toon} />
       </section>
 
       <section className="instelling" aria-labelledby="kop-ruimtes">

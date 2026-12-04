@@ -5,6 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Onderhoudsplanner</title>
+    <!-- Op het beginscherm van je telefoon als app (PWA). use-credentials: het manifest staat
+         achter Cloudflare Access, dus de browser moet de inlog-cookie meesturen. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0e0f11" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Onderhoud" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <script>
       // Thema direct zetten, vóór de eerste paint (anders flitst licht/donker). Zie useThema.js.
       try {

@@ -15,3 +15,10 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+// Service worker aanmelden: nodig voor pushmeldingen (zie public/sw.js en utils/push.js)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('Service worker niet geregistreerd:', err))
+  })
+}
