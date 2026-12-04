@@ -119,7 +119,7 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
 
           <fieldset className="veldgroep">
             <legend className="veldgroep__titel">Specificaties</legend>
-            <SpecsVelden rijen={specs} onChange={setSpecs} bestaandeVastzetten={!nieuw} />
+            <SpecsVelden rijen={specs} onChange={setSpecs} />
           </fieldset>
 
           {fout && <p className="formfout">{fout}</p>}

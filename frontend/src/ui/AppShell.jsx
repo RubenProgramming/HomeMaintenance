@@ -65,7 +65,9 @@ function AppShell() {
       <div className={`shell ${smal ? 'shell--smal' : ''}`}>
         <nav className="rail" aria-label="Hoofdmenu">
           <Link to="/" className="rail__merk" aria-label="Onderhoudsplanner, naar overzicht">
-            <span className="rail__logo" aria-hidden>O</span>
+            <span className="rail__logo" aria-hidden>
+              <img src="/logo.png" alt="" />
+            </span>
             <span className="rail__tekst">Onderhoud</span>
           </Link>
 

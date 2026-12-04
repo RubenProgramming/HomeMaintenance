@@ -44,7 +44,6 @@ textarea.invoer { height: auto; min-height: 88px; padding: var(--r-2) var(--r-3)
 /* Specificaties: naam | waarde | verwijderen */
 .specs { display: flex; flex-direction: column; gap: var(--r-2); }
 .specs__rij { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--r-2); align-items: center; }
-.specs__rij .invoer[readonly] { color: var(--kl-tekst-gedempt); background: transparent; }
 .specs__toevoegen { align-self: flex-start; margin-left: calc(-1 * var(--r-3)); }
 
 /* Groep velden met een kopje */

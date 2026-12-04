@@ -10,7 +10,6 @@ export function specsNaarRijen(specs = {}) {
   return Object.entries(specs).map(([sleutel, waarde]) => ({
     sleutel,
     waarde: waarde === null ? '' : String(waarde),
-    bestaand: true, // komt al uit de database
   }))
 }
 

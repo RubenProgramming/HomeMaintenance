@@ -43,15 +43,14 @@
 .rail__logo {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex: none;
+  padding: 3px;
   border-radius: var(--hoek);
-  background: var(--kl-tekst);
-  color: var(--kl-achtergrond);
-  font-size: var(--tekst-sm);
-  font-weight: 700;
+  background: #fff; /* het logo is donkerblauw: op een wit tegeltje leesbaar in beide thema's */
 }
+.rail__logo img { width: 100%; height: 100%; object-fit: contain; }
 
 .rail__menu { display: flex; flex-direction: column; gap: 2px; }
 .rail__voet { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }

@@ -45,9 +45,8 @@ def update_asset(asset_id: str, updates:AssetUpdate):
     zorg_voor_label(rooms_col, changes.get("location"))
     zorg_voor_label(categories_col, changes.get("category"))
 
-    if "specs" in changes:
-        for key, value in changes.pop("specs").items():
-            changes[f"specs.{key}"] = value
+    # specs vervangen we in zijn geheel (gewoon via $set hieronder): de app stuurt altijd de
+    # volledige lijst mee. Zo kun je een specificatie ook weghalen of hernoemen.
 
     assets_col.update_one({"_id": asset_oid},{"$set": changes})
     return assets_col.find_one({"_id": asset_oid})
