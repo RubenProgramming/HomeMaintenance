@@ -1,4 +1,4 @@
-# Live zetten: Cloudflare + Railway + MongoDB Atlas
+# Live zetten: Cloudflare + Google Cloud Run + MongoDB Atlas
 
 ```
 telefoon / laptop
@@ -9,7 +9,7 @@ Cloudflare Access ── inloggen met een code per e-mail (alleen jouw adres)
 Cloudflare Pages ─── de React-app (frontend/dist)
       │  /api/...  → frontend/functions/api/[[pad]].js voegt X-App-Sleutel toe
       ▼
-Railway ──────────── FastAPI (backend/Dockerfile), weigert alles zonder sleutel (401)
+Google Cloud Run ─── FastAPI (backend/Dockerfile), weigert alles zonder sleutel (401)
       │  MONGO_URL
       ▼
 MongoDB Atlas ────── gratis cluster, database "onderhoud"
@@ -18,24 +18,28 @@ MongoDB Atlas ────── gratis cluster, database "onderhoud"
 Lokaal ontwikkelen blijft precies zoals het was (`docker compose up -d` + `npm run dev`):
 zonder `APP_SLEUTEL` controleert de backend niets.
 
-Prijzen en schermnamen kunnen veranderd zijn; de stappen hieronder zijn de route, niet de exacte knoppen.
+Prijzen, gratis limieten en schermnamen kunnen veranderd zijn; de stappen hieronder zijn de route,
+niet de exacte knoppen.
 
 ## 0. Code op GitHub
-Railway en Cloudflare bouwen vanaf GitHub. Zet de branch `ui-herontwerp` op GitHub en voeg hem
-samen in `main` (pull request), zodat beide diensten `main` kunnen volgen.
+Cloud Run en Cloudflare bouwen vanaf `main` op GitHub. Elke push naar `main` zet een nieuwe versie live.
 
 ## 1. MongoDB Atlas (database)
 1. Maak een gratis cluster (M0) in een Europese regio, bijvoorbeeld Frankfurt.
 2. **Database Access**: maak een databasegebruiker met een lang, willekeurig wachtwoord.
-3. **Network Access**: voeg `0.0.0.0/0` toe. Railway heeft geen vast IP-adres, dus Atlas moet
+3. **Network Access**: voeg `0.0.0.0/0` toe. Cloud Run heeft geen vast IP-adres, dus Atlas moet
    verbindingen van overal toestaan; het sterke wachtwoord is je bescherming.
 4. **Connect → Drivers**: kopieer de verbindings-URL (`mongodb+srv://…`) en vul je wachtwoord in.
-   Dit is straks `MONGO_URL` op Railway. Deel hem met niemand en zet hem niet in de code.
+   Dit is straks `MONGO_URL` op Cloud Run. Deel hem met niemand en zet hem niet in de code.
+
+De backend stelt bij het opstarten schema's in. Een Atlas-gebruiker met alleen "readWrite" mag dat
+niet; dan staat er een WAARSCHUWING in de logs en start de app gewoon. Wil je de schema's toch,
+geef de gebruiker de rol `dbAdmin` op database `onderhoud`.
 
 Let op: het gratis cluster maakt geen automatische back-ups. Zie "Later".
 
 ## 2. Je huidige gegevens naar Atlas
-Vanuit de projectmap, met Docker aan (vul je eigen lokale gebruiker, wachtwoord en Atlas-URL in):
+Vanuit de projectmap, met Docker aan (vul je Atlas-URL in):
 
 ```powershell
 # 1. Export uit de lokale database (in de container, dan eruit kopiëren).
@@ -51,20 +55,49 @@ Gebruik `--archive=bestand` en niet `> bestand`: PowerShell verminkt binaire uit
 Bevat je wachtwoord tekens als `@ : / ? # %`, zet die dan om ("URL encode"), anders klopt de URL niet.
 Verwijder `onderhoud.archive` daarna: `*.archive` staat in `.gitignore`, maar het bestand bevat al je gegevens.
 
-## 3. Railway (backend)
-1. **New Project → Deploy from GitHub repo** → kies `HomeMaintenance`.
-2. **Settings → Root Directory**: `backend`. Railway vindt dan zelf de `Dockerfile`.
-3. **Variables**:
+## 3. Google Cloud Run (backend)
+
+### 3a. Project en budget
+1. Ga naar **console.cloud.google.com** en maak een **nieuw project**, bijvoorbeeld `onderhoud`.
+   Een apart project houdt kosten en rechten los van al het andere.
+2. Koppel een factuuraccount (Google vraagt een betaalmethode; binnen het gratis tegoed betaal je niets).
+3. **Billing → Budgets & alerts → Create budget**:
+   - Bereik: alleen dit project
+   - Bedrag: **€1** per maand
+   - Meldingen bij **50%, 90% en 100%** per e-mail
+
+   Een budget stuurt alleen een melding; het stopt niets. De instellingen in 3b houden de kosten laag.
+
+### 3b. Service aanmaken
+1. **Cloud Run → Create service** (of "Deploy container").
+2. Kies **Continuously deploy from a repository** → **Set up with Cloud Build**:
+   - Koppel GitHub en kies `RubenProgramming/HomeMaintenance`, branch `^main$`.
+   - Build type: **Dockerfile**, bronlocatie `/backend/Dockerfile`.
+     Google zet hiervoor zelf de benodigde onderdelen aan (Cloud Build, Artifact Registry); bevestig dat.
+3. Service:
+   - Naam: `onderhoud-backend`
+   - Regio: **europe-west4** (Nederland) of **europe-west3** (Frankfurt, dicht bij Atlas)
+   - Authentication: **Allow unauthenticated invocations** (Cloudflare moet erbij kunnen;
+     de geheime sleutel houdt anderen buiten)
+4. **Kosten laag houden** (onder *Container(s), Volumes, Networking, Security* / *Revision scaling*):
+   - Billing / CPU allocation: **Request-based** (alleen rekenkracht tijdens een verzoek)
+   - Minimum instances: **0**
+   - Maximum instances: **1**
+   - Memory: **512 MiB**, CPU: **1**
+   - Container port: laat staan; Cloud Run geeft de poort mee in `$PORT` en de Dockerfile luistert daarop.
+5. **Variables & Secrets → Environment variables**:
    - `MONGO_URL` = de Atlas-URL uit stap 1
    - `APP_SLEUTEL` = een lange willekeurige sleutel, bijvoorbeeld uit
      `python -c "import secrets; print(secrets.token_urlsafe(32))"`
-4. **Settings → Networking → Generate Domain** → je krijgt `https://<naam>.up.railway.app`.
-   Kies een regio in Europa en zet de health check op pad `/`.
-5. Controleer:
-   - `https://<naam>.up.railway.app/` → `{"status":"ok"}`
-   - `https://<naam>.up.railway.app/tasks` → **401 "Geen toegang"**. Dat is goed: zonder sleutel mag niemand erbij.
-   - In de logs: bij het opstarten zet de backend schema's en indexen (`setup_db.py`). Zie je daar een
-     foutmelding over rechten (`collMod`, `not authorized`), laat het weten; dan passen we dat aan voor Atlas.
+6. **Create**. Na een paar minuten staat er bovenaan een adres als `https://onderhoud-backend-xxxx.europe-west4.run.app`.
+7. Controleer:
+   - `https://<cloud-run-adres>/` → `{"status":"ok"}`
+   - `https://<cloud-run-adres>/tasks` → **401 "Geen toegang"**. Dat is goed: zonder sleutel mag niemand erbij.
+   - **Logs**: `Application startup complete`. Eventuele WAARSCHUWING-regels over schema's zijn onschuldig (zie stap 1).
+
+### 3c. Oude images opruimen (optioneel)
+Elke deploy maakt een container-image in **Artifact Registry**. Zet bij de repository een
+**cleanup policy** die alleen de laatste paar versies bewaart, zodat de gratis opslag niet volloopt.
 
 ## 4. Cloudflare Pages (frontend)
 1. **Workers & Pages → Create → Pages → Connect to Git** → kies `HomeMaintenance`.
@@ -74,19 +107,21 @@ Verwijder `onderhoud.archive` daarna: `*.archive` staat in `.gitignore`, maar he
    - Build command: `npm run build`
    - Build output directory: `dist`
 3. **Settings → Variables and Secrets** (voor Production):
-   - `BACKEND_URL` = `https://<naam>.up.railway.app`
-   - `APP_SLEUTEL` = dezelfde sleutel als op Railway, als type **Secret**
-4. Deploy opnieuw na het instellen van de variabelen. Je app staat op `https://<project>.pages.dev`.
+   - `BACKEND_URL` = het Cloud Run-adres, inclusief `https://`
+   - `APP_SLEUTEL` = dezelfde sleutel als op Cloud Run, als type **Secret**
+4. **Deployments → Retry deployment**: variabelen gelden pas na een nieuwe deploy.
 
 De map `frontend/functions/` wordt door Cloudflare automatisch als "Pages Functions" gebruikt:
-daardoor werkt `/api/...` op hetzelfde adres als de app.
+daardoor werkt `/api/...` op hetzelfde adres als de app. Klopt een instelling niet, dan geeft
+`/api/...` een leesbare melding (bijv. "BACKEND_URL ontbreekt of is geen volledig adres").
 
 ## 5. Cloudflare Access (inloggen)
 Zonder deze stap kan iedereen met de link je app gebruiken. Doe dit dus vóór je de link ergens deelt.
 
 1. Open **Zero Trust** in het Cloudflare-dashboard (gratis plan; kies een teamnaam).
 2. **Access → Applications → Add an application → Self-hosted**.
-   - Domein: `<project>.pages.dev`
+   - Domein: `<project>.pages.dev` (pad leeg laten, dan valt `/api` er ook onder)
+   - Session duration: bijvoorbeeld 1 maand
    - Policy: **Allow**, met **Include → Emails** = jouw e-mailadres
    - Inlogmethode: **One-time PIN** (je krijgt een code per mail)
 3. In **Pages → je project → Settings**: zet ook de access policy voor *preview deployments* aan,
@@ -94,6 +129,7 @@ Zonder deze stap kan iedereen met de link je app gebruiken. Doe dit dus vóór j
 
 ## 6. Testen
 Open `https://<project>.pages.dev` op je telefoon → code uit je mail invullen → de app.
+De eerste keer na een tijdje stilte duurt het een paar seconden (Cloud Run start dan op).
 Tip: "Zet op beginscherm" in je browser, dan opent hij als een app.
 
 ## Later
