@@ -44,7 +44,7 @@ function IcoonKiezer({ icoon, naam, onKies }) {
       </button>
       {open && (
         <div className="icoonkiezer__rooster" role="listbox" aria-label="Iconen">
-          {Object.entries(CATEGORIE_ICONEN).map(([sleutel, { icoon: Icoon, label }]) => (
+          {Object.entries(CATEGORIE_ICONEN).map(([sleutel, { icoon: Icoon, label, kleur }]) => (
             <button
               key={sleutel}
               type="button"
@@ -55,7 +55,7 @@ function IcoonKiezer({ icoon, naam, onKies }) {
               title={label}
               aria-label={label}
             >
-              <Icoon aria-hidden />
+              <Icoon aria-hidden style={{ color: kleur }} />
             </button>
           ))}
           <button

@@ -3,12 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router'
 import {
   ArchiveBoxIcon,
   ArrowUturnLeftIcon,
+  CheckIcon,
   ChevronLeftIcon,
   ClockIcon,
   InformationCircleIcon,
+  MapPinIcon,
   PencilSquareIcon,
   PhotoIcon,
   PlusIcon,
+  TagIcon,
   TrashIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/react/20/solid'
@@ -19,6 +22,7 @@ import { formatDatum } from '../utils/datum'
 import { AppContext } from '../ui/appContext'
 import Kop from '../ui/Kop'
 import ApparaatTegel from '../ui/ApparaatTegel'
+import ApparaatStatus from '../ui/ApparaatStatus'
 import { iconenPerCategorie } from '../ui/categorieIconen'
 import Popmenu from '../ui/Popmenu'
 import TaakRij from '../ui/TaakRij'
@@ -77,6 +81,16 @@ function ApparaatDetail() {
   const gesorteerd = [...taken].sort((a, b) => new Date(a.nextDue) - new Date(b.nextDue))
   // Los onderhoud heeft een eigen titel; een afvinking toont de naam van de taak
   const logTitel = (log) => log.title ?? takenPerId[log.taskId]?.title ?? 'Onderhoud'
+  // Per taak de laatste keer dat hij gedaan is (logs komen nieuwste eerst)
+  const laatstPerTaak = {}
+  for (const log of logs) if (log.taskId && !laatstPerTaak[log.taskId]) laatstPerTaak[log.taskId] = log.doneAt
+  // Lege gegevens laten we weg: alleen wat je weet, is snel te scannen
+  const gegevens = [
+    ['Merk', apparaat.brand],
+    ['Model', apparaat.model],
+    ['Geplaatst', apparaat.installedAt && formatDatum(apparaat.installedAt)],
+    ...Object.entries(apparaat.specs ?? {}).map(([sleutel, waarde]) => [sleutel, String(waarde)]),
+  ].filter(([, waarde]) => waarde)
 
   // Archiveren vraagt niet om bevestiging: de pagina blijft staan met een knop "Terugzetten"
   async function actie(functie) {
@@ -95,21 +109,32 @@ function ApparaatDetail() {
       <Kop
         voor={<ApparaatTegel groot icoon={icoon} categorie={apparaat.category} naam={apparaat.name} />}
         titel={apparaat.name}
-        onder={[apparaat.location, apparaat.category].filter(Boolean).join(' · ')}
+        zonderInstellingen
+        onder={
+          <span className="apparaat__labels">
+            <span><MapPinIcon aria-hidden />{apparaat.location}</span>
+            {apparaat.category && <span><TagIcon aria-hidden />{apparaat.category}</span>}
+          </span>
+        }
       >
         {!gearchiveerd && (
           <>
-            <button type="button" className="btn" onClick={() => setOpen('bewerken')}>
+            {/* Op mobiel zit Bewerken in het menu, zodat de titel ruimte heeft */}
+            <button type="button" className="btn alleen-breed" onClick={() => setOpen('bewerken')}>
               <PencilSquareIcon aria-hidden />
-              <span className="alleen-breed">Bewerken</span>
+              Bewerken
             </button>
             <Popmenu
               label="Meer acties voor dit apparaat"
-              items={[{ label: 'Archiveren', icoon: ArchiveBoxIcon, onKies: () => actie(archiveAsset) }]}
+              items={[
+                { label: 'Bewerken', icoon: PencilSquareIcon, onKies: () => setOpen('bewerken') },
+                { label: 'Archiveren', icoon: ArchiveBoxIcon, onKies: () => actie(archiveAsset) },
+              ]}
             />
           </>
         )}
       </Kop>
+      {!gearchiveerd && <ApparaatStatus taken={taken} logs={logs} />}
 
       {gearchiveerd && (
         <div className="banner">
@@ -132,7 +157,11 @@ function ApparaatDetail() {
         <div className="apparaat__hoofd">
           <section className="sectie" aria-labelledby="kop-taken">
             <div className="sectie__kop">
-              <h2 id="kop-taken"><WrenchScrewdriverIcon aria-hidden />Onderhoud</h2>
+              <h2 id="kop-taken">
+                <span className="sectie__icoon"><WrenchScrewdriverIcon aria-hidden /></span>
+                Onderhoud
+                {taken.length > 0 && <span className="groep__aantal cijfers">{taken.length}</span>}
+              </h2>
               {!gearchiveerd && (
                 <button type="button" className="btn btn--stil" onClick={() => setOpen('taak')}>
                   <PlusIcon aria-hidden />
@@ -157,6 +186,7 @@ function ApparaatDetail() {
                     taak={taak}
                     index={i}
                     opApparaat
+                    laatst={laatstPerTaak[taak._id]}
                     uit={gearchiveerd}
                     acties={acties}
                   />
@@ -167,7 +197,11 @@ function ApparaatDetail() {
 
           <section className="sectie" aria-labelledby="kop-logboek">
             <div className="sectie__kop">
-              <h2 id="kop-logboek"><ClockIcon aria-hidden />Logboek</h2>
+              <h2 id="kop-logboek">
+                <span className="sectie__icoon"><ClockIcon aria-hidden /></span>
+                Logboek
+                {logs.length > 0 && <span className="groep__aantal cijfers">{logs.length}</span>}
+              </h2>
               {!gearchiveerd && (
                 <button type="button" className="btn btn--stil" onClick={() => setLogOpen('nieuw')}>
                   <PlusIcon aria-hidden />
@@ -180,15 +214,21 @@ function ApparaatDetail() {
             ) : (
               <ol className="logboek">
                 {logs.map((log) => {
-                  const extra = [log.performedBy, log.cost !== null && log.cost !== undefined && `€ ${log.cost}`].filter(Boolean)
+                  const los = !log.taskId // los onderhoud (reparatie e.d.) of een afgevinkte taak?
                   return (
-                    <li key={log._id} className="logboek__regel">
-                      <span className="logboek__datum cijfers">{formatDatum(log.doneAt)}</span>
+                    <li key={log._id} className={`logboek__regel ${los ? 'logboek__regel--los' : ''}`}>
+                      <span className="logboek__punt" aria-hidden>
+                        {los ? <WrenchScrewdriverIcon /> : <CheckIcon />}
+                      </span>
                       <div className="logboek__tekst">
                         <span className="logboek__titel">{logTitel(log)}</span>
-                        {extra.length > 0 && <span className="logboek__extra cijfers">{extra.join(' · ')}</span>}
+                        <span className="logboek__extra cijfers">
+                          {formatDatum(log.doneAt)}
+                          {log.performedBy && ` · ${log.performedBy}`}
+                        </span>
                         {log.notes && <p className="logboek__notitie">{log.notes}</p>}
                       </div>
+                      {log.cost !== null && log.cost !== undefined && <span className="tag logboek__kosten cijfers">€ {log.cost}</span>}
                       {!gearchiveerd && (
                         <div className="logboek__acties">
                           <Popmenu
@@ -211,21 +251,34 @@ function ApparaatDetail() {
         <aside className="apparaat__zij">
           <section className="sectie" aria-labelledby="kop-gegevens">
             <div className="sectie__kop">
-              <h2 id="kop-gegevens"><InformationCircleIcon aria-hidden />Gegevens</h2>
+              <h2 id="kop-gegevens">
+                <span className="sectie__icoon"><InformationCircleIcon aria-hidden /></span>
+                Gegevens
+              </h2>
             </div>
-            <dl className="gegevens">
-              <Gegeven label="Merk" waarde={apparaat.brand} />
-              <Gegeven label="Model" waarde={apparaat.model} />
-              <Gegeven label="Geplaatst" waarde={apparaat.installedAt && formatDatum(apparaat.installedAt)} />
-              {Object.entries(apparaat.specs ?? {}).map(([sleutel, waarde]) => (
-                <Gegeven key={sleutel} label={sleutel} waarde={String(waarde)} />
-              ))}
-            </dl>
+            {gegevens.length === 0 ? (
+              <p className="sectie__leeg">
+                Nog geen merk, model of specificaties.{' '}
+                {!gearchiveerd && (
+                  <button type="button" className="link-knop" onClick={() => setOpen('bewerken')}>Toevoegen</button>
+                )}
+              </p>
+            ) : (
+              <dl className="gegevens">
+                {gegevens.map(([label, waarde]) => (
+                  <Gegeven key={label} label={label} waarde={waarde} />
+                ))}
+              </dl>
+            )}
           </section>
 
-          <section className="sectie" aria-labelledby="kop-bestanden">
+          {/* Nog niet beschikbaar: op mobiel weglaten, dat scheelt ruis */}
+          <section className="sectie alleen-breed" aria-labelledby="kop-bestanden">
             <div className="sectie__kop">
-              <h2 id="kop-bestanden"><PhotoIcon aria-hidden />Bestanden</h2>
+              <h2 id="kop-bestanden">
+                <span className="sectie__icoon"><PhotoIcon aria-hidden /></span>
+                Bestanden
+              </h2>
               <span className="binnenkort">Binnenkort</span>
             </div>
             <p className="sectie__leeg">Typeplaatje, handleiding en garantiebewijs bij elkaar.</p>
@@ -272,7 +325,7 @@ function Gegeven({ label, waarde }) {
   return (
     <div className="gegevens__rij">
       <dt>{label}</dt>
-      <dd className={waarde ? '' : 'zwak-tekst'}>{waarde || '—'}</dd>
+      <dd>{waarde}</dd>
     </div>
   )
 }

@@ -87,6 +87,10 @@ body {
   padding: 0 var(--r-1);
 }
 
+/* Knop die eruitziet als een link (bijv. "Toevoegen" midden in een zin) */
+.link-knop { padding: 0; border: none; background: none; color: var(--kl-accent); font: inherit; cursor: pointer; }
+.link-knop:hover { text-decoration: underline; }
+
 /* ---------- Tag (klein label) ---------- */
 .tag {
   display: inline-flex;

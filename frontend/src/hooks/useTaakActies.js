@@ -12,6 +12,7 @@ import { useAfvinken } from './useAfvinken'
 //           <TaakPanelen {...panelen} />       (de sheets en de melding onderin)
 //
 // acties (voor TaakRij):
+// - openen(taak, apparaat?): sheet met het overzicht van de taak (TaakDetailSheet)
 // - afvinken(taak): één tik klaar (useAfvinken), geeft true/false terug
 // - details(taak): sheet "Afronden" met datum, kosten en notitie
 // - uitstellen(taak): sheet "Uitstellen"
@@ -20,7 +21,7 @@ import { useAfvinken } from './useAfvinken'
 // Alles roept na afloop herlaad() aan, zodat de pagina de nieuwe stand toont.
 export function useTaakActies(herlaad) {
   const { afvinken, toon, ...melding } = useAfvinken(herlaad)
-  // Welke sheet is open? { soort: 'afronden' | 'uitstellen' | 'bewerken', taak, apparaat? }
+  // Welke sheet is open? { soort: 'detail' | 'afronden' | 'uitstellen' | 'bewerken', taak, apparaat? }
   const [open, setOpen] = useState(null)
 
   // datum: "2026-01-13" uit UitstelSheet. Geeft true/false terug, net als afvinken.
@@ -67,6 +68,7 @@ export function useTaakActies(herlaad) {
   }
 
   const acties = {
+    openen: (taak, apparaat) => setOpen({ soort: 'detail', taak, apparaat }),
     afvinken,
     details: (taak) => setOpen({ soort: 'afronden', taak }),
     uitstellen: (taak) => setOpen({ soort: 'uitstellen', taak }),
@@ -77,6 +79,7 @@ export function useTaakActies(herlaad) {
   // Alles wat <TaakPanelen> nodig heeft om de juiste sheet en de melding te tonen
   const panelen = {
     open,
+    acties, // de taakdetail-sheet biedt alle acties als knoppen
     sluitPaneel: () => setOpen(null),
     afvinken,
     uitstellen,

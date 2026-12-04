@@ -1,5 +1,6 @@
 import { useContext } from 'react'
-import { getAssets, getTasks } from '../api'
+import { getAssets, getLabels, getTasks } from '../api'
+import { iconenPerCategorie } from '../ui/categorieIconen'
 import { useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { urgentie } from '../utils/datum'
@@ -20,7 +21,12 @@ const GROEPEN = Object.entries(STATUS).map(([sleutel, s]) => ({ sleutel, ...s })
 function Taken({ kop }) {
   const { versie } = useContext(AppContext)
   const { data, laden, fout, herlaad } = useApi(
-    () => Promise.all([getAssets(), getTasks()]).then(([apparaten, taken]) => ({ apparaten, taken })),
+    () =>
+      Promise.all([getAssets(), getTasks(), getLabels('categories')]).then(([apparaten, taken, categorieen]) => ({
+        apparaten,
+        taken,
+        categorieen,
+      })),
     versie,
   )
   const { acties, panelen } = useTaakActies(herlaad)
@@ -28,7 +34,8 @@ function Taken({ kop }) {
   if (laden && !data) return <>{kop}<LijstLaden rijen={6} /></>
   if (fout) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
 
-  const { apparaten, taken } = data
+  const { apparaten, taken, categorieen } = data
+  const icoonVan = iconenPerCategorie(categorieen)
   const apparaatPerId = Object.fromEntries(apparaten.map((a) => [a._id, a]))
   const gesorteerd = [...taken].sort((a, b) => new Date(a.nextDue) - new Date(b.nextDue))
   let volgnummer = 0
@@ -59,6 +66,7 @@ function Taken({ kop }) {
                     key={`${taak._id}-${taak.nextDue}`}
                     taak={taak}
                     apparaat={apparaatPerId[taak.assetId]}
+                    apparaatIcoon={icoonVan[apparaatPerId[taak.assetId]?.category?.toLowerCase()]}
                     index={volgnummer++}
                     acties={acties}
                   />

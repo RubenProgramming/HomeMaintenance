@@ -62,6 +62,7 @@ function Overzicht({ kop }) {
       key={`${taak._id}-${taak.nextDue}`}
       taak={taak}
       apparaat={apparaatPerId[taak.assetId]}
+      apparaatIcoon={icoonVan[apparaatPerId[taak.assetId]?.category?.toLowerCase()]}
       acties={acties}
       index={volgnummer++}
     />

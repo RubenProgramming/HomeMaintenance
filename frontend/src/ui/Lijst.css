@@ -101,6 +101,8 @@
 .rij__titel:hover { color: var(--kl-tekst); text-decoration: none; }
 /* De link bedekt de hele rij; knoppen erin liggen erboven */
 .rij__link::after { content: ''; position: absolute; inset: 0; }
+/* Titel als knop (opent het taakoverzicht): ziet eruit als gewone tekst */
+.rij__knop { padding: 0; border: none; background: none; font: inherit; font-weight: var(--gewicht-medium); text-align: left; cursor: pointer; }
 .rij .vinkje, .rij .popmenu, .rij__actie { position: relative; z-index: 1; }
 
 .rij__meta {

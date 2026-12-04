@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import {
   ArrowTopRightOnSquareIcon,
   CheckCircleIcon,
@@ -10,7 +10,10 @@ import {
 } from '@heroicons/react/20/solid'
 import { datumLabel, formatDatum, interval, urgentie } from '../utils/datum'
 import Popmenu from './Popmenu'
+import { ApparaatIcoon } from './ApparaatTegel'
 import './Lijst.css'
+
+const KORT = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' })
 
 const TIJD_VINK = 280 // ms: vinkje vult zich
 const TIJD_WEG = 260 // ms: rij klapt dicht (gelijk aan Lijst.css)
@@ -22,15 +25,16 @@ function minderBeweging() {
 // Eén taak als rij.
 // - links het rondje: tik = klaar. Eerst animatie, dan pas het verzoek, zodat de rij
 //   niet halverwege verdwijnt. Mislukt het, dan komt de rij gewoon terug.
-// - de titel is een link naar het apparaat (de hele rij is klikbaar)
+// - een tik op de rij opent het taakoverzicht (TaakDetailSheet) met alle acties
 // - ⋯-menu: afronden met details, uitstellen, bewerken, naar het apparaat, verwijderen.
 //   Verwijderen klapt de rij net zo dicht als afvinken (en komt terug als het mislukt).
 //
-// Props: taak, apparaat?, index (voor de inloop-animatie)
+// Props: taak, apparaat?, index (voor de inloop-animatie), laatst? (datum laatst gedaan),
+// apparaatIcoon? (icoon-sleutel van de categorie, voor het gekleurde icoontje voor de naam)
 // acties: uit useTaakActies: { afvinken, details, uitstellen, bewerken, verwijderen }
 // opApparaat: de rij staat op de pagina van het apparaat zelf (geen link, geen "Naar apparaat")
 // uit: archief, alleen tonen (geen vinkje of menu)
-function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = false }) {
+function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = false, laatst, apparaatIcoon }) {
   const [fase, setFase] = useState('rust') // rust → aan → weg
   const navigate = useNavigate()
   const niveau = urgentie(taak.nextDue)
@@ -57,7 +61,11 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
   }
 
   // Apparaat iets sterker dan de rest: "welk ding" is belangrijker dan "waar" en "hoe vaak"
-  const meta = [apparaat?.location, taak.every && interval(taak.every, taak.unit)].filter(Boolean)
+  const meta = [
+    apparaat?.location,
+    taak.every && interval(taak.every, taak.unit),
+    laatst && `laatst ${KORT.format(new Date(laatst))}`,
+  ].filter(Boolean)
 
   return (
     <div
@@ -80,16 +88,21 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
           </button>
 
           <div className="rij__hoofd">
-            {opApparaat ? (
+            {uit ? (
               <span className="rij__titel">{taak.title}</span>
             ) : (
-              <Link to={naarApparaat} className="rij__titel rij__link">
+              <button type="button" className="rij__titel rij__link rij__knop" onClick={() => acties.openen(taak, apparaat)}>
                 {taak.title}
-              </Link>
+              </button>
             )}
             {(apparaat || meta.length > 0) && (
               <span className="rij__meta">
-                {apparaat && <span className="rij__meta-sterk">{apparaat.name}</span>}
+                {apparaat && (
+                  <span className="rij__meta-sterk">
+                    <ApparaatIcoon icoon={apparaatIcoon} categorie={apparaat.category} naam={apparaat.name} />
+                    {apparaat.name}
+                  </span>
+                )}
                 {apparaat && meta.length > 0 && ' · '}
                 {meta.join(' · ')}
               </span>

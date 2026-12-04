@@ -1,0 +1,51 @@
+.status-kaart {
+  margin-bottom: var(--r-6);
+  border: var(--rand);
+  border-radius: var(--hoek);
+  background: var(--kl-vlak);
+  overflow: hidden;
+}
+
+/* Bovenste deel: de eerstvolgende taak, getint in de kleur van zijn urgentie */
+.status-kaart__volgende {
+  --kleur: var(--kl-accent);
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  padding: var(--r-3) var(--r-4);
+  background: color-mix(in srgb, var(--kleur) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--kleur);
+}
+.status-kaart__volgende--rood { --kleur: var(--kl-rood); }
+.status-kaart__volgende--amber { --kleur: var(--kl-amber); }
+.status-kaart__volgende--info { --kleur: var(--kl-info); }
+.status-kaart__volgende > svg { width: 22px; height: 22px; flex: none; color: var(--kleur); }
+.status-kaart__volgende > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.status-kaart__volgende strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
+.status-kaart__label { color: var(--kl-tekst-gedempt); font-size: var(--tekst-xs); font-weight: var(--gewicht-medium); text-transform: uppercase; letter-spacing: 0.04em; }
+.status-kaart__wanneer { flex: none; color: var(--kleur); font-weight: var(--gewicht-vet); }
+
+/* Onderste deel: drie kerncijfers naast elkaar */
+.status-kaart__cijfers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  border-top: var(--rand);
+}
+.status-kaart__cijfer { padding: var(--r-3) var(--r-4); min-width: 0; }
+.status-kaart__cijfer + .status-kaart__cijfer { border-left: var(--rand); }
+.status-kaart__cijfer dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kl-tekst-gedempt);
+  font-size: var(--tekst-xs);
+  white-space: nowrap;
+}
+.status-kaart__cijfer dt svg { width: 14px; height: 14px; flex: none; color: var(--kl-tekst-zwak); }
+.status-kaart__cijfer dd { margin: 2px 0 0; font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
+
+@media (max-width: 767px) {
+  .status-kaart { margin-bottom: var(--r-5); }
+  .status-kaart__cijfer { padding: var(--r-3); }
+}

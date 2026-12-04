@@ -1,0 +1,72 @@
+.taakdetail { display: flex; flex-direction: column; gap: var(--r-4); }
+
+/* Status als gekleurde pil, zelfde kleuren als de groepskoppen (status.js) */
+.taakdetail__status {
+  --kleur: var(--kl-accent);
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--r-3) 0 var(--r-2);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--kleur) 14%, transparent);
+  color: var(--kleur);
+  font-size: var(--tekst-sm);
+  font-weight: var(--gewicht-vet);
+}
+.taakdetail__status--rood { --kleur: var(--kl-rood); }
+.taakdetail__status--amber { --kleur: var(--kl-amber); }
+.taakdetail__status svg { width: 16px; height: 16px; }
+
+.taakdetail__titel { margin: -4px 0 0; font-size: var(--tekst-2xl); font-weight: var(--gewicht-vet); line-height: 1.25; }
+
+/* Het apparaat als aantikbare kaart */
+.taakdetail__apparaat {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  width: 100%;
+  padding: var(--r-3);
+  border: var(--rand);
+  border-radius: var(--hoek);
+  background: var(--kl-vlak);
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.taakdetail__apparaat:hover { border-color: var(--kl-tekst-zwak); }
+.taakdetail__apparaat > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.taakdetail__apparaat > span:nth-child(2) span { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.taakdetail__apparaat > svg { width: 18px; height: 18px; color: var(--kl-tekst-zwak); }
+
+/* Kerngegevens: icoon, label, waarde */
+.taakdetail__feiten { margin: 0; border: var(--rand); border-radius: var(--hoek); }
+.taakdetail__feit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--r-3);
+  padding: var(--r-3);
+}
+.taakdetail__feit + .taakdetail__feit { border-top: var(--rand); }
+.taakdetail__feit dt { display: flex; align-items: center; gap: var(--r-2); color: var(--kl-tekst-gedempt); }
+.taakdetail__feit dt svg { width: 16px; height: 16px; color: var(--kl-accent); }
+.taakdetail__feit dd { margin: 0; font-weight: var(--gewicht-vet); text-align: right; }
+
+.taakdetail__geschiedenis { display: flex; flex-direction: column; gap: var(--r-1); }
+.taakdetail__geschiedenis ul { list-style: none; margin: 0; padding: 0; }
+.taakdetail__geschiedenis li { display: flex; align-items: center; gap: var(--r-2); padding: var(--r-1) 0; font-size: var(--tekst-sm); }
+.taakdetail__geschiedenis li svg { width: 14px; height: 14px; color: var(--kl-groen); flex: none; }
+
+/* Acties: groot "Afgerond", daaronder drie kleinere naast elkaar */
+.taakdetail__knoppen { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--r-2); width: 100%; }
+.taakdetail__klaar { grid-column: 1 / -1; }
+.taakdetail__weg { color: var(--kl-rood); }
+.sheet__voet .taakdetail__knoppen .btn { height: 44px; }
+
+@media (max-width: 767px) {
+  .sheet__voet .taakdetail__knoppen .btn { flex: none; font-size: var(--tekst-sm); padding: 0 var(--r-2); }
+  .sheet__voet .taakdetail__klaar { height: 48px; font-size: var(--tekst-md); }
+}

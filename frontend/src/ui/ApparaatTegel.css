@@ -13,10 +13,19 @@
 }
 .tegel svg { width: 16px; height: 16px; }
 
+/* Met een soort-kleur: getinte achtergrond, icoon in de kleur zelf */
+.tegel--kleur {
+  border-color: color-mix(in srgb, var(--tegel-kleur) 35%, transparent);
+  background: color-mix(in srgb, var(--tegel-kleur) 16%, transparent);
+  color: var(--tegel-kleur);
+}
+
+.apparaat-icoon { width: 14px; height: 14px; flex: none; margin-right: 4px; vertical-align: -2px; }
+
 .tegel--groot { width: 44px; height: 44px; font-size: var(--tekst-lg); }
 .tegel--groot svg { width: 24px; height: 24px; }
 
 @media (max-width: 767px) {
-  .tegel { width: 32px; height: 32px; }
-  .tegel svg { width: 18px; height: 18px; }
+  .tegel:not(.tegel--groot) { width: 32px; height: 32px; }
+  .tegel:not(.tegel--groot) svg { width: 18px; height: 18px; }
 }
