@@ -70,3 +70,27 @@
   .sheet__voet .taakdetail__knoppen .btn { flex: none; font-size: var(--tekst-sm); padding: 0 var(--r-2); }
   .sheet__voet .taakdetail__klaar { height: 48px; font-size: var(--tekst-md); }
 }
+
+/* Uitleg: vrije tekst, regeleindes blijven staan */
+.taakdetail__uitleg { display: flex; flex-direction: column; gap: var(--r-1); padding: var(--r-3); border-radius: var(--hoek); background: var(--kl-vlak); border: var(--rand); }
+.taakdetail__uitleg .veld__label { display: flex; align-items: center; gap: 6px; }
+.taakdetail__uitleg .veld__label svg { width: 14px; height: 14px; color: var(--kl-accent); }
+.taakdetail__uitleg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Links als aantikbare regels */
+.taakdetail__links { list-style: none; margin: 0; padding: 0; border: var(--rand); border-radius: var(--hoek); }
+.taakdetail__links li + li { border-top: var(--rand); }
+.taakdetail__links a {
+  display: flex;
+  align-items: center;
+  gap: var(--r-2);
+  min-height: 44px;
+  padding: 0 var(--r-3);
+  color: var(--kl-accent);
+  font-weight: var(--gewicht-medium);
+  text-decoration: none;
+}
+.taakdetail__links a span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taakdetail__links a svg { width: 16px; height: 16px; flex: none; }
+.taakdetail__links a svg:last-child { color: var(--kl-tekst-zwak); }
+.taakdetail__links a:hover { background: var(--kl-vlak-hover); text-decoration: none; }

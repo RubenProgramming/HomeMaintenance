@@ -3,6 +3,7 @@ import { createTask, updateTask } from '../api'
 import { eersteKeer, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import Sheet from './Sheet'
 import LaatstGedaan from './LaatstGedaan'
+import LinksVelden from './LinksVelden'
 import { SNELKEUZES, voorstellenVoor } from '../utils/sjablonen'
 import './Formulier.css'
 
@@ -15,8 +16,15 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
   // Het formulier werkt met tekst zoals in de velden staat ("2026-01-13"), niet met de backendvorm
   const [taak, setTaak] = useState(
     bewerken
-      ? { title: bestaand.title, every: bestaand.every, unit: bestaand.unit, nextDue: naarInputDatum(bestaand.nextDue) }
-      : { title: '', every: 1, unit: 'years', nextDue: vandaagInput() },
+      ? {
+          title: bestaand.title,
+          every: bestaand.every,
+          unit: bestaand.unit,
+          nextDue: naarInputDatum(bestaand.nextDue),
+          notes: bestaand.notes ?? '',
+          links: (bestaand.links ?? []).map((l) => ({ url: l.url, label: l.label ?? '' })),
+        }
+      : { title: '', every: 1, unit: 'years', nextDue: vandaagInput(), notes: '', links: [] },
   )
   // Alleen bij een nieuwe taak: wanneer was de vorige keer? Daaruit volgt de eerste datum.
   const [laatst, setLaatst] = useState({ soort: 'onbekend', datum: vandaagInput() })
@@ -38,12 +46,22 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
       every: Number(taak.every),
       unit: taak.unit,
       nextDue: vanInputDatum(bewerken ? taak.nextDue : eersteKeer(laatst, taak.every, taak.unit)),
+      notes: taak.notes.trim() || null,
+      links: schoneLinks(taak.links),
     }
     try {
       if (bewerken) {
         // Alleen sturen wat echt anders is (PATCH). Niets veranderd? Dan gewoon sluiten.
-        const oud = { ...bestaand, nextDue: vanInputDatum(naarInputDatum(bestaand.nextDue)) }
-        const wijzigingen = Object.fromEntries(Object.entries(velden).filter(([veld, waarde]) => waarde !== oud[veld]))
+        const oud = {
+          ...bestaand,
+          nextDue: vanInputDatum(naarInputDatum(bestaand.nextDue)),
+          notes: bestaand.notes ?? null,
+          links: schoneLinks(bestaand.links ?? []),
+        }
+        // JSON-vergelijking, zodat ook lijsten (links) eerlijk worden vergeleken
+        const wijzigingen = Object.fromEntries(
+          Object.entries(velden).filter(([veld, waarde]) => JSON.stringify(waarde) !== JSON.stringify(oud[veld])),
+        )
         if (Object.keys(wijzigingen).length > 0) await updateTask(bestaand._id, wijzigingen)
       } else {
         await createTask({ assetId: apparaat._id, ...velden })
@@ -130,11 +148,35 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
             <LaatstGedaan waarde={laatst} onChange={setLaatst} volgende={eersteKeer(laatst, taak.every, taak.unit)} />
           )}
 
+          <fieldset className="veldgroep">
+            <legend className="veldgroep__titel">Uitleg en links <small className="zwak-tekst">optioneel</small></legend>
+            <label className="veld">
+              <span className="veld__label">Wat moet er precies gebeuren?</span>
+              <textarea
+                className="invoer"
+                name="notes"
+                value={taak.notes}
+                onChange={wijzig}
+                rows={3}
+                placeholder="Bijv. filtertype F7, zit achter het rooster; eerst de stroom eraf"
+              />
+            </label>
+            <LinksVelden links={taak.links} onChange={(links) => setTaak({ ...taak, links })} />
+          </fieldset>
+
           {fout && <p className="formfout">{fout}</p>}
         </form>
       )}
     </Sheet>
   )
+}
+
+// Lege links weglaten; zonder http(s):// ervoor maken we er https:// van ("youtube.com/…" werkt ook)
+function schoneLinks(links) {
+  return links
+    .map((l) => ({ url: l.url.trim(), label: l.label?.trim() || null }))
+    .filter((l) => l.url)
+    .map((l) => ({ ...l, url: /^https?:\/\//i.test(l.url) ? l.url : `https://${l.url}` }))
 }
 
 export default TaakSheet

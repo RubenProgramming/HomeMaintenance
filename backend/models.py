@@ -40,6 +40,12 @@ class AssetUpdate(BaseModel):
 
 # TASKS
 
+class TaakLink(BaseModel):
+    # Een link bij een taak, bijv. een handleiding of instructievideo. label is optioneel.
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    url: str = Field(min_length=8, max_length=1000, pattern=r"^https?://")
+    label: str | None = Field(default=None, max_length=80)
+
 class Task(BaseModel):
     id: pyObjectId = Field(alias="_id")
     assetId: pyObjectId
@@ -47,6 +53,8 @@ class Task(BaseModel):
     every: int
     unit: Literal["days", "weeks", "months", "years"]
     nextDue: datetime | None = None
+    notes: str | None = None          # uitleg: wat moet er precies gebeuren
+    links: list[TaakLink] = []        # handleiding, video, onderdeel bestellen, ...
     archivedAt: datetime | None = None
 
 class TaskOverview(BaseModel):
@@ -63,6 +71,8 @@ class TaskCreate(BaseModel):
     every: int = Field(gt=0)
     unit: Literal["days", "weeks", "months", "years"]
     nextDue: datetime
+    notes: str | None = Field(default=None, max_length=4000)
+    links: list[TaakLink] = Field(default=[], max_length=20)
 
 class TaskUpdate(BaseModel):
     # Alles optioneel: je stuurt alleen wat je wilt wijzigen (zie PATCH /tasks/{id}).
@@ -73,6 +83,8 @@ class TaskUpdate(BaseModel):
     every: int = Field(default=None, gt=0)
     unit: Literal["days", "weeks", "months", "years"] = None
     nextDue: datetime = None
+    notes: str | None = Field(default=None, max_length=4000)  # null = uitleg weghalen
+    links: list[TaakLink] = Field(default=None, max_length=20)  # hele lijst vervangen
 
 # LOGS
 

@@ -4,6 +4,7 @@ import {
   ArrowTopRightOnSquareIcon,
   CheckCircleIcon,
   CheckIcon,
+  DocumentTextIcon,
   ForwardIcon,
   PencilSquareIcon,
   TrashIcon,
@@ -109,6 +110,10 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
             )}
           </div>
 
+          {(taak.notes || taak.links?.length > 0) && (
+            // Er staat uitleg of een link bij: te lezen in het taakoverzicht
+            <DocumentTextIcon className="rij__info" aria-label="Met uitleg of links" />
+          )}
           <span className={`rij__datum cijfers rij__datum--${niveau}`} title={formatDatum(taak.nextDue)}>
             {datumLabel(taak.nextDue)}
           </span>

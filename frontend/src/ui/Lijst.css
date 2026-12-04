@@ -112,6 +112,8 @@
   font-size: var(--tekst-sm);
 }
 
+.rij__info { width: 16px; height: 16px; flex: none; color: var(--kl-tekst-zwak); }
+
 .rij__datum {
   flex: none;
   color: var(--kl-tekst-gedempt);

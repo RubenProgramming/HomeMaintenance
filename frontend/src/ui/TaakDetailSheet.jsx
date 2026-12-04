@@ -5,6 +5,8 @@ import {
   CheckIcon,
   ChevronRightIcon,
   ClockIcon,
+  DocumentTextIcon,
+  LinkIcon,
   ForwardIcon,
   PencilSquareIcon,
   TrashIcon,
@@ -76,6 +78,31 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
           </button>
         )}
 
+        {taak.notes && (
+          <div className="taakdetail__uitleg">
+            <span className="veld__label">
+              <DocumentTextIcon aria-hidden />
+              Wat moet er gebeuren
+            </span>
+            <p>{taak.notes}</p>
+          </div>
+        )}
+
+        {taak.links?.length > 0 && (
+          <ul className="taakdetail__links">
+            {taak.links.map((link) => (
+              <li key={link.url}>
+                {/* Nieuw tabblad; noopener: de geopende site kan niet bij deze app */}
+                <a href={link.url} target="_blank" rel="noopener noreferrer">
+                  <LinkIcon aria-hidden />
+                  <span>{link.label || hostnaam(link.url)}</span>
+                  <ChevronRightIcon aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
         <dl className="taakdetail__feiten">
           <Feit icoon={CalendarDaysIcon} label="Volgende keer" waarde={formatDatum(taak.nextDue)} />
           <Feit icoon={ArrowPathIcon} label="Hoe vaak" waarde={interval(taak.every, taak.unit)} />
@@ -101,6 +128,15 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
       </div>
     </Sheet>
   )
+}
+
+// "https://www.youtube.com/watch?v=…" → "youtube.com", als een link geen naam heeft
+function hostnaam(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
 }
 
 function Feit({ icoon: Icoon, label, waarde }) {

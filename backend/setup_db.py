@@ -12,6 +12,8 @@ TASKS_SCHEMA = {
             "every": {"bsonType": "number", "minimum": 1},
             "unit": {"enum": ["days", "weeks", "months", "years"]},
             "nextDue": {"bsonType": "date"},
+            "notes": {"bsonType": ["string", "null"]},
+            "links": {"bsonType": "array"},
             "archivedAt": {"bsonType": ["date", "null"]},
         },
     }

@@ -46,6 +46,13 @@ textarea.invoer { height: auto; min-height: 88px; padding: var(--r-2) var(--r-3)
 .specs__rij { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--r-2); align-items: center; }
 .specs__toevoegen { align-self: flex-start; margin-left: calc(-1 * var(--r-3)); }
 
+/* Links bij een taak: icoon | adres + naam | verwijderen */
+.links-velden { display: flex; flex-direction: column; gap: var(--r-3); }
+.links-velden__rij { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--r-2); align-items: start; }
+.links-velden__icoon { width: 16px; height: 16px; margin-top: 10px; color: var(--kl-accent); }
+.links-velden__invoer { display: flex; flex-direction: column; gap: var(--r-1); }
+.links-velden__toevoegen { align-self: flex-start; margin-left: calc(-1 * var(--r-3)); }
+
 /* Groep velden met een kopje */
 .veldgroep { display: flex; flex-direction: column; gap: var(--r-3); margin: 0; padding: 0; border: none; }
 .veldgroep__titel {
