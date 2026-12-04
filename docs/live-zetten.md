@@ -61,12 +61,16 @@ Verwijder `onderhoud.archive` daarna: `*.archive` staat in `.gitignore`, maar he
 1. Ga naar **console.cloud.google.com** en maak een **nieuw project**, bijvoorbeeld `onderhoud`.
    Een apart project houdt kosten en rechten los van al het andere.
 2. Koppel een factuuraccount (Google vraagt een betaalmethode; binnen het gratis tegoed betaal je niets).
-3. **Billing → Budgets & alerts → Create budget**:
-   - Bereik: alleen dit project
+3. **Billing → Budgets & caps → Create budget**, met **Spend cap enforcement**:
+   - Scope: dit project, dienst **Cloud Run**
    - Bedrag: **€1** per maand
    - Meldingen bij **50%, 90% en 100%** per e-mail
 
-   Een budget stuurt alleen een melding; het stopt niets. De instellingen in 3b houden de kosten laag.
+   Bij het bereiken van de cap pauzeert Google Cloud Run tot de volgende maand (of tot je de cap
+   verhoogt); de app geeft dan een foutmelding.
+4. Cloud Build en Artifact Registry (bouwen en bewaren van je container) kunnen niet onder een cap.
+   Maak daarvoor een tweede budget: **Alerts only**, **€1**, scope het hele project, alle diensten,
+   met dezelfde meldingen. De instellingen in 3b houden de kosten verder laag.
 
 ### 3b. Service aanmaken
 1. **Cloud Run → Create service** (of "Deploy container").
