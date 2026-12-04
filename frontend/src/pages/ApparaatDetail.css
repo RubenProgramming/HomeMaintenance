@@ -24,6 +24,9 @@
   color: var(--kl-tekst);
   font-size: var(--tekst-sm);
 }
+.banner__knoppen { display: flex; gap: var(--r-2); flex-wrap: wrap; }
+.banner__gevaar { color: var(--kl-rood); }
+.banner__gevaar:hover:not(:disabled) { color: var(--kl-rood); background: var(--kl-rood-zacht); }
 .apparaat__fout { margin-bottom: var(--r-4); }
 
 /* Twee kolommen op brede schermen: hoofdzaak links, naslag rechts */
@@ -91,6 +94,7 @@
 @media (max-width: 767px) {
   .banner { flex-direction: column; align-items: stretch; padding: var(--r-3); }
   .banner .btn { height: 44px; }
+  .banner__knoppen .btn { flex: 1; }
   .sectie__kop .btn { height: 44px; }
   .logboek__regel {
     grid-template-columns: minmax(0, 1fr) auto;

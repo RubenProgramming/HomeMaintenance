@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import {
   ArchiveBoxIcon,
   ArrowUturnLeftIcon,
@@ -27,6 +27,7 @@ import ApparaatSheet from '../ui/ApparaatSheet'
 import TaakSheet from '../ui/TaakSheet'
 import LogSheet, { LogVerwijderenSheet } from '../ui/LogSheet'
 import OnderhoudKiezer from '../ui/OnderhoudKiezer'
+import DefinitiefVerwijderenSheet from '../ui/DefinitiefVerwijderenSheet'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
 import './ApparaatDetail.css'
@@ -36,6 +37,7 @@ import './ApparaatDetail.css'
 function ApparaatDetail() {
   const { id } = useParams() // het :id uit de URL /apparaten/:id
   const { versie } = useContext(AppContext)
+  const navigate = useNavigate()
 
   // Drie collecties, drie verzoeken. De backend heeft (nog) geen /assets/{id}/tasks,
   // dus we halen alle taken op en filteren.
@@ -112,10 +114,16 @@ function ApparaatDetail() {
       {gearchiveerd && (
         <div className="banner">
           <span>Gearchiveerd op {formatDatum(apparaat.archivedAt)}. De taken staan stil.</span>
-          <button type="button" className="btn" onClick={() => actie(restoreAsset)}>
-            <ArrowUturnLeftIcon aria-hidden />
-            Terugzetten
-          </button>
+          <div className="banner__knoppen">
+            <button type="button" className="btn btn--stil banner__gevaar" onClick={() => setOpen('definitief')}>
+              <TrashIcon aria-hidden />
+              Definitief verwijderen
+            </button>
+            <button type="button" className="btn" onClick={() => actie(restoreAsset)}>
+              <ArrowUturnLeftIcon aria-hidden />
+              Terugzetten
+            </button>
+          </div>
         </div>
       )}
       {actieFout && <p className="formfout apparaat__fout">{actieFout}</p>}
@@ -230,6 +238,13 @@ function ApparaatDetail() {
       )}
       {open === 'taak' && <TaakSheet apparaat={apparaat} onOpgeslagen={herlaad} onSluit={() => setOpen(null)} />}
       <TaakPanelen {...panelen} />
+      {open === 'definitief' && (
+        <DefinitiefVerwijderenSheet
+          apparaat={apparaat}
+          onVerwijderd={() => navigate('/apparaten', { replace: true })}
+          onSluit={() => setOpen(null)}
+        />
+      )}
       {logOpen === 'nieuw' && (
         <LogSheet apparaatId={id} onOpgeslagen={herlaad} onSluit={() => setLogOpen(null)} />
       )}

@@ -1,7 +1,7 @@
 from fastapi import HTTPException, APIRouter
 from datetime import datetime, timezone
 
-from database import assets_col, tasks_col, rooms_col, categories_col
+from database import assets_col, tasks_col, logs_col, rooms_col, categories_col
 from models import (Asset, AssetCreate, AssetUpdate)
 from helpers import parse_object_id, find_or_404
 from routers.labels import zorg_voor_label
@@ -76,4 +76,29 @@ def restore_asset(asset_id: str):
                         {"$set": {"archivedAt": None}})
 
     return assets_col.find_one({"_id": asset_oid})
-    
+
+
+# Definitief verwijderen: het apparaat met al zijn taken en logboekregels.
+# Alleen voor een gearchiveerd apparaat (eerst archiveren, dan pas weggooien), zodat je
+# niet per ongeluk iets kwijtraakt waar je nog mee werkt. Dit is niet terug te draaien.
+@router.get("/assets/{asset_id}/omvang")
+def omvang(asset_id: str):
+    """Wat er verdwijnt bij definitief verwijderen, voor de bevestiging in de app."""
+    asset_oid = parse_object_id(asset_id, "assetId")
+    find_or_404(assets_col, {"_id": asset_oid}, "Apparaat niet gevonden")
+    return {
+        "taken": tasks_col.count_documents({"assetId": asset_oid}),
+        "logs": logs_col.count_documents({"assetId": asset_oid}),
+    }
+
+@router.delete("/assets/{asset_id}/definitief", status_code=204)
+def definitief_verwijderen(asset_id: str):
+    asset_oid = parse_object_id(asset_id, "assetId")
+    asset = find_or_404(assets_col, {"_id": asset_oid}, "Apparaat niet gevonden")
+
+    if asset.get("archivedAt") is None:
+        raise HTTPException(status_code=409, detail="Archiveer het apparaat eerst; daarna kun je het definitief verwijderen")
+
+    logs_col.delete_many({"assetId": asset_oid})
+    tasks_col.delete_many({"assetId": asset_oid})
+    assets_col.delete_one({"_id": asset_oid})

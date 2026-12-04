@@ -51,6 +51,13 @@ export const archiveAsset = (id) =>
 export const restoreAsset = (id) =>
   verzoek(`/assets/${id}/restore`, { methode: 'POST' })
 
+// Wat er verdwijnt bij definitief verwijderen: { taken, logs }
+export const getAssetOmvang = (id) => verzoek(`/assets/${id}/omvang`)
+
+// Definitief weg, met taken en logboek. Alleen voor een gearchiveerd apparaat.
+export const deleteAssetDefinitief = (id) =>
+  verzoek(`/assets/${id}/definitief`, { methode: 'DELETE' })
+
 // ---------- Taken (routers/tasks.py) ----------
 
 export const getTasks = () => verzoek('/tasks')
