@@ -1,4 +1,13 @@
 .popmenu { position: relative; }
+
+/* Lijst- en logboekregels hebben een inloop-animatie; daardoor ligt elke regel in een eigen laag
+   en zou de regel eronder óver een open menu vallen (je tikt dan op die regel in plaats van op
+   het menu). De regel met het open menu leggen we daarom bovenop. */
+.rij-wrap:has(.popmenu__lijst),
+.logboek__regel:has(.popmenu__lijst) {
+  position: relative;
+  z-index: 5;
+}
 .popmenu__knop { color: var(--kl-tekst-zwak); }
 
 .popmenu__lijst {

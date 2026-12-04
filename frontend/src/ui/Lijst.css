@@ -65,8 +65,6 @@
 .rij-clip { min-height: 0; min-width: 0; }
 .rij-wrap--weg { grid-template-rows: 0fr; opacity: 0; }
 .rij-wrap--weg .rij-clip { overflow: hidden; }
-/* Rij met open menu boven de rijen eronder leggen */
-.rij-wrap:has(.popmenu__lijst) { position: relative; z-index: 5; }
 
 @keyframes rij-in {
   from { opacity: 0; transform: translateY(6px); }
