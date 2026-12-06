@@ -8,11 +8,13 @@ const KORT = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' }
 // "Hoe staat dit apparaat ervoor?" in één oogopslag, bovenaan de apparaatpagina:
 // - de eerstvolgende taak, in de kleur en met het icoon van zijn urgentie (zie status.js)
 // - drie kerncijfers: aantal taken, laatst onderhouden, totale kosten
+// logs: null = nog onderweg; dan blijven "Laatst" en "Kosten" even leeg (geen "—" dat daarna verspringt)
 function ApparaatStatus({ taken, logs }) {
   const volgende = [...taken].sort((a, b) => new Date(a.nextDue) - new Date(b.nextDue))[0]
-  const laatste = logs[0] // logs komen nieuwste eerst van de backend
-  const kosten = logs.reduce((som, log) => som + (log.cost ?? 0), 0)
-  const kostenBekend = logs.some((log) => log.cost != null) // € 0 is ook een bedrag
+  const bekend = logs !== null
+  const laatste = logs?.[0] // logs komen nieuwste eerst van de backend
+  const kosten = (logs ?? []).reduce((som, log) => som + (log.cost ?? 0), 0)
+  const kostenBekend = (logs ?? []).some((log) => log.cost != null) // € 0 is ook een bedrag
 
   return (
     <div className="status-kaart">
@@ -31,10 +33,10 @@ function ApparaatStatus({ taken, logs }) {
         <Cijfer
           icoon={ClockIcon}
           label="Laatst"
-          waarde={laatste ? KORT.format(new Date(laatste.doneAt)) : '—'}
+          waarde={!bekend ? ' ' : laatste ? KORT.format(new Date(laatste.doneAt)) : '—'}
           titel={laatste && formatDatum(laatste.doneAt)}
         />
-        <Cijfer icoon={BanknotesIcon} label="Kosten" waarde={kostenBekend ? `€ ${kosten}` : '—'} />
+        <Cijfer icoon={BanknotesIcon} label="Kosten" waarde={!bekend ? ' ' : kostenBekend ? `€ ${kosten}` : '—'} />
       </dl>
     </div>
   )

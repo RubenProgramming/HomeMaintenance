@@ -18,7 +18,7 @@ import {
   WrenchScrewdriverIcon,
 } from '@heroicons/react/20/solid'
 import { archiveAsset, getAsset, getLabels, getLogs, getTasks, restoreAsset } from '../api'
-import { useApi } from '../hooks/useApi'
+import { bewaard, useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { formatDatum } from '../utils/datum'
 import { hostnaam } from '../utils/links'
@@ -50,7 +50,7 @@ function ApparaatDetail() {
 
   // Drie collecties, drie verzoeken. De backend heeft (nog) geen /assets/{id}/tasks,
   // dus we halen alle taken op en filteren.
-  const { data, laden, fout, herlaad } = useApi(
+  const { data: geladen, traag, fout, herlaad } = useApi(
     () =>
       Promise.all([getAsset(id), getTasks(), getLogs(id), getLabels('categories')]).then(
         ([apparaat, taken, logs, categorieen]) => ({
@@ -61,7 +61,11 @@ function ApparaatDetail() {
         }),
       ),
     `${id}-${versie}`,
+    { bewaar: `apparaat:${id}` },
   )
+  // Eerste keer op dit apparaat? Mijn huis kende het al (naam, taken, handleiding): dat meteen tonen,
+  // het logboek komt erbij zodra het binnen is. Zo is er geen leeg scherm tussen de pagina's.
+  const data = geladen ?? vanMijnHuis(id)
   const { acties, panelen } = useTaakActies(herlaad) // afvinken, uitstellen, bewerken, … (⋯-menu per taak)
   const [open, setOpen] = useState(null) // 'bewerken' (apparaat) | 'taak' (nieuwe taak)
   const [actieFout, setActieFout] = useState(null)
@@ -78,10 +82,12 @@ function ApparaatDetail() {
     </Link>
   )
 
-  if (laden && !data) return <>{terug}<Kop titel=" " /><LijstLaden rijen={3} /></>
-  if (fout) return <>{terug}<Kop titel="Apparaat" /><LijstFout melding={fout} opnieuw={herlaad} /></>
+  if (fout && !geladen) return <>{terug}<Kop titel="Apparaat" /><LijstFout melding={fout} opnieuw={herlaad} /></>
+  if (!data) return <>{terug}<Kop titel=" " />{traag && <LijstLaden rijen={3} />}</>
 
-  const { apparaat, taken, logs, categorieen } = data
+  const { apparaat, taken, categorieen } = data
+  const logs = data.logs ?? [] // null: nog onderweg (zie vanMijnHuis)
+  const logsBinnen = data.logs !== null
   const icoon = iconenPerCategorie(categorieen)[apparaat.category?.toLowerCase()]
   const gearchiveerd = apparaat.archivedAt !== null
   const takenPerId = Object.fromEntries(taken.map((t) => [t._id, t]))
@@ -141,7 +147,7 @@ function ApparaatDetail() {
           </>
         )}
       </Kop>
-      {!gearchiveerd && <ApparaatStatus taken={taken} logs={logs} />}
+      {!gearchiveerd && <ApparaatStatus taken={taken} logs={logsBinnen ? logs : null} />}
 
       {gearchiveerd && (
         <div className="banner">
@@ -234,7 +240,7 @@ function ApparaatDetail() {
                 </button>
               )}
             </div>
-            {logs.length === 0 ? (
+            {!logsBinnen ? null : logs.length === 0 ? (
               <p className="sectie__leeg">Nog niets uitgevoerd.</p>
             ) : (
               <ol className="logboek">
@@ -344,6 +350,19 @@ function ApparaatDetail() {
       )}
     </>
   )
+}
+
+// Wat Mijn huis al van dit apparaat weet, of null. logs: null = nog niet bekend.
+function vanMijnHuis(id) {
+  const huis = bewaard('huis')
+  const apparaat = huis?.apparaten.find((a) => a._id === id)
+  if (!apparaat) return null
+  return {
+    apparaat,
+    taken: huis.taken.filter((t) => t.assetId === id),
+    logs: null,
+    categorieen: huis.categorieen,
+  }
 }
 
 function Gegeven({ label, waarde }) {

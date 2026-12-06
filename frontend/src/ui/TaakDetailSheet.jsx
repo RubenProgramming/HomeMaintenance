@@ -35,7 +35,11 @@ const HandleidingLezer = lazy(() => import('./HandleidingLezer'))
 // acties: uit useTaakActies. apparaat: optioneel (op de apparaatpagina zelf niet nodig).
 function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
   const navigate = useNavigate()
-  const { data: logs } = useApi(() => getLogs(taak.assetId).then((alle) => alle.filter((l) => l.taskId === taak._id)))
+  const { data: logs } = useApi(
+    () => getLogs(taak.assetId).then((alle) => alle.filter((l) => l.taskId === taak._id)),
+    taak._id,
+    { bewaar: `logs-taak:${taak._id}` },
+  )
   const status = STATUS[urgentie(taak.nextDue)]
   const StatusIcoon = status.icoon
   const laatste = logs?.[0]

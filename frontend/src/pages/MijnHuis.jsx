@@ -39,7 +39,7 @@ function MijnHuis({ archief = false, nieuw = false }) {
   const [params, setParams] = useSearchParams()
   const weergave = params.get('weergave') === 'planning' ? 'planning' : 'apparaten'
 
-  const { data, laden, fout, herlaad } = useApi(
+  const { data, traag, fout, herlaad } = useApi(
     () =>
       Promise.all([getAssets(true), getTasks(), getLabels('categories')]).then(([apparaten, taken, categorieen]) => ({
         apparaten,
@@ -47,6 +47,7 @@ function MijnHuis({ archief = false, nieuw = false }) {
         categorieen,
       })),
     versie, // na toevoegen via de "+" opnieuw laden
+    { bewaar: 'huis' }, // terugkomen: alles staat er meteen, verversen gebeurt op de achtergrond
   )
   const { acties, panelen } = useTaakActies(herlaad)
 
@@ -72,8 +73,10 @@ function MijnHuis({ archief = false, nieuw = false }) {
     />
   )
 
-  if (laden && !data) return <>{kop}<Laden />{formulierSheet}</>
-  if (fout) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
+  // Fout zonder iets om te tonen: melding. Is er nog data van eerder, dan houden we die in beeld.
+  if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
+  // Laadblokken pas als het echt even duurt; bij het opstarten ligt het startscherm eroverheen
+  if (!data) return <>{kop}{traag && <Laden />}{formulierSheet}</>
 
   const { apparaten: alle, taken, categorieen } = data
   const icoonVan = iconenPerCategorie(categorieen)

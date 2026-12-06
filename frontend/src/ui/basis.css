@@ -152,13 +152,23 @@ h1, h2, h3, .serif {
 .stip--info { background: var(--kl-info); }
 .stip--accent { background: var(--kl-accent); }
 
-/* Laad-skelet: blokjes die zacht pulseren */
+/* Laad-skelet: alleen als laden echt even duurt (useApi: traag). Rustig invagen, dan heel
+   zacht ademen, zodat het niet knippert. */
 .skelet {
   border-radius: var(--hoek);
   background: var(--kl-vlak-actief);
-  animation: skelet-puls 1.4s ease-in-out infinite;
+  animation: skelet-in 400ms var(--curve) both, skelet-adem 2.4s ease-in-out 400ms infinite;
 }
-@keyframes skelet-puls { 50% { opacity: 0.5; } }
+@keyframes skelet-in { from { opacity: 0; } }
+@keyframes skelet-adem { 50% { opacity: 0.65; } }
+@media (prefers-reduced-motion: reduce) { .skelet { animation: none; } }
+
+/* Na het startscherm (utils/start.js zet .rustig): pagina's staan er in één keer, zonder dat tegels
+   en rijen inschuiven. Anders schuift alles opnieuw binnen bij elke keer dat je terugkomt. */
+html.rustig .huistegel,
+html.rustig .rij-wrap,
+html.rustig .logboek__regel,
+html.rustig .klaarkaart { animation: none; }
 
 /* ---------- Gesegmenteerde keuze (bijv. thema) ---------- */
 .segment {

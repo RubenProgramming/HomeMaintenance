@@ -20,13 +20,13 @@ import './LabelBeheer.css'
 // - toon: melding onderin tonen (de pagina heeft er één voor alle lijsten)
 function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false, toon }) {
   const { ververs } = useContext(AppContext)
-  const { data: labels, laden, fout, herlaad } = useApi(() => getLabels(soort))
+  const { data: labels, traag, fout, herlaad } = useApi(() => getLabels(soort), soort, { bewaar: `labels:${soort}` })
   const [bewerkId, setBewerkId] = useState(null)
   const [verwijder, setVerwijder] = useState(null) // label waarvoor het verplaats-paneel open is
   const [nieuw, setNieuw] = useState('')
 
-  if (laden && !labels) return <LijstLaden rijen={3} />
-  if (fout) return <LijstFout melding={fout} opnieuw={herlaad} />
+  if (fout && !labels) return <LijstFout melding={fout} opnieuw={herlaad} />
+  if (!labels) return traag ? <LijstLaden rijen={3} /> : null
 
   // Na elke wijziging: deze lijst opnieuw, en de rest van de app ook (namen bij apparaten)
   function klaar(tekst) {

@@ -38,6 +38,8 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
       categorieen: c,
       apparaten: a,
     })),
+    null,
+    { bewaar: 'apparaat-formulier' },
   )
   const ruimtes = (lijsten?.ruimtes ?? []).map((r) => r.name)
   const categorieen = (lijsten?.categorieen ?? []).map((c) => c.name)

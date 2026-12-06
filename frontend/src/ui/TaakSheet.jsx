@@ -38,8 +38,10 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
 
   // Je eigen taken bij andere apparaten: als voorstel tijdens het typen, en "overnemen"
   // haalt hoe vaak, de uitleg en de links erbij. Zo typ je dezelfde uitleg maar één keer.
-  const { data: eerdereData } = useApi(() =>
-    bewerken ? Promise.resolve(null) : Promise.all([getTasks(), getAssets(true)]),
+  const { data: eerdereData } = useApi(
+    () => (bewerken ? Promise.resolve(null) : Promise.all([getTasks(), getAssets(true)])),
+    null,
+    { bewaar: bewerken ? undefined : 'eerdere-taken' },
   )
   const eerdere = eerdereTaken(eerdereData, apparaat?._id)
   const [overgenomen, setOvergenomen] = useState(null)

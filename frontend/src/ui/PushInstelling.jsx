@@ -17,7 +17,7 @@ const UITLEG = {
 // toon: melding onderin (de pagina heeft er één)
 function PushInstelling({ toon }) {
   const { status, bezig, aanzetten, uitzetten } = usePush()
-  const { data: apparaten, herlaad } = useApi(() => getPushAbonnementen())
+  const { data: apparaten, herlaad } = useApi(() => getPushAbonnementen(), null, { bewaar: 'push' })
   const [testBezig, setTestBezig] = useState(false)
 
   async function actie(functie, tekst) {

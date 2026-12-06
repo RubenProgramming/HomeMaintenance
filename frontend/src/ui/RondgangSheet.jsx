@@ -23,6 +23,8 @@ function RondgangSheet({ onSluit }) {
       taken,
       ruimtes,
     })),
+    null,
+    { bewaar: 'rondgang' },
   )
   const apparaten = data?.apparaten ?? []
   const metTaak = new Set((data?.taken ?? []).map((t) => t.assetId))

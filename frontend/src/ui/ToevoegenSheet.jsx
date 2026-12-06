@@ -44,8 +44,10 @@ function ToevoegenSheet({ onKies, onSluit }) {
 // onKies(apparaat) → daarna opent AppShell de TaakSheet voor dat apparaat
 export function ApparaatKiezenSheet({ onKies, onSluit }) {
   const [zoek, setZoek] = useState('')
-  const { data } = useApi(() =>
-    Promise.all([getAssets(), getLabels('categories')]).then(([apparaten, categorieen]) => ({ apparaten, categorieen })),
+  const { data, traag } = useApi(
+    () => Promise.all([getAssets(), getLabels('categories')]).then(([apparaten, categorieen]) => ({ apparaten, categorieen })),
+    null,
+    { bewaar: 'apparaat-kiezen' },
   )
 
   const tekst = zoek.trim().toLowerCase()
@@ -71,7 +73,7 @@ export function ApparaatKiezenSheet({ onKies, onSluit }) {
           />
         </label>
         {!data ? (
-          <LijstLaden rijen={4} />
+          traag && <LijstLaden rijen={4} />
         ) : apparaten.length === 0 ? (
           <p className="gedempt-tekst">Geen apparaat gevonden. Voeg het eerst toe via "Apparaten toevoegen".</p>
         ) : (

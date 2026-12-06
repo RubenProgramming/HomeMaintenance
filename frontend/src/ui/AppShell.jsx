@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { Cog6ToothIcon, HomeIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { useThema } from '../hooks/useThema'
@@ -7,6 +7,7 @@ import { AppContext } from './appContext'
 import RondgangSheet from './RondgangSheet'
 import ToevoegenSheet, { ApparaatKiezenSheet } from './ToevoegenSheet'
 import TaakSheet from './TaakSheet'
+import { startKlaarAlsLeeg } from '../utils/start'
 import './AppShell.css'
 
 // Maar twee plekken: Mijn huis (je apparaten en wat er moet) en Instellingen.
@@ -34,6 +35,12 @@ function AppShell() {
     }),
     [versie],
   )
+
+  // Startscherm weg als de eerste pagina niets hoeft te laden. Laadt hij wel iets, dan wacht
+  // het startscherm daarop (useApi meldt zich aan; effecten van de pagina draaien vóór deze).
+  useEffect(() => {
+    startKlaarAlsLeeg()
+  }, [])
 
   // Sheet dicht: de pagina erachter opnieuw laden, zodat nieuwe apparaten en taken er staan
   function sluitToevoegen() {
