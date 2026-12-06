@@ -5,6 +5,14 @@ import './Sheet.css'
 
 const SLUIT_DUUR = 200 // ms, gelijk aan de uit-animatie in Sheet.css
 
+// Hoeveel sheets er nu open zijn. Zolang dat er één of meer zijn, scrolt de pagina erachter niet.
+// Een teller in plaats van "vorige waarde onthouden": sheets kunnen elkaar overlappen (de ene
+// schuift nog weg terwijl de volgende al opent), en dan zette de laatste de pagina op slot.
+let openSheets = 0
+function zetScrollSlot() {
+  document.body.style.overflow = openSheets > 0 ? 'hidden' : ''
+}
+
 // Formulierlaag: op desktop een paneel dat van rechts inschuift,
 // op mobiel een sheet die van onderen omhoog komt.
 // - titel, onSluit: verplicht
@@ -31,15 +39,16 @@ function Sheet({ titel, onSluit, vol = false, focusVeld = true, voet, children }
       if (e.key === 'Escape') sluitRef.current()
     }
     document.addEventListener('keydown', toets)
-    // Pagina erachter niet laten scrollen
-    const vorige = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    // Pagina erachter niet laten scrollen (zie openSheets)
+    openSheets += 1
+    zetScrollSlot()
     // Focus naar het eerste veld (of het paneel zelf)
     const eerste = focusVeld ? paneel.current?.querySelector('input, select, textarea') : null
     ;(eerste ?? paneel.current)?.focus()
     return () => {
       document.removeEventListener('keydown', toets)
-      document.body.style.overflow = vorige
+      openSheets -= 1
+      zetScrollSlot()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alleen bij openen
   }, [])
