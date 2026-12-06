@@ -4,6 +4,14 @@ from pydantic import BaseModel, BeforeValidator, Field, ConfigDict
 
 pyObjectId = Annotated[str, BeforeValidator(str)]
 
+# LINKS (bij apparaten en taken: handleiding, instructievideo, onderdeel bestellen, ...)
+
+class Link(BaseModel):
+    # label is optioneel; zonder label toont de app de naam van de site.
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    url: str = Field(min_length=8, max_length=1000, pattern=r"^https?://")
+    label: str | None = Field(default=None, max_length=80)
+
 # ASSETS
 
 class Asset(BaseModel):
@@ -15,6 +23,7 @@ class Asset(BaseModel):
     model: str | None = None
     installedAt: datetime | None = None
     specs: dict = {}
+    links: list[Link] = []           # handleiding, website van de fabrikant, ...
     archivedAt: datetime | None = None
 
 class AssetCreate(BaseModel):
@@ -26,6 +35,7 @@ class AssetCreate(BaseModel):
     model: str | None = None
     installedAt: datetime | None = None
     specs: dict = {}
+    links: list[Link] = Field(default=[], max_length=20)
 
 class AssetUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -36,15 +46,10 @@ class AssetUpdate(BaseModel):
     model: str | None = None
     installedAt: datetime | None = None
     specs: dict = None
+    links: list[Link] = Field(default=None, max_length=20)  # hele lijst vervangen
 
 
 # TASKS
-
-class TaakLink(BaseModel):
-    # Een link bij een taak, bijv. een handleiding of instructievideo. label is optioneel.
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    url: str = Field(min_length=8, max_length=1000, pattern=r"^https?://")
-    label: str | None = Field(default=None, max_length=80)
 
 class Task(BaseModel):
     id: pyObjectId = Field(alias="_id")
@@ -54,7 +59,7 @@ class Task(BaseModel):
     unit: Literal["days", "weeks", "months", "years"]
     nextDue: datetime | None = None
     notes: str | None = None          # uitleg: wat moet er precies gebeuren
-    links: list[TaakLink] = []        # handleiding, video, onderdeel bestellen, ...
+    links: list[Link] = []            # handleiding, video, onderdeel bestellen, ...
     archivedAt: datetime | None = None
 
 class TaskOverview(BaseModel):
@@ -72,7 +77,7 @@ class TaskCreate(BaseModel):
     unit: Literal["days", "weeks", "months", "years"]
     nextDue: datetime
     notes: str | None = Field(default=None, max_length=4000)
-    links: list[TaakLink] = Field(default=[], max_length=20)
+    links: list[Link] = Field(default=[], max_length=20)
 
 class TaskUpdate(BaseModel):
     # Alles optioneel: je stuurt alleen wat je wilt wijzigen (zie PATCH /tasks/{id}).
@@ -84,7 +89,7 @@ class TaskUpdate(BaseModel):
     unit: Literal["days", "weeks", "months", "years"] = None
     nextDue: datetime = None
     notes: str | None = Field(default=None, max_length=4000)  # null = uitleg weghalen
-    links: list[TaakLink] = Field(default=None, max_length=20)  # hele lijst vervangen
+    links: list[Link] = Field(default=None, max_length=20)  # hele lijst vervangen
 
 # LOGS
 

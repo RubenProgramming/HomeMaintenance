@@ -137,3 +137,25 @@
   .sectie__kop .btn { height: 44px; }
   .gegevens__rij { padding: var(--r-3) 0; font-size: var(--tekst-md); }
 }
+
+/* ---------- Handleiding en links: pillen onder de kop ---------- */
+.apparaat__links { display: flex; flex-wrap: wrap; gap: var(--r-2); list-style: none; margin: 0 0 var(--r-6); padding: 0; }
+.apparaat__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 var(--r-3);
+  border: var(--rand);
+  border-radius: 18px;
+  background: var(--kl-vlak);
+  color: var(--kl-accent);
+  font-size: var(--tekst-sm);
+  font-weight: var(--gewicht-medium);
+  text-decoration: none;
+}
+.apparaat__links a:hover { background: var(--kl-vlak-hover); text-decoration: none; }
+.apparaat__links a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apparaat__links svg { width: 16px; height: 16px; flex: none; }
+.apparaat__links svg:last-child { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }

@@ -15,6 +15,7 @@ import { getLogs } from '../api'
 import { useApi } from '../hooks/useApi'
 import { datumLabel, formatDatum, interval, urgentie } from '../utils/datum'
 import { STATUS } from './status'
+import { hostnaam } from '../utils/links'
 import Sheet from './Sheet'
 import ApparaatTegel from './ApparaatTegel'
 import './TaakDetailSheet.css'
@@ -128,15 +129,6 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
       </div>
     </Sheet>
   )
-}
-
-// "https://www.youtube.com/watch?v=…" → "youtube.com", als een link geen naam heeft
-function hostnaam(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '')
-  } catch {
-    return url
-  }
 }
 
 function Feit({ icoon: Icoon, label, waarde }) {

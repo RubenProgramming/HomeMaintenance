@@ -6,6 +6,8 @@ import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { rijenNaarSpecs, specsNaarRijen } from '../utils/specs'
 import Sheet from './Sheet'
 import SpecsVelden from './SpecsVelden'
+import LinksVelden from './LinksVelden'
+import { linksNaarVelden, schoneLinks } from '../utils/links'
 import './Formulier.css'
 
 // Apparaat toevoegen (apparaat = null) of bewerken.
@@ -24,6 +26,7 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
     installedAt: naarInputDatum(apparaat?.installedAt),
   })
   const [specs, setSpecs] = useState(specsNaarRijen(apparaat?.specs))
+  const [links, setLinks] = useState(linksNaarVelden(apparaat?.links))
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
 
@@ -50,6 +53,7 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
       model: form.model.trim() || null,
       installedAt: vanInputDatum(form.installedAt),
       specs: rijenNaarSpecs(specs),
+      links: schoneLinks(links),
     }
     try {
       // PATCH = gedeeltelijke update; de backend zet alleen wat we sturen
@@ -115,6 +119,11 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
               <span className="veld__label">Geplaatst op</span>
               <input className="invoer" type="date" name="installedAt" value={form.installedAt} onChange={wijzig} />
             </label>
+          </fieldset>
+
+          <fieldset className="veldgroep">
+            <legend className="veldgroep__titel">Handleiding en links <small className="zwak-tekst">optioneel</small></legend>
+            <LinksVelden links={links} onChange={setLinks} />
           </fieldset>
 
           <fieldset className="veldgroep">

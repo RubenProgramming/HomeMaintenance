@@ -49,6 +49,7 @@ ASSETS_SCHEMA = {
          "model": { "bsonType": ["string", "null"]},
          "installedAt": { "bsonType": ["date", "null"]},
          "specs":{ "bsonType": "object" },
+         "links": { "bsonType": "array" },
          "archivedAt" : { "bsonType": ["date", "null"]}
         },
     }

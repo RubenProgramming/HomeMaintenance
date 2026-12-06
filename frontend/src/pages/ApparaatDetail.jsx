@@ -7,6 +7,8 @@ import {
   ChevronLeftIcon,
   ClockIcon,
   InformationCircleIcon,
+  LinkIcon,
+  ArrowTopRightOnSquareIcon,
   MapPinIcon,
   PencilSquareIcon,
   PhotoIcon,
@@ -19,6 +21,7 @@ import { archiveAsset, getAsset, getLabels, getLogs, getTasks, restoreAsset } fr
 import { useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { formatDatum } from '../utils/datum'
+import { hostnaam } from '../utils/links'
 import { AppContext } from '../ui/appContext'
 import Kop from '../ui/Kop'
 import ApparaatTegel from '../ui/ApparaatTegel'
@@ -153,6 +156,22 @@ function ApparaatDetail() {
       )}
       {actieFout && <p className="formfout apparaat__fout">{actieFout}</p>}
 
+      {/* Handleiding e.d. bovenaan, zodat je ze meteen vindt (ook op je telefoon) */}
+      {apparaat.links?.length > 0 && (
+        <ul className="apparaat__links" aria-label="Handleiding en links">
+          {apparaat.links.map((link) => (
+            <li key={link.url}>
+              {/* Nieuw tabblad; noopener: de geopende site kan niet bij deze app */}
+              <a href={link.url} target="_blank" rel="noopener noreferrer">
+                <LinkIcon aria-hidden />
+                <span>{link.label || hostnaam(link.url)}</span>
+                <ArrowTopRightOnSquareIcon aria-hidden />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="apparaat">
         <div className="apparaat__hoofd">
           <section className="sectie" aria-labelledby="kop-taken">
@@ -281,7 +300,7 @@ function ApparaatDetail() {
               </h2>
               <span className="binnenkort">Binnenkort</span>
             </div>
-            <p className="sectie__leeg">Typeplaatje, handleiding en garantiebewijs bij elkaar.</p>
+            <p className="sectie__leeg">Foto van het typeplaatje en het garantiebewijs bij elkaar.</p>
           </section>
         </aside>
       </div>

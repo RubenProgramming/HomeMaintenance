@@ -4,6 +4,7 @@ import { eersteKeer, naarInputDatum, vandaagInput, vanInputDatum } from '../util
 import Sheet from './Sheet'
 import LaatstGedaan from './LaatstGedaan'
 import LinksVelden from './LinksVelden'
+import { linksNaarVelden, schoneLinks } from '../utils/links'
 import { SNELKEUZES, voorstellenVoor } from '../utils/sjablonen'
 import './Formulier.css'
 
@@ -22,7 +23,7 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
           unit: bestaand.unit,
           nextDue: naarInputDatum(bestaand.nextDue),
           notes: bestaand.notes ?? '',
-          links: (bestaand.links ?? []).map((l) => ({ url: l.url, label: l.label ?? '' })),
+          links: linksNaarVelden(bestaand.links),
         }
       : { title: '', every: 1, unit: 'years', nextDue: vandaagInput(), notes: '', links: [] },
   )
@@ -171,12 +172,5 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
   )
 }
 
-// Lege links weglaten; zonder http(s):// ervoor maken we er https:// van ("youtube.com/…" werkt ook)
-function schoneLinks(links) {
-  return links
-    .map((l) => ({ url: l.url.trim(), label: l.label?.trim() || null }))
-    .filter((l) => l.url)
-    .map((l) => ({ ...l, url: /^https?:\/\//i.test(l.url) ? l.url : `https://${l.url}` }))
-}
 
 export default TaakSheet
