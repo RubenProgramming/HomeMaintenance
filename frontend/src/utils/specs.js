@@ -13,14 +13,44 @@ export function specsNaarRijen(specs = {}) {
   }))
 }
 
-export function rijenNaarSpecs(rijen) {
+// onderwerpen: optioneel de bestaande namen (zie specOnderwerpen). Typ je "filtertype" terwijl
+// "Filtertype" al bij een ander apparaat staat, dan wordt het "Filtertype": zo blijven de
+// namen over alle apparaten heen gelijk.
+export function rijenNaarSpecs(rijen, onderwerpen = []) {
+  const bekend = new Map(onderwerpen.map((naam) => [naam.toLowerCase(), naam]))
   const specs = {}
   for (const { sleutel, waarde } of rijen) {
-    const naam = sleutel.trim()
-    if (!naam) continue
+    const getypt = sleutel.trim()
+    if (!getypt) continue
+    const naam = bekend.get(getypt.toLowerCase()) ?? getypt
     // "50" wordt het getal 50, zodat je later in Mongo op getallen kunt zoeken
     const isGetal = /^-?\d+(\.\d+)?$/.test(waarde.trim())
     specs[naam] = isGetal ? Number(waarde) : waarde
   }
   return specs
+}
+
+// De "lijst met specificatie-onderwerpen": alle namen die bij je apparaten voorkomen,
+// meest gebruikte eerst. Hoofdletters tellen niet mee ("filtertype" = "Filtertype");
+// van elke naam nemen we de schrijfwijze die het vaakst voorkomt.
+// Er is geen aparte lijst in de database: een nieuw onderwerp staat erin zodra één apparaat het heeft.
+export function specOnderwerpen(apparaten = []) {
+  const perNaam = new Map() // "filtertype" -> { aantal, schrijfwijzen: Map("Filtertype" -> 3) }
+  for (const apparaat of apparaten) {
+    for (const naam of Object.keys(apparaat.specs ?? {})) {
+      const sleutel = naam.trim().toLowerCase()
+      if (!sleutel) continue
+      const item = perNaam.get(sleutel) ?? { aantal: 0, schrijfwijzen: new Map() }
+      item.aantal += 1
+      item.schrijfwijzen.set(naam, (item.schrijfwijzen.get(naam) ?? 0) + 1)
+      perNaam.set(sleutel, item)
+    }
+  }
+  return [...perNaam.values()]
+    .map(({ aantal, schrijfwijzen }) => ({
+      naam: [...schrijfwijzen.entries()].sort((a, b) => b[1] - a[1])[0][0],
+      aantal,
+    }))
+    .sort((a, b) => b.aantal - a.aantal || a.naam.localeCompare(b.naam, 'nl'))
+    .map(({ naam }) => naam)
 }

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { getLabels } from '../api'
+import { getAssets, getLabels } from '../api'
 import { useApi } from '../hooks/useApi'
 import { createAsset, updateAsset } from '../api'
 import { naarInputDatum, vanInputDatum } from '../utils/datum'
-import { rijenNaarSpecs, specsNaarRijen } from '../utils/specs'
+import { rijenNaarSpecs, specOnderwerpen, specsNaarRijen } from '../utils/specs'
 import Sheet from './Sheet'
 import SpecsVelden from './SpecsVelden'
 import LinksVelden from './LinksVelden'
@@ -31,10 +31,16 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
   const [fout, setFout] = useState(null)
 
   const { data: lijsten } = useApi(() =>
-    Promise.all([getLabels('rooms'), getLabels('categories')]).then(([r, c]) => ({ ruimtes: r, categorieen: c })),
+    Promise.all([getLabels('rooms'), getLabels('categories'), getAssets(true)]).then(([r, c, a]) => ({
+      ruimtes: r,
+      categorieen: c,
+      apparaten: a,
+    })),
   )
   const ruimtes = (lijsten?.ruimtes ?? []).map((r) => r.name)
   const categorieen = (lijsten?.categorieen ?? []).map((c) => c.name)
+  // Specificatie-onderwerpen van je andere apparaten (zie SpecsVelden)
+  const onderwerpen = specOnderwerpen((lijsten?.apparaten ?? []).filter((a) => a._id !== apparaat?._id))
 
   function wijzig(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -52,7 +58,7 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
       brand: form.brand.trim() || null,
       model: form.model.trim() || null,
       installedAt: vanInputDatum(form.installedAt),
-      specs: rijenNaarSpecs(specs),
+      specs: rijenNaarSpecs(specs, onderwerpen),
       links: schoneLinks(links),
     }
     try {
@@ -128,7 +134,7 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
 
           <fieldset className="veldgroep">
             <legend className="veldgroep__titel">Specificaties</legend>
-            <SpecsVelden rijen={specs} onChange={setSpecs} />
+            <SpecsVelden rijen={specs} onChange={setSpecs} onderwerpen={onderwerpen} />
           </fieldset>
 
           {fout && <p className="formfout">{fout}</p>}
