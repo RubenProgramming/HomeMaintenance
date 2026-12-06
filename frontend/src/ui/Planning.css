@@ -1,0 +1,17 @@
+/* ============================================================
+   Planning op Mijn huis: taken per tijdvak
+   ============================================================ */
+.planning { display: flex; flex-direction: column; gap: var(--r-5); }
+
+.planning__kop {
+  display: flex;
+  align-items: baseline;
+  gap: var(--r-2);
+  margin: 0 0 var(--r-2) var(--r-1);
+  color: var(--kl-tekst);
+  font-size: var(--tekst-lg);
+}
+.planning__kop span { color: var(--kl-tekst-zwak); font-family: var(--font); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
+.planning__groep--telaat .planning__kop { color: var(--kl-rood); }
+
+.planning__meer { align-self: flex-start; }
