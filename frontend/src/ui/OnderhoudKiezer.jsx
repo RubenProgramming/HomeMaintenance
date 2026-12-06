@@ -46,6 +46,7 @@ function OnderhoudKiezer({ apparaat, onKlaar, onOverslaan }) {
             every: Number(t.every),
             unit: t.unit,
             nextDue: vanInputDatum(eersteKeer(laatst, t.every, t.unit)),
+            notes: t.notes ?? null, // standaarduitleg uit het voorstel (stappenplan)
           }),
         ),
       )

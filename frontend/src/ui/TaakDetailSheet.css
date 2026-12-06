@@ -76,6 +76,64 @@
 .taakdetail__uitleg .veld__label { display: flex; align-items: center; gap: 6px; }
 .taakdetail__uitleg .veld__label svg { width: 14px; height: 14px; color: var(--kl-accent); }
 .taakdetail__uitleg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.taakdetail__uitleg-kop { justify-content: flex-start; }
+.taakdetail__uitleg-wijzig { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: var(--tekst-sm); }
+.taakdetail__uitleg-wijzig svg { width: 14px; height: 14px; }
+.taakdetail__uitleg-knoppen { display: flex; justify-content: flex-end; gap: var(--r-2); margin-top: var(--r-2); }
+
+/* Nog geen uitleg: een uitnodiging om hem toe te voegen */
+.taakdetail__uitleg-nieuw {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--r-2);
+  width: 100%;
+  padding: var(--r-3);
+  border: 1.5px dashed var(--kl-rand-sterk);
+  border-radius: var(--hoek);
+  background: none;
+  color: var(--kl-accent);
+  font-weight: var(--gewicht-vet);
+  text-align: left;
+  cursor: pointer;
+}
+.taakdetail__uitleg-nieuw svg { width: 18px; height: 18px; }
+.taakdetail__uitleg-nieuw span { grid-column: 2; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); font-weight: var(--gewicht-normaal); }
+.taakdetail__uitleg-nieuw:hover { background: var(--kl-vlak-hover); }
+
+/* Stappenplan: genummerd, tik = afgevinkt (alleen tijdens de klus, niet opgeslagen) */
+.stappen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.stappen__stap {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-3);
+  width: 100%;
+  padding: var(--r-2) 0;
+  border: none;
+  background: none;
+  color: var(--kl-tekst);
+  text-align: left;
+  cursor: pointer;
+}
+.stappen__nr {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--kl-vlak-diep);
+  color: var(--kl-tekst-gedempt);
+  font-size: var(--tekst-xs);
+  font-weight: var(--gewicht-vet);
+  transition: background var(--duur-snel), color var(--duur-snel);
+}
+.stappen__nr svg { width: 14px; height: 14px; }
+.stappen__regel { padding-top: 2px; overflow-wrap: anywhere; }
+.stappen__stap[aria-pressed='true'] .stappen__nr { background: var(--kl-groen); color: #fff; }
+.stappen__stap[aria-pressed='true'] .stappen__regel { color: var(--kl-tekst-zwak); text-decoration: line-through; }
+.stappen li + li .stappen__stap { border-top: var(--rand); }
+.stappen__tekst { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Links als aantikbare regels */
 .taakdetail__links { list-style: none; margin: 0; padding: 0; border: var(--rand); border-radius: var(--hoek); }

@@ -55,6 +55,21 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
 .keuze--vink { display: inline-flex; align-items: center; gap: 4px; }
 .keuze--vink svg { width: 16px; height: 16px; margin-left: -4px; }
 
+/* "Overnemen" van een eigen taak bij een ander apparaat */
+.overnemen {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  margin-top: calc(-1 * var(--r-2));
+  padding: var(--r-3);
+  border-radius: var(--hoek);
+  background: var(--kl-accent-zacht);
+  color: var(--kl-tekst);
+  font-size: var(--tekst-sm);
+}
+.overnemen span { flex: 1; min-width: 0; }
+.overnemen .btn { flex: none; height: 36px; }
+
 /* Links bij een taak: icoon | adres + naam | verwijderen */
 .links-velden { display: flex; flex-direction: column; gap: var(--r-3); }
 .links-velden__rij { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--r-2); align-items: start; }

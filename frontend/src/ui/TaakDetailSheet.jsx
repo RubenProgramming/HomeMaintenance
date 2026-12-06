@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
   ArrowPathIcon,
@@ -9,6 +10,8 @@ import {
   LinkIcon,
   ForwardIcon,
   PencilSquareIcon,
+  PencilIcon,
+  PlusIcon,
   TrashIcon,
 } from '@heroicons/react/20/solid'
 import { getLogs } from '../api'
@@ -19,6 +22,7 @@ import { hostnaam } from '../utils/links'
 import { ruimteTekst } from '../utils/ruimtes'
 import Sheet from './Sheet'
 import ApparaatTegel from './ApparaatTegel'
+import Stappen from './Stappen'
 import './TaakDetailSheet.css'
 
 // Eén taak in één oogopslag, als je op een taakrij tikt:
@@ -31,6 +35,24 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
   const status = STATUS[urgentie(taak.nextDue)]
   const StatusIcoon = status.icoon
   const laatste = logs?.[0]
+  // Uitleg hier meteen toevoegen of aanpassen, zonder het hele bewerkformulier
+  const [uitleg, setUitleg] = useState(taak.notes ?? '')
+  const [schrijven, setSchrijven] = useState(false)
+  const [concept, setConcept] = useState('')
+  const [bezig, setBezig] = useState(false)
+
+  function begin() {
+    setConcept(uitleg)
+    setSchrijven(true)
+  }
+  async function bewaar() {
+    setBezig(true)
+    if (await acties.uitlegOpslaan(taak, concept)) {
+      setUitleg(concept.trim())
+      setSchrijven(false)
+    }
+    setBezig(false)
+  }
 
   return (
     <Sheet
@@ -80,14 +102,50 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
           </button>
         )}
 
-        {taak.notes && (
+        {schrijven ? (
           <div className="taakdetail__uitleg">
-            <span className="veld__label">
+            <label className="veld">
+              <span className="veld__label">
+                <DocumentTextIcon aria-hidden />
+                Wat moet er gebeuren? <small>elke stap op een eigen regel</small>
+              </span>
+              <textarea
+                className="invoer"
+                rows={5}
+                value={concept}
+                onChange={(e) => setConcept(e.target.value)}
+                placeholder={'Bijv.\nStroom eraf\nRooster losschroeven\nFilter vervangen'}
+                autoFocus
+              />
+            </label>
+            <div className="taakdetail__uitleg-knoppen">
+              <button type="button" className="btn btn--stil" onClick={() => setSchrijven(false)} disabled={bezig}>
+                Annuleren
+              </button>
+              <button type="button" className="btn btn--primair" onClick={bewaar} disabled={bezig}>
+                {bezig ? 'Opslaan…' : 'Opslaan'}
+              </button>
+            </div>
+          </div>
+        ) : uitleg ? (
+          <div className="taakdetail__uitleg">
+            <span className="veld__label taakdetail__uitleg-kop">
               <DocumentTextIcon aria-hidden />
               Wat moet er gebeuren
+              <button type="button" className="link-knop taakdetail__uitleg-wijzig" onClick={begin}>
+                <PencilIcon aria-hidden />
+                Aanpassen
+              </button>
             </span>
-            <p>{taak.notes}</p>
+            {/* key: na aanpassen opnieuw beginnen met aftikken */}
+            <Stappen key={uitleg} tekst={uitleg} />
           </div>
+        ) : (
+          <button type="button" className="taakdetail__uitleg-nieuw" onClick={begin}>
+            <PlusIcon aria-hidden />
+            Uitleg toevoegen
+            <span>Wat moet er precies gebeuren? Handig voor de volgende keer.</span>
+          </button>
         )}
 
         {taak.links?.length > 0 && (

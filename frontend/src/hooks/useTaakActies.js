@@ -18,6 +18,7 @@ import { useAfvinken } from './useAfvinken'
 // - uitstellen(taak): sheet "Uitstellen"
 // - bewerken(taak, apparaat?): sheet "Taak bewerken"
 // - verwijderen(taak): archiveert direct, met "Ongedaan maken" in de melding
+// - uitlegOpslaan(taak, notes): alleen de uitleg wijzigen (vanuit het taakoverzicht), geeft true/false
 // Alles roept na afloop herlaad() aan, zodat de pagina de nieuwe stand toont.
 export function useTaakActies(herlaad) {
   const { afvinken, toon, ...melding } = useAfvinken(herlaad)
@@ -74,6 +75,16 @@ export function useTaakActies(herlaad) {
     uitstellen: (taak) => setOpen({ soort: 'uitstellen', taak }),
     bewerken: (taak, apparaat) => setOpen({ soort: 'bewerken', taak, apparaat }),
     verwijderen,
+    uitlegOpslaan: async (taak, notes) => {
+      try {
+        await updateTask(taak._id, { notes: notes.trim() || null })
+        herlaad()
+        return true
+      } catch (err) {
+        toon({ tekst: err.message, fout: true })
+        return false
+      }
+    },
   }
 
   // Alles wat <TaakPanelen> nodig heeft om de juiste sheet en de melding te tonen
