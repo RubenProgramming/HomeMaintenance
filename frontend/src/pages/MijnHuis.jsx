@@ -33,6 +33,7 @@ function MijnHuis({ archief = false, nieuw = false }) {
   const { versie, openToevoegen, openTaakVoor } = useContext(AppContext)
   const [paneelId, setPaneelId] = useState(null)
   const [focusIndex, setFocusIndex] = useState(0)
+  const [focusRichting, setFocusRichting] = useState(0) // -1 of 1: waarheen je bladerde
   const [formulier, setFormulier] = useState(nieuw)
   // Weergave in het adres (?weergave=planning), zodat terug en verversen hem onthouden
   const [params, setParams] = useSearchParams()
@@ -126,7 +127,11 @@ function MijnHuis({ archief = false, nieuw = false }) {
             icoon={icoon(apparaatPerId[focusTaak.assetId])}
             nummer={(focusIndex % focus.length) + 1}
             totaal={focus.length}
-            onVolgende={() => setFocusIndex((focusIndex + 1) % focus.length)}
+            richting={focusRichting}
+            onNaar={(i, r) => {
+              setFocusIndex(i)
+              setFocusRichting(r)
+            }}
             onKlaar={acties.afvinken}
             onLater={acties.uitstellen}
             onApparaat={(a) => setPaneelId(a._id)}

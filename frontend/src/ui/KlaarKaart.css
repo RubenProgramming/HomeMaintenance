@@ -30,6 +30,8 @@
   --k-zacht: var(--kl-goed-zacht);
   --k-diep: var(--kl-goed-diep);
 }
+/* Bij bladeren schuift alleen de inhoud, niet de hele kaart */
+.klaarkaart--blader { animation: none; }
 @keyframes klaarkaart-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
 
 .klaarkaart__boven {
@@ -42,21 +44,52 @@
   font-weight: var(--gewicht-vet);
   letter-spacing: 0.02em;
 }
-.klaarkaart__volgende {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 0 var(--r-1) 0 var(--r-3);
+.klaarkaart__blader { display: inline-flex; align-items: center; gap: 2px; border-radius: var(--hoek-pil); background: var(--k-diep); }
+.klaarkaart__pijl {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
   border: none;
   border-radius: var(--hoek-pil);
-  background: var(--k-diep);
+  background: none;
   color: var(--k-tekst);
-  font-size: var(--tekst-xs);
-  font-weight: var(--gewicht-vet);
   cursor: pointer;
 }
-.klaarkaart__volgende svg { width: 16px; height: 16px; }
+.klaarkaart__pijl svg { width: 18px; height: 18px; }
+.klaarkaart__pijl:hover { background: color-mix(in srgb, var(--k-tekst) 12%, transparent); }
+.klaarkaart__pijl:active { transform: scale(0.92); }
+.klaarkaart__teller { min-width: 44px; color: var(--k-tekst); text-align: center; }
+
+/* Klus wisselen: de nieuwe schuift in vanaf de kant waar je naartoe bladert */
+.klaarkaart__inhoud { transition: transform var(--duur) var(--curve), opacity var(--duur) var(--curve); }
+.klaarkaart__inhoud--rechts { animation: klaarkaart-van-rechts var(--duur) var(--curve); }
+.klaarkaart__inhoud--links { animation: klaarkaart-van-links var(--duur) var(--curve); }
+@keyframes klaarkaart-van-rechts { from { opacity: 0; transform: translateX(32px); } }
+@keyframes klaarkaart-van-links { from { opacity: 0; transform: translateX(-32px); } }
+
+/* Puntjes: waar ben je in de rij, tik = direct naar die klus */
+.klaarkaart__puntjes { display: flex; justify-content: center; gap: 2px; margin: calc(-1 * var(--r-1)) 0; }
+.klaarkaart__puntje {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.klaarkaart__puntje::after {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: auto;
+  border-radius: 4px;
+  background: var(--k-zacht);
+  opacity: 0.45;
+  transition: width var(--duur-snel), opacity var(--duur-snel);
+}
+.klaarkaart__puntje[aria-current='true']::after { width: 18px; opacity: 1; background: var(--k-tekst); }
 
 /* Apparaat + taak: tik = apparaatpaneel */
 .klaarkaart__apparaat {
@@ -130,12 +163,13 @@
   .klaarkaart {
     display: grid;
     grid-template-columns: 1fr minmax(260px, 320px);
-    grid-template-areas: 'boven boven' 'apparaat knoppen';
+    grid-template-areas: 'boven boven' 'apparaat knoppen' 'puntjes puntjes';
     align-items: center;
     padding: var(--r-5) var(--r-6);
   }
   .klaarkaart__boven { grid-area: boven; }
-  .klaarkaart__apparaat { grid-area: apparaat; }
+  .klaarkaart__inhoud, .klaarkaart--goed .klaarkaart__apparaat { grid-area: apparaat; }
+  .klaarkaart__puntjes { grid-area: puntjes; justify-content: flex-start; margin: 0; }
   .klaarkaart__knoppen { grid-area: knoppen; margin: 0; }
   .klaarkaart--goed { grid-template-areas: 'apparaat apparaat'; }
 }
