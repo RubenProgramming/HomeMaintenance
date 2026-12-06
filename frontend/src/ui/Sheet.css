@@ -60,6 +60,9 @@
 @keyframes sheet-onder-in { from { transform: translateY(100%); } }
 
 /* Mobiel: sheet van onderen, knoppen binnen duimbereik */
+/* Breed paneel (handleiding lezen) */
+.sheet__paneel--breed { width: min(880px, calc(100vw - 2 * var(--r-2))); }
+
 @media (max-width: 767px) {
   /* De laag volgt het zichtbare deel van het scherm (Sheet.jsx zet top/height als het
      toetsenbord opent); de sheet past zich daarbinnen aan. */

@@ -171,6 +171,24 @@ Het icoon en het manifest staan achter Cloudflare Access; de app vraagt ze op me
 (`crossorigin="use-credentials"` in `index.html`). Verloopt je Access-sessie, dan vraagt de app
 gewoon opnieuw om de code uit je mail; de meldingen blijven intussen doorkomen.
 
+## 8. Handleidingen laten lezen door Claude (optioneel)
+De app kan een handleiding (PDF) bewaren en tonen; dat werkt zonder extra instellingen.
+Voor **Onderhoud voorstellen** (Claude haalt onderhoud, merk, model en specificaties uit de PDF)
+is een API-sleutel van Anthropic nodig. Die staat los van een Claude Pro-abonnement.
+
+1. Ga naar **console.anthropic.com**, maak een account en zet onder **Billing** wat tegoed
+   (een paar euro is genoeg: één handleiding kost met Sonnet ongeveer € 0,05–0,10).
+   Zet daar ook een **maandlimiet**, dan kan het nooit uit de hand lopen.
+2. **API Keys → Create key**, bijvoorbeeld `onderhoud-app`. Kopieer hem direct; je ziet hem maar één keer.
+3. Cloud Run → je service → **Edit & deploy new revision → Variables & Secrets**:
+   - `ANTHROPIC_API_KEY` = de sleutel (het liefst via **Reference a secret** uit Secret Manager)
+   - optioneel `HANDLEIDING_MODEL` = een ander model (standaard `claude-sonnet-5-5`)
+4. Lokaal: zet `ANTHROPIC_API_KEY=...` in `.env` in de projectmap en herstart met
+   `docker compose up -d backend`.
+
+Ruimte: een handleiding van 200 pagina's is al gauw 5–10 MB. Het gratis Atlas-cluster heeft 512 MB,
+dus zo'n vijftig dikke handleidingen. Daarna is een ander plan of opslag (bijv. Cloud Storage) nodig.
+
 ## Later
 - **Back-up**: het gratis Atlas-cluster heeft geen automatische back-ups. Draai af en toe stap 2
   andersom (`mongodump --uri "<atlas-url>"`) en bewaar het archief op een veilige plek.

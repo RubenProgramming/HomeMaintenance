@@ -59,10 +59,11 @@ window.addEventListener('popstate', opTerug)
 // op mobiel een sheet die van onderen omhoog komt (omlaag vegen = sluiten).
 // - titel, onSluit: verplicht
 // - vol: op mobiel bijna schermvullend (voor langere sessies, zoals de rondgang)
+// - breed: op desktop een breder paneel (om een handleiding te lezen)
 // - voet: knoppen onderin (blijven staan als de inhoud scrolt)
 // - focusVeld: eerste veld focussen bij openen (alleen met muis/toetsenbord; uit als er eerst iets te kiezen is)
 // - children: inhoud, of een functie ({ sluit }) => inhoud, om na opslaan netjes te sluiten
-function Sheet({ titel, onSluit, vol = false, focusVeld = true, voet, children }) {
+function Sheet({ titel, onSluit, vol = false, breed = false, focusVeld = true, voet, children }) {
   const [sluitend, setSluitend] = useState(false)
   const [toetsenbord, setToetsenbord] = useState(false)
   const laag = useRef(null)
@@ -233,7 +234,7 @@ function Sheet({ titel, onSluit, vol = false, focusVeld = true, voet, children }
       <div ref={achtergrond} className="sheet__achtergrond" onClick={sluit} />
       <section
         ref={paneel}
-        className={`sheet__paneel ${vol ? 'sheet__paneel--vol' : ''}`}
+        className={`sheet__paneel ${vol ? 'sheet__paneel--vol' : ''} ${breed ? 'sheet__paneel--breed' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={titel}

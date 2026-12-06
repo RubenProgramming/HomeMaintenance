@@ -12,6 +12,21 @@ class Link(BaseModel):
     url: str = Field(min_length=8, max_length=1000, pattern=r"^https?://")
     label: str | None = Field(default=None, max_length=80)
 
+# HANDLEIDING (één PDF per apparaat, zie routers/handleiding.py)
+
+class Manual(BaseModel):
+    fileId: pyObjectId
+    filename: str
+    size: int
+    pages: int
+    language: Literal["nl", "en"] | None = None   # welk deel we lezen; None = hele PDF
+    firstPage: int                                # dat deel, als PDF-paginanummers (vanaf 1)
+    lastPage: int
+    scanned: bool = False                         # geen tekst in de PDF (gescand)
+    uploadedAt: datetime
+    sourceUrl: str | None = None
+    suggestions: dict | None = None               # laatste voorstellen van Claude (taken, merk, model, specs)
+
 # ASSETS
 #
 # Ruimtes: een apparaat kan in meerdere ruimtes staan (rookmelders, radiatoren).
@@ -61,6 +76,7 @@ class Asset(BaseModel):
     installedAt: datetime | None = None
     specs: dict = {}
     links: list[Link] = []           # handleiding, website van de fabrikant, ...
+    manual: Manual | None = None     # geüploade handleiding (PDF)
     archivedAt: datetime | None = None
 
 class AssetCreate(BaseModel):
@@ -107,6 +123,7 @@ class Task(BaseModel):
     nextDue: datetime | None = None
     notes: str | None = None          # uitleg: wat moet er precies gebeuren
     links: list[Link] = []            # handleiding, video, onderdeel bestellen, ...
+    manualPage: int | None = None     # bron: pagina in de handleiding van het apparaat (PDF-pagina)
     archivedAt: datetime | None = None
 
 class TaskOverview(BaseModel):
@@ -125,6 +142,7 @@ class TaskCreate(BaseModel):
     nextDue: datetime
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=[], max_length=20)
+    manualPage: int | None = Field(default=None, ge=1)
 
 class TaskUpdate(BaseModel):
     # Alles optioneel: je stuurt alleen wat je wilt wijzigen (zie PATCH /tasks/{id}).
@@ -137,6 +155,7 @@ class TaskUpdate(BaseModel):
     nextDue: datetime = None
     notes: str | None = Field(default=None, max_length=4000)  # null = uitleg weghalen
     links: list[Link] = Field(default=None, max_length=20)  # hele lijst vervangen
+    manualPage: int | None = Field(default=None, ge=1)      # null = bron weghalen
 
 # LOGS
 

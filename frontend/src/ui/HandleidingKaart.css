@@ -1,0 +1,103 @@
+/* ============================================================
+   Handleiding op de apparaatpagina
+   ============================================================ */
+.handleiding {
+  display: flex;
+  align-items: center;
+  gap: var(--r-2);
+  margin: 0 0 var(--r-6);
+  padding: var(--r-2) var(--r-2) var(--r-2) var(--r-3);
+  border-radius: var(--hoek);
+  background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
+}
+
+.handleiding__open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--r-3);
+  padding: var(--r-1) 0;
+  border: none;
+  background: none;
+  color: var(--kl-tekst);
+  text-align: left;
+  cursor: pointer;
+}
+.handleiding__icoon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--hoek-sm);
+  background: var(--kl-accent-zacht, var(--kl-vlak-hover));
+  color: var(--kl-accent);
+}
+.handleiding__icoon svg { width: 20px; height: 20px; }
+.handleiding__tekst { display: flex; flex-direction: column; min-width: 0; }
+.handleiding__tekst strong { font-weight: var(--gewicht-vet); }
+.handleiding__tekst span { overflow: hidden; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); text-overflow: ellipsis; white-space: nowrap; }
+.handleiding__ai { flex: none; color: var(--kl-accent); }
+
+/* Nog geen handleiding: gestippelde uitnodiging */
+.handleiding--nieuw {
+  width: 100%;
+  padding: var(--r-3);
+  border: 1.5px dashed var(--kl-rand-sterk);
+  background: none;
+  box-shadow: none;
+  color: var(--kl-accent);
+  text-align: left;
+  cursor: pointer;
+}
+.handleiding--nieuw:hover { background: var(--kl-vlak-hover); }
+.handleiding--nieuw .handleiding__tekst span { white-space: normal; }
+
+.handleiding__bestandnaam { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .handleiding { flex-wrap: wrap; }
+  .handleiding__open { flex-basis: calc(100% - 56px); }
+  .handleiding__ai { order: 3; flex: 1; height: 44px; }
+}
+
+/* ============================================================
+   Voorstellen uit de handleiding
+   ============================================================ */
+.voorstellen__laden {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--r-2);
+  padding: var(--r-10) var(--r-4);
+  color: var(--kl-tekst-zwak);
+  text-align: center;
+}
+.voorstellen__laden > svg { width: 28px; height: 28px; color: var(--kl-accent); animation: voorstellen-puls 1.6s ease-in-out infinite; }
+.voorstellen__laden strong { color: var(--kl-tekst); }
+@keyframes voorstellen-puls { 50% { opacity: 0.35; transform: scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .voorstellen__laden > svg { animation: none; } }
+
+.voorstel__kop { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; }
+.voorstel__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--r-2); color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
+.voorstel__voorwaarde { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); font-style: italic; }
+.voorstel__gegeven { overflow-wrap: anywhere; }
+
+/* Stappen en bron onder de aanvinkregel, ingesprongen tot onder de titel */
+.voorstel__onder {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-3);
+  padding: 0 var(--r-3) var(--r-2) calc(var(--r-3) + 20px + var(--r-3));
+  font-size: var(--tekst-sm);
+}
+.voorstel__stappen { flex: 1; min-width: 0; }
+.voorstel__stappen summary { color: var(--kl-accent); font-weight: var(--gewicht-vet); cursor: pointer; }
+.voorstel__stappen ol { margin: var(--r-2) 0 0; padding-left: 1.3em; color: var(--kl-tekst); }
+.voorstel__stappen li + li { margin-top: 2px; }
+.voorstel__bron { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }
+.voorstel__bron svg { width: 14px; height: 14px; }
+
+.voorstellen__noot { margin: 0; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }

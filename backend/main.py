@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
-from routers import assets, logs, tasks, labels, push
+from routers import assets, handleiding, logs, tasks, labels, push
 from setup_db import init_db
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -51,3 +51,4 @@ app.include_router(logs.router)
 app.include_router(labels.rooms_router)
 app.include_router(labels.categories_router)
 app.include_router(push.router)
+app.include_router(handleiding.router)

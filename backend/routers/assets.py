@@ -5,6 +5,7 @@ from database import assets_col, tasks_col, logs_col, rooms_col, categories_col
 from models import (Asset, AssetCreate, AssetUpdate)
 from helpers import parse_object_id, find_or_404
 from routers.labels import zorg_voor_label
+from handleiding import verwijder_bestand
 
 router = APIRouter(tags=["Apparaten"])
 
@@ -106,4 +107,6 @@ def definitief_verwijderen(asset_id: str):
 
     logs_col.delete_many({"assetId": asset_oid})
     tasks_col.delete_many({"assetId": asset_oid})
+    if asset.get("manual"):
+        verwijder_bestand(asset["manual"]["fileId"])
     assets_col.delete_one({"_id": asset_oid})

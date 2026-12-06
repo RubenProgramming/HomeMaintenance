@@ -14,6 +14,7 @@ TASKS_SCHEMA = {
             "nextDue": {"bsonType": "date"},
             "notes": {"bsonType": ["string", "null"]},
             "links": {"bsonType": "array"},
+            "manualPage": {"bsonType": ["int", "long", "null"], "minimum": 1},
             "archivedAt": {"bsonType": ["date", "null"]},
         },
     }
@@ -51,6 +52,7 @@ ASSETS_SCHEMA = {
          "installedAt": { "bsonType": ["date", "null"]},
          "specs":{ "bsonType": "object" },
          "links": { "bsonType": "array" },
+         "manual": { "bsonType": ["object", "null"] },
          "archivedAt" : { "bsonType": ["date", "null"]}
         },
     }

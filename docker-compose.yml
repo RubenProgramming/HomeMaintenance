@@ -19,6 +19,8 @@ services:
       - "8000:8000"
     environment:
       MONGO_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017
+      # Handleidingen laten lezen door Claude (optioneel). Zet de sleutel zelf in .env.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       - mongo
 

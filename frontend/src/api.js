@@ -5,10 +5,12 @@
 const BASIS = '/api' // zie de proxy in vite.config.js
 
 async function verzoek(pad, { methode = 'GET', body } = {}) {
+  // FormData (bestand uploaden): de browser zet zelf het juiste Content-Type
+  const formulier = body instanceof FormData
   const response = await fetch(BASIS + pad, {
     method: methode,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body && !formulier ? { 'Content-Type': 'application/json' } : undefined,
+    body: formulier ? body : body ? JSON.stringify(body) : undefined,
   })
 
   if (!response.ok) {
@@ -57,6 +59,31 @@ export const getAssetOmvang = (id) => verzoek(`/assets/${id}/omvang`)
 // Definitief weg, met taken en logboek. Alleen voor een gearchiveerd apparaat.
 export const deleteAssetDefinitief = (id) =>
   verzoek(`/assets/${id}/definitief`, { methode: 'DELETE' })
+
+// ---------- Handleiding (routers/handleiding.py) ----------
+
+// bron: een File (PDF) of een link (string). Vervangt een eerdere handleiding. Geeft het apparaat terug.
+export function addHandleiding(assetId, bron) {
+  const formulier = new FormData()
+  if (typeof bron === 'string') formulier.append('url', bron)
+  else formulier.append('bestand', bron)
+  return verzoek(`/assets/${assetId}/handleiding`, { methode: 'POST', body: formulier })
+}
+
+export const deleteHandleiding = (assetId) =>
+  verzoek(`/assets/${assetId}/handleiding`, { methode: 'DELETE' })
+
+// Claude leest de handleiding: { tasks: [...], brand, model, specs }. Wordt bewaard;
+// opnieuw = true laat hem nog een keer lezen (kost weer een paar cent).
+export const getHandleidingVoorstellen = (assetId, opnieuw = false) =>
+  verzoek(`/assets/${assetId}/handleiding/voorstellen?opnieuw=${opnieuw}`, { methode: 'POST' })
+
+// De PDF zelf (voor de lezer in de app)
+export async function getHandleidingPdf(assetId) {
+  const response = await fetch(`${BASIS}/assets/${assetId}/handleiding`)
+  if (!response.ok) throw new Error(response.status === 404 ? 'Geen handleiding bij dit apparaat' : `Server gaf ${response.status}`)
+  return response.arrayBuffer()
+}
 
 // ---------- Taken (routers/tasks.py) ----------
 

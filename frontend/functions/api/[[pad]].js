@@ -35,7 +35,7 @@ export async function onRequest({ request, env }) {
     return await fetch(doel, {
       method: request.method,
       headers,
-      // Body eerst helemaal inlezen: onze verzoeken zijn kleine JSON-berichtjes
+      // Body eerst helemaal inlezen: JSON-berichtjes, of een PDF (handleiding, max 30 MB)
       body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer(),
       redirect: 'manual',
     })

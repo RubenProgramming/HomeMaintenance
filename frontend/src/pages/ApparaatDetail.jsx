@@ -35,6 +35,7 @@ import ApparaatSheet from '../ui/ApparaatSheet'
 import TaakSheet from '../ui/TaakSheet'
 import LogSheet, { LogVerwijderenSheet } from '../ui/LogSheet'
 import OnderhoudKiezer from '../ui/OnderhoudKiezer'
+import HandleidingKaart from '../ui/HandleidingKaart'
 import DefinitiefVerwijderenSheet from '../ui/DefinitiefVerwijderenSheet'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
@@ -174,6 +175,8 @@ function ApparaatDetail() {
           ))}
         </ul>
       )}
+
+      <HandleidingKaart apparaat={apparaat} taken={taken} gearchiveerd={gearchiveerd} onGewijzigd={herlaad} />
 
       <div className="apparaat">
         <div className="apparaat__hoofd">

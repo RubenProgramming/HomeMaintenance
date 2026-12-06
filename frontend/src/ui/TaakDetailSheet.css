@@ -152,3 +152,24 @@
 .taakdetail__links a svg { width: 16px; height: 16px; flex: none; }
 .taakdetail__links a svg:last-child { color: var(--kl-tekst-zwak); }
 .taakdetail__links a:hover { background: var(--kl-vlak-hover); text-decoration: none; }
+
+/* Bron: de pagina in de handleiding waar deze taak vandaan komt */
+.taakdetail__bron {
+  display: flex;
+  align-items: center;
+  gap: var(--r-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--r-3);
+  border: var(--rand);
+  border-radius: var(--hoek);
+  background: none;
+  color: var(--kl-accent);
+  font-weight: var(--gewicht-vet);
+  text-align: left;
+  cursor: pointer;
+}
+.taakdetail__bron:hover { background: var(--kl-vlak-hover); }
+.taakdetail__bron span { flex: 1; }
+.taakdetail__bron svg { width: 18px; height: 18px; flex: none; }
+.taakdetail__bron svg:last-child { width: 16px; height: 16px; color: var(--kl-tekst-zwak); }
