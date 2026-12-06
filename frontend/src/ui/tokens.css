@@ -1,54 +1,87 @@
 /* ============================================================
-   Design tokens: alle kleuren, maten en tijden op één plek.
+   Design tokens "Mijn huis": alle kleuren, maten en tijden op één plek.
    Componenten gebruiken alleen deze variabelen, nooit losse waarden.
 
-   Thema: donker is de basis. Licht krijg je met
-   - data-theme="light" op <html> (handmatig gekozen), of
-   - geen keuze + systeem staat op licht.
+   Karakter: warm en persoonlijk, als een woonboek.
+   - Papier (crème) als ondergrond, inkt (donkerbruin) voor tekst en de tabbalk
+   - Terracotta als accent: knoppen, links, en "hier moet iets gebeuren"
+   - Fraunces (serif) voor koppen en namen, Figtree (sans) voor de rest
+
+   Thema: licht is de basis. Donker ("espresso") krijg je met
+   - data-theme="dark" op <html> (handmatig gekozen), of
+   - geen keuze + systeem staat op donker.
    Zie hooks/useThema.js en het scriptje in index.html.
    ============================================================ */
 
 :root {
-  /* ---- Kleur: donker (basis) ---- */
-  --kl-achtergrond: #0e0f11;
-  --kl-vlak: #141518;          /* zijbalk, panelen */
-  --kl-vlak-hover: #1b1c20;
-  --kl-vlak-actief: #232429;
-  --kl-overlay: rgb(0 0 0 / 0.55);
-  --kl-rand: #222328;
-  --kl-rand-sterk: #2f3036;
+  /* ---- Kleur: licht (basis) ---- */
+  --kl-achtergrond: #f4eee4;   /* papier */
+  --kl-vlak: #fbf7f0;          /* kaarten, tegels, panelen */
+  --kl-vlak-hover: #f1e9dc;
+  --kl-vlak-actief: #e8dfd0;
+  --kl-vlak-diep: #e4dccc;     /* icoonvakjes, inzetstukken */
+  --kl-overlay: rgb(46 33 24 / 0.42);
+  --kl-rand: #e6dccd;
+  --kl-rand-sterk: #d5c7b3;
 
-  --kl-tekst: #ebecef;
-  --kl-tekst-gedempt: #9b9ca5;
-  --kl-tekst-zwak: #7f808a;    /* ±4,6:1 op de achtergrond: nog leesbaar als kleine tekst */
+  --kl-tekst: #2e2118;         /* inkt */
+  --kl-tekst-gedempt: #6e5a48;
+  --kl-tekst-zwak: #86715f;    /* ±4,5:1 op papier */
 
-  --kl-accent: #7c7bff;
-  --kl-accent-hover: #908fff;
-  --kl-accent-tekst: #ffffff;
-  --kl-accent-zacht: rgb(124 123 255 / 0.14);
+  --kl-inkt: #2e2118;          /* donkere vlakken: tabbalk, melding, Klaar op licht */
+  --kl-inkt-tekst: #f4eee4;
+  --kl-inkt-zacht: #a8988a;
+  --kl-balk: #2e2118;           /* zwevende tabbalk en melding */
+  --kl-balk-tekst: #f4eee4;
+  --kl-balk-zacht: #a8988a;
 
-  --kl-rood: #f0666b;
-  --kl-rood-zacht: rgb(240 102 107 / 0.12);
-  --kl-amber: #e9a83b;
-  --kl-amber-zacht: rgb(233 168 59 / 0.12);
-  --kl-groen: #4fb985;
-  /* Info: "er ontbreekt iets" (onvolledig). Bewust geen amber: amber = tijd (deze week) */
-  --kl-info: #5ea8e8;
-  --kl-info-zacht: rgb(94 168 232 / 0.12);
+  --kl-accent: #c4572f;        /* terracotta */
+  --kl-accent-hover: #ac4824;
+  --kl-accent-tekst: #fff8f2;
+  --kl-accent-zacht: rgb(196 87 47 / 0.12);
 
-  --schaduw-paneel: 0 0 0 1px var(--kl-rand), 0 16px 48px rgb(0 0 0 / 0.5);
-  --schaduw-pop: 0 0 0 1px var(--kl-rand-sterk), 0 8px 24px rgb(0 0 0 / 0.45);
+  /* Status. Te laat = terracotta-rood, binnenkort = oker, in orde = olijf */
+  --kl-rood: #b8442a;
+  --kl-rood-zacht: rgb(184 68 42 / 0.11);
+  --kl-amber: #9a6512;
+  --kl-amber-zacht: rgb(214 151 48 / 0.2);
+  --kl-groen: #56702f;
+  --kl-groen-zacht: rgb(110 135 70 / 0.16);
+  /* Info: "er ontbreekt iets" (geen onderhoud ingesteld) */
+  --kl-info: #48657f;
+  --kl-info-zacht: rgb(72 101 127 / 0.12);
 
-  color-scheme: dark;
+  /* Gevulde kaarten (Klaar-kaart, te-late tegel) */
+  --kl-telaat: #c4572f;
+  --kl-telaat-tekst: #fff3ec;
+  --kl-telaat-zacht: #f6cdb9;
+  --kl-telaat-diep: #d4704a;
+  --kl-week: #f3dfb8;
+  --kl-week-tekst: #4d3307;
+  --kl-week-zacht: #8a5a0b;
+  --kl-week-diep: #ead0a0;
+  --kl-goed: #e1e6d2;
+  --kl-goed-tekst: #34411f;
+  --kl-goed-zacht: #5d6b40;
+  --kl-goed-diep: #cbd5b4;
+
+  --schaduw-kaart: 0 1px 0 rgb(46 33 24 / 0.04), 0 2px 10px rgb(46 33 24 / 0.05);
+  --schaduw-paneel: 0 24px 60px rgb(46 33 24 / 0.22);
+  --schaduw-pop: 0 0 0 1px var(--kl-rand), 0 12px 28px rgb(46 33 24 / 0.14);
+  --schaduw-zweef: 0 10px 30px rgb(46 33 24 / 0.28);
+
+  color-scheme: light;
 
   /* ---- Typografie ---- */
-  --font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-kop: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --tekst-xs: 0.75rem;   /* 12px */
   --tekst-sm: 0.8125rem; /* 13px */
-  --tekst-md: 0.875rem;  /* 14px: standaard */
-  --tekst-lg: 1rem;      /* 16px */
-  --tekst-xl: 1.25rem;   /* 20px */
-  --tekst-2xl: 1.5rem;   /* 24px */
+  --tekst-md: 0.9375rem; /* 15px: standaard */
+  --tekst-lg: 1.0625rem; /* 17px */
+  --tekst-xl: 1.375rem;  /* 22px */
+  --tekst-2xl: 1.75rem;  /* 28px */
+  --tekst-3xl: 2.25rem;  /* 36px: paginatitel */
   --gewicht-normaal: 400;
   --gewicht-medium: 500;
   --gewicht-vet: 600;
@@ -63,87 +96,134 @@
   --r-8: 32px;
   --r-10: 40px;
 
-  /* ---- Vorm ---- */
-  --hoek: 6px;
-  --hoek-sm: 4px;
+  /* ---- Vorm: zacht en rond ---- */
+  --hoek-sm: 8px;
+  --hoek: 14px;
+  --hoek-groot: 22px;
+  --hoek-pil: 999px;
   --rand: 1px solid var(--kl-rand);
 
   /* ---- Maten ---- */
-  --rij-hoogte: 40px;
-  --tikdoel: 32px;
-  --rail-smal: 56px;
-  --rail-breed: 220px;
+  --rij-hoogte: 48px;
+  --tikdoel: 40px;
   --tabbalk-hoogte: 64px;
-  --inhoud-max: 920px;
+  --inhoud-max: 980px;
 
   /* ---- Beweging ---- */
   --duur-snel: 120ms;
   --duur: 200ms;
-  --duur-traag: 320ms;
+  --duur-traag: 340ms;
   --curve: cubic-bezier(0.2, 0, 0, 1);       /* snel weg, zacht aankomen */
   --curve-in: cubic-bezier(0.4, 0, 1, 1);
+  --curve-veer: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-/* ---- Kleur: licht ---- */
-/* Twee keer hetzelfde blok: 1x voor handmatig licht, 1x voor "systeem" + licht systeem */
-:root[data-theme='light'] {
-  --kl-achtergrond: #ffffff;
-  --kl-vlak: #f8f8fa;
-  --kl-vlak-hover: #f1f1f4;
-  --kl-vlak-actief: #e9e9ed;
-  --kl-overlay: rgb(15 15 20 / 0.3);
-  --kl-rand: #e7e7ec;
-  --kl-rand-sterk: #d6d6dd;
-  --kl-tekst: #16171b;
-  --kl-tekst-gedempt: #5d5e67;
-  --kl-tekst-zwak: #6e6f78;
-  --kl-accent: #5b59e8;
-  --kl-accent-hover: #4b49d6;
-  --kl-accent-zacht: rgb(91 89 232 / 0.1);
-  --kl-rood: #d23f45;
-  --kl-rood-zacht: rgb(210 63 69 / 0.08);
-  --kl-amber: #b4720b;
-  --kl-amber-zacht: rgb(180 114 11 / 0.1);
-  --kl-groen: #2c8a5c;
-  --kl-info: #1f6db0;
-  --kl-info-zacht: rgb(31 109 176 / 0.09);
-  --schaduw-paneel: 0 0 0 1px var(--kl-rand), 0 16px 48px rgb(15 15 20 / 0.12);
-  --schaduw-pop: 0 0 0 1px var(--kl-rand), 0 8px 24px rgb(15 15 20 / 0.1);
-  color-scheme: light;
+/* ---- Kleur: donker ("espresso") ---- */
+/* Twee keer hetzelfde blok: 1x voor handmatig donker, 1x voor "systeem" + donker systeem */
+:root[data-theme='dark'] {
+  --kl-achtergrond: #1b1511;
+  --kl-vlak: #251d18;
+  --kl-vlak-hover: #2d241e;
+  --kl-vlak-actief: #372c25;
+  --kl-vlak-diep: #33291f;
+  --kl-overlay: rgb(0 0 0 / 0.55);
+  --kl-rand: #33291f;
+  --kl-rand-sterk: #4a3c30;
+  --kl-tekst: #f4eee4;
+  --kl-tekst-gedempt: #c2b19f;
+  --kl-tekst-zwak: #a08d7b;
+  --kl-inkt: #f4eee4;
+  --kl-inkt-tekst: #2e2118;
+  --kl-inkt-zacht: #6e5a48;
+  --kl-balk: #352a22;
+  --kl-balk-tekst: #f4eee4;
+  --kl-balk-zacht: #a8988a;
+  --kl-accent: #e27b52;
+  --kl-accent-hover: #ec8f69;
+  --kl-accent-tekst: #2a130a;
+  --kl-accent-zacht: rgb(226 123 82 / 0.16);
+  --kl-rood: #ef8466;
+  --kl-rood-zacht: rgb(239 132 102 / 0.14);
+  --kl-amber: #e3b45f;
+  --kl-amber-zacht: rgb(227 180 95 / 0.15);
+  --kl-groen: #a9c27c;
+  --kl-groen-zacht: rgb(169 194 124 / 0.14);
+  --kl-info: #9bb8d3;
+  --kl-info-zacht: rgb(155 184 211 / 0.13);
+  --kl-telaat: #b9502b;
+  --kl-telaat-tekst: #fff3ec;
+  --kl-telaat-zacht: #f3c3ad;
+  --kl-telaat-diep: #c8653f;
+  --kl-week: #3b2f1c;
+  --kl-week-tekst: #f6e3bf;
+  --kl-week-zacht: #d7b578;
+  --kl-week-diep: #4a3b22;
+  --kl-goed: #2a3020;
+  --kl-goed-tekst: #e3ebd0;
+  --kl-goed-zacht: #b4c493;
+  --kl-goed-diep: #39412b;
+  --schaduw-kaart: 0 0 0 1px var(--kl-rand);
+  --schaduw-paneel: 0 24px 60px rgb(0 0 0 / 0.5);
+  --schaduw-pop: 0 0 0 1px var(--kl-rand-sterk), 0 12px 28px rgb(0 0 0 / 0.45);
+  --schaduw-zweef: 0 10px 30px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    --kl-achtergrond: #ffffff;
-    --kl-vlak: #f8f8fa;
-    --kl-vlak-hover: #f1f1f4;
-    --kl-vlak-actief: #e9e9ed;
-    --kl-overlay: rgb(15 15 20 / 0.3);
-    --kl-rand: #e7e7ec;
-    --kl-rand-sterk: #d6d6dd;
-    --kl-tekst: #16171b;
-    --kl-tekst-gedempt: #5d5e67;
-    --kl-tekst-zwak: #6e6f78;
-    --kl-accent: #5b59e8;
-    --kl-accent-hover: #4b49d6;
-    --kl-accent-zacht: rgb(91 89 232 / 0.1);
-    --kl-rood: #d23f45;
-    --kl-rood-zacht: rgb(210 63 69 / 0.08);
-    --kl-amber: #b4720b;
-    --kl-amber-zacht: rgb(180 114 11 / 0.1);
-    --kl-groen: #2c8a5c;
-    --kl-info: #1f6db0;
-    --kl-info-zacht: rgb(31 109 176 / 0.09);
-    --schaduw-paneel: 0 0 0 1px var(--kl-rand), 0 16px 48px rgb(15 15 20 / 0.12);
-    --schaduw-pop: 0 0 0 1px var(--kl-rand), 0 8px 24px rgb(15 15 20 / 0.1);
-    color-scheme: light;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --kl-achtergrond: #1b1511;
+    --kl-vlak: #251d18;
+    --kl-vlak-hover: #2d241e;
+    --kl-vlak-actief: #372c25;
+    --kl-vlak-diep: #33291f;
+    --kl-overlay: rgb(0 0 0 / 0.55);
+    --kl-rand: #33291f;
+    --kl-rand-sterk: #4a3c30;
+    --kl-tekst: #f4eee4;
+    --kl-tekst-gedempt: #c2b19f;
+    --kl-tekst-zwak: #a08d7b;
+    --kl-inkt: #f4eee4;
+    --kl-inkt-tekst: #2e2118;
+    --kl-inkt-zacht: #6e5a48;
+    --kl-balk: #352a22;
+    --kl-balk-tekst: #f4eee4;
+    --kl-balk-zacht: #a8988a;
+    --kl-accent: #e27b52;
+    --kl-accent-hover: #ec8f69;
+    --kl-accent-tekst: #2a130a;
+    --kl-accent-zacht: rgb(226 123 82 / 0.16);
+    --kl-rood: #ef8466;
+    --kl-rood-zacht: rgb(239 132 102 / 0.14);
+    --kl-amber: #e3b45f;
+    --kl-amber-zacht: rgb(227 180 95 / 0.15);
+    --kl-groen: #a9c27c;
+    --kl-groen-zacht: rgb(169 194 124 / 0.14);
+    --kl-info: #9bb8d3;
+    --kl-info-zacht: rgb(155 184 211 / 0.13);
+    --kl-telaat: #b9502b;
+    --kl-telaat-tekst: #fff3ec;
+    --kl-telaat-zacht: #f3c3ad;
+    --kl-telaat-diep: #c8653f;
+    --kl-week: #3b2f1c;
+    --kl-week-tekst: #f6e3bf;
+    --kl-week-zacht: #d7b578;
+    --kl-week-diep: #4a3b22;
+    --kl-goed: #2a3020;
+    --kl-goed-tekst: #e3ebd0;
+    --kl-goed-zacht: #b4c493;
+    --kl-goed-diep: #39412b;
+    --schaduw-kaart: 0 0 0 1px var(--kl-rand);
+    --schaduw-paneel: 0 24px 60px rgb(0 0 0 / 0.5);
+    --schaduw-pop: 0 0 0 1px var(--kl-rand-sterk), 0 12px 28px rgb(0 0 0 / 0.45);
+    --schaduw-zweef: 0 10px 30px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
   }
 }
 
 /* ---- Mobiel: ruimer, alles met de duim te raken ---- */
 @media (max-width: 767px) {
   :root {
-    --rij-hoogte: 52px;
+    --rij-hoogte: 56px;
     --tikdoel: 44px;
   }
 }

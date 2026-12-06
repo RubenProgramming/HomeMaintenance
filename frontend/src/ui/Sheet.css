@@ -15,8 +15,8 @@
   bottom: var(--r-2);
   display: flex;
   flex-direction: column;
-  width: min(440px, calc(100vw - 2 * var(--r-2)));
-  border-radius: var(--hoek);
+  width: min(460px, calc(100vw - 2 * var(--r-2)));
+  border-radius: var(--hoek-groot);
   background: var(--kl-achtergrond);
   box-shadow: var(--schaduw-paneel);
   outline: none;
@@ -29,18 +29,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--r-3);
-  padding: var(--r-3) var(--r-3) var(--r-3) var(--r-5);
-  border-bottom: var(--rand);
+  padding: var(--r-4) var(--r-3) var(--r-2) var(--r-6);
 }
-.sheet__kop h2 { margin: 0; font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
+.sheet__kop h2 { margin: 0; font-size: var(--tekst-xl); line-height: 1.2; }
 
-.sheet__inhoud { flex: 1; overflow-y: auto; padding: var(--r-5); }
+.sheet__inhoud { flex: 1; overflow-y: auto; padding: var(--r-3) var(--r-6) var(--r-6); }
 
 .sheet__voet {
   display: flex;
   justify-content: flex-end;
   gap: var(--r-2);
-  padding: var(--r-3) var(--r-5);
+  padding: var(--r-3) var(--r-6) var(--r-5);
   border-top: var(--rand);
 }
 
@@ -61,7 +60,7 @@
     bottom: 0;
     width: auto;
     max-height: 88dvh;
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--hoek-groot) var(--hoek-groot) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     animation: sheet-onder-in var(--duur-traag) var(--curve);
   }
@@ -70,14 +69,14 @@
 
   .sheet__greep {
     display: block;
-    width: 36px;
-    height: 4px;
+    width: 40px;
+    height: 5px;
     margin: var(--r-2) auto 0;
     border-radius: 2px;
     background: var(--kl-rand-sterk);
   }
-  .sheet__kop { padding: var(--r-2) var(--r-2) var(--r-2) var(--r-4); border-bottom: none; }
-  .sheet__inhoud { padding: var(--r-2) var(--r-4) var(--r-4); }
-  .sheet__voet { padding: var(--r-3) var(--r-4); }
-  .sheet__voet .btn { flex: 1; height: 48px; font-size: var(--tekst-md); }
+  .sheet__kop { padding: var(--r-2) var(--r-2) var(--r-1) var(--r-5); }
+  .sheet__inhoud { padding: var(--r-2) var(--r-5) var(--r-5); }
+  .sheet__voet { padding: var(--r-3) var(--r-5) var(--r-4); }
+  .sheet__voet .btn { flex: 1; height: 50px; font-size: var(--tekst-md); }
 }

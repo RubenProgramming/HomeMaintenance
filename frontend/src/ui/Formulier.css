@@ -6,17 +6,16 @@
 .veld__label {
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-medium);
+  font-weight: var(--gewicht-vet);
 }
 .veld__label small { color: var(--kl-tekst-zwak); font-weight: var(--gewicht-normaal); }
 .veld__hint { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
 
 .invoer {
   width: 100%;
-  height: 36px;
-  padding: 0 var(--r-3);
-  border: var(--rand);
-  border-color: var(--kl-rand-sterk);
+  height: 44px;
+  padding: 0 var(--r-4);
+  border: 1px solid var(--kl-rand);
   border-radius: var(--hoek);
   background: var(--kl-vlak);
   color: var(--kl-tekst);
@@ -24,22 +23,22 @@
   font-size: var(--tekst-md);
   transition: border-color var(--duur-snel), box-shadow var(--duur-snel);
 }
-textarea.invoer { height: auto; min-height: 88px; padding: var(--r-2) var(--r-3); resize: vertical; }
+textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4); line-height: 1.5; resize: vertical; }
 .invoer::placeholder { color: var(--kl-tekst-zwak); }
-.invoer:hover { border-color: var(--kl-tekst-zwak); }
+.invoer:hover { border-color: var(--kl-rand-sterk); }
 .invoer:focus { outline: none; border-color: var(--kl-accent); box-shadow: 0 0 0 3px var(--kl-accent-zacht); }
 
 /* Veld met eenheid ervoor, bijv. € */
 .invoer-groep { position: relative; }
 .invoer-groep__voor {
   position: absolute;
-  left: var(--r-3);
+  left: var(--r-4);
   top: 50%;
   transform: translateY(-50%);
   color: var(--kl-tekst-zwak);
   pointer-events: none;
 }
-.invoer-groep .invoer { padding-left: 28px; }
+.invoer-groep .invoer { padding-left: 32px; }
 
 /* Specificaties: naam | waarde | verwijderen */
 .specs { display: flex; flex-direction: column; gap: var(--r-2); }
@@ -49,40 +48,42 @@ textarea.invoer { height: auto; min-height: 88px; padding: var(--r-2) var(--r-3)
 /* Links bij een taak: icoon | adres + naam | verwijderen */
 .links-velden { display: flex; flex-direction: column; gap: var(--r-3); }
 .links-velden__rij { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--r-2); align-items: start; }
-.links-velden__icoon { width: 16px; height: 16px; margin-top: 10px; color: var(--kl-accent); }
+.links-velden__icoon { width: 16px; height: 16px; margin-top: 14px; color: var(--kl-accent); }
 .links-velden__invoer { display: flex; flex-direction: column; gap: var(--r-1); }
 .links-velden__toevoegen { align-self: flex-start; margin-left: calc(-1 * var(--r-3)); }
 
-/* Groep velden met een kopje */
-.veldgroep { display: flex; flex-direction: column; gap: var(--r-3); margin: 0; padding: 0; border: none; }
+/* Groep velden met een kopje (serif), gescheiden door een dunne lijn */
+.veldgroep { display: flex; flex-direction: column; gap: var(--r-3); margin: 0; padding: var(--r-4) 0 0; border: none; border-top: var(--rand); }
 .veldgroep__titel {
   padding: 0;
   margin-bottom: var(--r-1);
   color: var(--kl-tekst);
-  font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-vet);
+  font-family: var(--font-kop);
+  font-size: var(--tekst-lg);
+  font-weight: 500;
 }
+.veldgroep__titel small { font-family: var(--font); font-size: var(--tekst-xs); font-weight: var(--gewicht-vet); }
 
 /* Snelkeuzes, bijv. "Elk jaar" bij een nieuwe taak */
 .keuzes { display: flex; flex-wrap: wrap; gap: var(--r-2); }
 .keuze {
-  height: 28px;
-  padding: 0 var(--r-3);
-  border: var(--rand);
-  border-color: var(--kl-rand-sterk);
-  border-radius: var(--hoek);
+  height: 36px;
+  padding: 0 var(--r-4);
+  border: 1px solid var(--kl-rand-sterk);
+  border-radius: var(--hoek-pil);
   background: transparent;
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
+  font-weight: var(--gewicht-vet);
   cursor: pointer;
   transition: background var(--duur-snel), color var(--duur-snel), border-color var(--duur-snel);
 }
 .keuze:hover { color: var(--kl-tekst); background: var(--kl-vlak-hover); }
-.keuze[aria-pressed='true'] { border-color: var(--kl-accent); background: var(--kl-accent-zacht); color: var(--kl-tekst); }
+.keuze[aria-pressed='true'] { border-color: var(--kl-inkt); background: var(--kl-inkt); color: var(--kl-inkt-tekst); }
 
 .interval { display: grid; grid-template-columns: 88px 1fr; gap: var(--r-2); }
 
-.afronden__taak { margin: 0; font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
+.afronden__taak { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-xl); font-weight: 500; }
 
 .formfout {
   margin: 0;
@@ -94,6 +95,7 @@ textarea.invoer { height: auto; min-height: 88px; padding: var(--r-2) var(--r-3)
 }
 
 @media (max-width: 767px) {
-  .invoer { height: 44px; font-size: 16px; } /* 16px: iOS zoomt dan niet in */
+  .invoer { height: 48px; font-size: 16px; } /* 16px: iOS zoomt dan niet in */
+  .keuze { height: 40px; }
   .velden__rij { grid-template-columns: 1fr; }
 }

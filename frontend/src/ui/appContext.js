@@ -5,4 +5,5 @@ import { createContext } from 'react'
 //   Pagina's geven hem mee als sleutel aan useApi, dan laden ze vanzelf opnieuw.
 // - ververs(): versie ophogen
 // - openToevoegen(): de "+": kiezen tussen apparaten of een taak toevoegen
-export const AppContext = createContext({ versie: 0, ververs: () => {}, openToevoegen: () => {} })
+// - openTaakVoor(apparaat): meteen het formulier "Taak toevoegen" voor dit apparaat
+export const AppContext = createContext({ versie: 0, ververs: () => {}, openToevoegen: () => {}, openTaakVoor: () => {} })

@@ -1,0 +1,38 @@
+/* ============================================================
+   Mijn huis
+   ============================================================ */
+.huis__sub {
+  display: flex;
+  align-items: baseline;
+  gap: var(--r-2);
+  margin: 0 0 var(--r-3) var(--r-1);
+  font-size: var(--tekst-xl);
+}
+.huis__sub span { color: var(--kl-tekst-zwak); font-family: var(--font); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
+
+.huis__welkom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--r-3);
+  padding: var(--r-6);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
+}
+.huis__welkom h2 { font-size: var(--tekst-2xl); }
+.huis__welkom p { max-width: 46ch; color: var(--kl-tekst-gedempt); }
+
+.huis__archief {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--r-2);
+  margin-top: var(--r-6);
+  padding: var(--r-2) var(--r-1);
+  color: var(--kl-tekst-zwak);
+  font-size: var(--tekst-sm);
+  font-weight: var(--gewicht-vet);
+}
+.huis__archief svg { width: 18px; height: 18px; }
+.huis__archief:hover { color: var(--kl-tekst); text-decoration: none; }
+

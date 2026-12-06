@@ -67,10 +67,12 @@ function ApparaatDetail() {
   // zodat de logboek-sheets en de taak-sheets elkaar niet in de weg zitten.
   const [logOpen, setLogOpen] = useState(null)
 
+  // Terug naar waar je vandaan kwam: Mijn huis, of het archief bij een gearchiveerd apparaat
+  const uitArchief = Boolean(data?.apparaat.archivedAt)
   const terug = (
-    <Link to="/apparaten" className="terug">
+    <Link to={uitArchief ? '/archief' : '/'} className="terug">
       <ChevronLeftIcon aria-hidden />
-      Apparaten
+      {uitArchief ? 'Archief' : 'Mijn huis'}
     </Link>
   )
 
@@ -313,7 +315,7 @@ function ApparaatDetail() {
       {open === 'definitief' && (
         <DefinitiefVerwijderenSheet
           apparaat={apparaat}
-          onVerwijderd={() => navigate('/apparaten', { replace: true })}
+          onVerwijderd={() => navigate('/archief', { replace: true })}
           onSluit={() => setOpen(null)}
         />
       )}

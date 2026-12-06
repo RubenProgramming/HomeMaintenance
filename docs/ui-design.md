@@ -1,4 +1,41 @@
-# UI-ontwerp — herontwerp vanaf de grond
+# UI-ontwerp "Mijn huis"
+
+Tweede herontwerp (2026-12-06), opnieuw opgebouwd vanaf het fundament. Gekozen uit drie
+richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels van
+"Tegelhuis" en de Klaar-kaart van "Apparaatkaarten". Functies en flows komen uit
+[ui-requirements.md](ui-requirements.md).
+
+## Uitgangspunten
+- **Gevoel:** warm en persoonlijk, als een woonboek over je eigen huis. Geen zakelijk dashboard.
+- **Per apparaat, niet per taak:** je ziet je apparaten en per apparaat of er iets achterstallig is.
+  Er is geen apart takenscherm meer.
+- **Eén duim:** de dringendste klus staat bovenaan met één grote knop "Klaar".
+- **Simpel:** maar twee plekken (Mijn huis, Instellingen) plus de "+".
+
+## Visuele taal
+| Onderwerp | Keuze |
+|---|---|
+| Thema | **Licht (papier, crème #f4eee4)** is de basis, donker heet "espresso". Schakelaar Systeem / Licht / Donker blijft. |
+| Kleur | Inkt (donkerbruin) voor tekst en de tabbalk, **terracotta** als accent. Status: te laat = terracotta (hele kaart/tegel gevuld), deze week = oker, in orde = olijf, geen onderhoud = gestippelde rand + blauwgrijs. |
+| Typografie | **Fraunces** (serif, variabel) voor titels, apparaatnamen en kaarten; **Figtree** voor de rest. Beide lokaal via npm (`@fontsource-variable/*`). |
+| Vorm | Zacht en rond: kaarten 22px, velden 14px, knoppen als pil. Geen randen maar een zachte schaduw op kaarten. |
+| Soortkleuren | Aardetinten per categorie (`ui/categorieIconen.js`), getint in een rond-vierkant icoonvakje. |
+| Animatie | Kaarten en tegels komen gestaffeld binnen, knoppen veren bij indrukken. Uit bij `prefers-reduced-motion`. |
+| Techniek | Gewone CSS met tokens (`ui/tokens.css`); dezelfde variabelenamen als eerst, zodat elk component het thema volgt. |
+
+## Schermen
+| Scherm | Indeling |
+|---|---|
+| Navigatie | Mobiel: **zwevende tabbalk** (pil) Mijn huis · + · Instellingen. Desktop: rustige balk bovenaan met logo, Mijn huis, Instellingen en "Toevoegen". |
+| Mijn huis (start) | Datum, titel "Mijn huis" en één zin hoe het huis ervoor staat. Daaronder de **Klaar-kaart** (`ui/KlaarKaart.jsx`): de dringendste klus (te laat of deze week) met **Klaar** en **Later**, "1 van 3" om door te bladeren. Niets dringends: groene kaart "Alles is bij" met de volgende klus. Dan alle **apparaattegels** (`ui/HuisTegel.jsx`), gesorteerd op urgentie, met een "+ Apparaat"-tegel en onderaan een link naar het archief. |
+| Apparaatpaneel | Tik op een tegel: sheet met de volgende klus (grote Klaar-knop), handleiding en links, overige taken, "+ Taak" en door naar de apparaatpagina. |
+| Apparaatpagina | Voor logboek, gegevens en bewerken. Statuskaart in dezelfde kleurtaal als de Klaar-kaart, links als pillen, takenlijst, logboek als tijdlijn. |
+| Archief | `/archief`: dezelfde tegels voor gearchiveerde apparaten; tik = apparaatpagina (terugzetten of definitief verwijderen). |
+| Toevoegen ("+") | Ongewijzigde flow (rondgang per ruimte of taak bij bestaand apparaat), in de nieuwe stijl. |
+
+---
+
+# Vorige ontwerp (2026-10-28, vervangen)
 
 Uitkomst van het ontwerp-interview (2026-10-28). Functies en flows komen uit
 [ui-requirements.md](ui-requirements.md); dit document gaat over hoe het eruitziet en is ingedeeld.

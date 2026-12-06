@@ -1,0 +1,99 @@
+/* ============================================================
+   Apparaattegels op Mijn huis
+   ============================================================ */
+.huistegels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 6px)), 1fr));
+  gap: var(--r-3);
+}
+
+.huistegel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 148px;
+  padding: var(--r-4);
+  border: none;
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: huistegel-in var(--duur-traag) var(--curve) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+  transition: transform var(--duur-snel) var(--curve-veer), background var(--duur-snel);
+}
+.huistegel:hover { background: var(--kl-vlak-hover); }
+.huistegel:active { transform: scale(0.97); }
+@keyframes huistegel-in { from { opacity: 0; transform: translateY(8px); } }
+
+.huistegel__boven { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; margin-bottom: auto; padding-bottom: var(--r-4); }
+.huistegel__extra {
+  padding: 2px var(--r-2);
+  border-radius: var(--hoek-pil);
+  background: var(--kl-vlak-diep);
+  color: var(--kl-tekst-gedempt);
+  font-size: var(--tekst-xs);
+  font-weight: var(--gewicht-vet);
+}
+.huistegel__naam {
+  /* Hooguit twee regels: "Espresso machine" past, een heel lange naam krijgt "…" */
+  display: -webkit-box;
+  width: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--tekst-lg);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.huistegel__status { font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); color: var(--kl-tekst-gedempt); }
+.huistegel__status::first-letter { text-transform: uppercase; }
+.huistegel__detail {
+  width: 100%;
+  color: var(--kl-tekst-zwak);
+  font-size: var(--tekst-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Status */
+.huistegel--week .huistegel__status { color: var(--kl-amber); }
+.huistegel--later .huistegel__status { color: var(--kl-groen); }
+.huistegel--leeg .huistegel__status { color: var(--kl-info); }
+.huistegel--leeg { background: transparent; box-shadow: inset 0 0 0 1.5px var(--kl-rand-sterk); }
+
+/* Te laat: de hele tegel in terracotta */
+.huistegel--telaat { background: var(--kl-telaat); color: var(--kl-telaat-tekst); box-shadow: none; }
+.huistegel--telaat:hover { background: var(--kl-telaat); filter: brightness(1.05); }
+.huistegel--telaat .huistegel__status { color: var(--kl-telaat-tekst); }
+.huistegel--telaat .huistegel__detail { color: var(--kl-telaat-zacht); }
+.huistegel--telaat .tegel { background: var(--kl-telaat-diep); color: var(--kl-telaat-tekst); }
+.huistegel--telaat .huistegel__extra { background: var(--kl-telaat-diep); color: var(--kl-telaat-tekst); }
+
+.huistegel--archief { opacity: 0.75; }
+
+/* "+" als laatste tegel: nieuw apparaat */
+.huistegel--nieuw {
+  align-items: center;
+  justify-content: center;
+  gap: var(--r-2);
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--kl-rand-sterk);
+  color: var(--kl-tekst-gedempt);
+  font-weight: var(--gewicht-vet);
+}
+.huistegel--nieuw svg { width: 26px; height: 26px; }
+.huistegel--nieuw:hover { color: var(--kl-accent); border-color: var(--kl-accent); background: var(--kl-accent-zacht); }
+
+@media (max-width: 767px) {
+  .huistegel { min-height: 140px; padding: var(--r-3) var(--r-3) var(--r-4) var(--r-4); }
+  .huistegels { gap: 10px; }
+}

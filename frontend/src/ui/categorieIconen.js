@@ -22,26 +22,26 @@ import {
 // Iconen die je in Instellingen aan een categorie kunt geven.
 // In de database staat alleen de sleutel ("fire"); hier staat welk icoon dat is.
 // Volgorde = volgorde in de kiezer.
-// kleur: herkenbaar per soort, leesbaar in donker en licht (de tegel gebruikt hem getint)
+// kleur: herkenbaar per soort, aardetinten die bij het warme thema passen (de tegel gebruikt hem getint)
 export const CATEGORIE_ICONEN = {
-  fire: { icoon: FireIcon, label: 'Verwarming', kleur: '#f97316' },
-  bolt: { icoon: BoltIcon, label: 'Elektra', kleur: '#eab308' },
-  'light-bulb': { icoon: LightBulbIcon, label: 'Verlichting', kleur: '#f59e0b' },
-  beaker: { icoon: BeakerIcon, label: 'Water', kleur: '#3b82f6' },
-  'shield-check': { icoon: ShieldCheckIcon, label: 'Veiligheid', kleur: '#ef4444' },
-  wrench: { icoon: WrenchScrewdriverIcon, label: 'Gereedschap', kleur: '#8b5cf6' },
-  cog: { icoon: CogIcon, label: 'Machine', kleur: '#64748b' },
-  cube: { icoon: CubeIcon, label: 'Apparaat', kleur: '#14b8a6' },
-  tv: { icoon: TvIcon, label: 'Beeld en geluid', kleur: '#ec4899' },
-  computer: { icoon: ComputerDesktopIcon, label: 'Computer', kleur: '#6366f1' },
-  wifi: { icoon: WifiIcon, label: 'Netwerk', kleur: '#06b6d4' },
-  printer: { icoon: PrinterIcon, label: 'Printer', kleur: '#64748b' },
-  home: { icoon: HomeModernIcon, label: 'Woning', kleur: '#0ea5e9' },
-  sun: { icoon: SunIcon, label: 'Tuin en buiten', kleur: '#22c55e' },
-  sparkles: { icoon: SparklesIcon, label: 'Schoonmaak', kleur: '#d946ef' },
-  scissors: { icoon: ScissorsIcon, label: 'Hobby', kleur: '#f43f5e' },
-  key: { icoon: KeyIcon, label: 'Sloten', kleur: '#d97706' },
-  truck: { icoon: TruckIcon, label: 'Vervoer', kleur: '#78716c' },
+  fire: { icoon: FireIcon, label: 'Verwarming', kleur: '#c4572f' },
+  bolt: { icoon: BoltIcon, label: 'Elektra', kleur: '#b07f12' },
+  'light-bulb': { icoon: LightBulbIcon, label: 'Verlichting', kleur: '#c0922a' },
+  beaker: { icoon: BeakerIcon, label: 'Water', kleur: '#4f7d95' },
+  'shield-check': { icoon: ShieldCheckIcon, label: 'Veiligheid', kleur: '#a8423a' },
+  wrench: { icoon: WrenchScrewdriverIcon, label: 'Gereedschap', kleur: '#7d5f8f' },
+  cog: { icoon: CogIcon, label: 'Machine', kleur: '#776e62' },
+  cube: { icoon: CubeIcon, label: 'Apparaat', kleur: '#4d8577' },
+  tv: { icoon: TvIcon, label: 'Beeld en geluid', kleur: '#a65471' },
+  computer: { icoon: ComputerDesktopIcon, label: 'Computer', kleur: '#5b6a9a' },
+  wifi: { icoon: WifiIcon, label: 'Netwerk', kleur: '#3f8a8f' },
+  printer: { icoon: PrinterIcon, label: 'Printer', kleur: '#776e62' },
+  home: { icoon: HomeModernIcon, label: 'Woning', kleur: '#8a6a4f' },
+  sun: { icoon: SunIcon, label: 'Tuin en buiten', kleur: '#6b8a35' },
+  sparkles: { icoon: SparklesIcon, label: 'Schoonmaak', kleur: '#9a5c8c' },
+  scissors: { icoon: ScissorsIcon, label: 'Hobby', kleur: '#b3555f' },
+  key: { icoon: KeyIcon, label: 'Sloten', kleur: '#a8742a' },
+  truck: { icoon: TruckIcon, label: 'Vervoer', kleur: '#7a6e64' },
 }
 
 // Geen icoon gekozen voor de categorie? Dan raden we er een op basis van de naam,

@@ -11,10 +11,10 @@
   padding: 0 var(--r-1) 0 var(--r-4);
   height: 44px;
   overflow: hidden;
-  border-radius: var(--hoek);
-  background: var(--kl-vlak);
-  box-shadow: var(--schaduw-paneel);
-  color: var(--kl-tekst);
+  border-radius: var(--hoek-pil);
+  background: var(--kl-balk);
+  box-shadow: var(--schaduw-zweef);
+  color: var(--kl-balk-tekst);
   font-size: var(--tekst-sm);
   transform: translateX(-50%);
   animation: melding-in var(--duur-traag) var(--curve);
@@ -24,21 +24,21 @@
 }
 
 .melding__tekst { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.melding--fout .melding__tekst { color: var(--kl-rood); }
+.melding--fout .melding__tekst { color: var(--kl-telaat-zacht); }
 
 .melding__actie,
 .melding__sluit {
   height: 32px;
   border: none;
-  border-radius: var(--hoek-sm);
+  border-radius: var(--hoek-pil);
   background: transparent;
   font: inherit;
   cursor: pointer;
 }
-.melding__actie { padding: 0 var(--r-2); color: var(--kl-accent); font-weight: var(--gewicht-vet); white-space: nowrap; }
-.melding__actie:hover { background: var(--kl-accent-zacht); }
-.melding__sluit { display: grid; place-items: center; width: 32px; color: var(--kl-tekst-zwak); }
-.melding__sluit:hover { color: var(--kl-tekst); }
+.melding__actie { padding: 0 var(--r-2); color: var(--kl-telaat-zacht); font-weight: var(--gewicht-vet); white-space: nowrap; }
+.melding__actie:hover { background: rgb(255 255 255 / 0.08); }
+.melding__sluit { display: grid; place-items: center; width: 32px; color: var(--kl-balk-zacht); }
+.melding__sluit:hover { color: var(--kl-balk-tekst); }
 .melding__sluit svg { width: 16px; height: 16px; }
 
 /* Tijdbalk: loopt van vol naar leeg */
@@ -46,7 +46,7 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 2px;
+  height: 3px;
   width: 100%;
   background: var(--kl-accent);
   transform-origin: left;
@@ -57,7 +57,7 @@
 
 @media (max-width: 767px) {
   .melding {
-    bottom: calc(var(--tabbalk-hoogte) + env(safe-area-inset-bottom) + var(--r-3));
+    bottom: calc(var(--tabbalk-hoogte) + env(safe-area-inset-bottom) + var(--r-5));
     width: calc(100vw - 2 * var(--r-4));
     height: 52px;
   }

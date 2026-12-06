@@ -1,0 +1,141 @@
+/* ============================================================
+   Klaar-kaart: de dringendste klus, met de grote knop "Klaar".
+   Kleur = status: --telaat (terracotta), --week (oker), --goed (olijf)
+   ============================================================ */
+.klaarkaart {
+  --k-vlak: var(--kl-telaat);
+  --k-tekst: var(--kl-telaat-tekst);
+  --k-zacht: var(--kl-telaat-zacht);
+  --k-diep: var(--kl-telaat-diep);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-3);
+  margin-bottom: var(--r-6);
+  padding: var(--r-4) var(--r-4) var(--r-4);
+  border-radius: var(--hoek-groot);
+  background: var(--k-vlak);
+  color: var(--k-tekst);
+  animation: klaarkaart-in var(--duur-traag) var(--curve) both;
+}
+.klaarkaart--week {
+  --k-vlak: var(--kl-week);
+  --k-tekst: var(--kl-week-tekst);
+  --k-zacht: var(--kl-week-zacht);
+  --k-diep: var(--kl-week-diep);
+}
+.klaarkaart--goed {
+  --k-vlak: var(--kl-goed);
+  --k-tekst: var(--kl-goed-tekst);
+  --k-zacht: var(--kl-goed-zacht);
+  --k-diep: var(--kl-goed-diep);
+}
+@keyframes klaarkaart-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
+
+.klaarkaart__boven {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  color: var(--k-zacht);
+  font-size: var(--tekst-xs);
+  font-weight: var(--gewicht-vet);
+  letter-spacing: 0.02em;
+}
+.klaarkaart__volgende {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 var(--r-1) 0 var(--r-3);
+  border: none;
+  border-radius: var(--hoek-pil);
+  background: var(--k-diep);
+  color: var(--k-tekst);
+  font-size: var(--tekst-xs);
+  font-weight: var(--gewicht-vet);
+  cursor: pointer;
+}
+.klaarkaart__volgende svg { width: 16px; height: 16px; }
+
+/* Apparaat + taak: tik = apparaatpaneel */
+.klaarkaart__apparaat {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.klaarkaart__apparaat--stil { cursor: default; }
+.klaarkaart .tegel {
+  border: none;
+  background: var(--k-diep);
+  color: var(--k-tekst);
+}
+.klaarkaart__vink {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--k-diep);
+}
+.klaarkaart__vink svg { width: 26px; height: 26px; }
+.klaarkaart__tekst { display: flex; flex-direction: column; min-width: 0; }
+.klaarkaart__titel { font-size: var(--tekst-xl); line-height: 1.2; }
+.klaarkaart__meta { color: var(--k-zacht); font-size: var(--tekst-sm); }
+.klaarkaart__meta strong { color: var(--k-tekst); font-weight: var(--gewicht-vet); }
+
+/* Grote knop: één duim en klaar */
+.klaarkaart__knoppen { display: grid; grid-template-columns: 1fr auto; gap: var(--r-2); margin-top: var(--r-1); }
+.klaarkaart__klaar,
+.klaarkaart__later {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--r-2);
+  height: 54px;
+  border: none;
+  border-radius: var(--hoek);
+  font: inherit;
+  font-weight: var(--gewicht-vet);
+  cursor: pointer;
+  transition: transform var(--duur-snel) var(--curve-veer), filter var(--duur-snel);
+}
+.klaarkaart__klaar {
+  background: var(--k-tekst);
+  color: var(--k-vlak);
+  font-size: var(--tekst-lg);
+}
+.klaarkaart__klaar svg { width: 22px; height: 22px; }
+.klaarkaart__klaar:active:not(:disabled) { transform: scale(0.97); }
+.klaarkaart__klaar:disabled { opacity: 0.75; cursor: progress; }
+.klaarkaart__later {
+  padding: 0 var(--r-4);
+  background: var(--k-diep);
+  color: var(--k-tekst);
+  font-size: var(--tekst-sm);
+}
+.klaarkaart__later svg { width: 18px; height: 18px; }
+.klaarkaart__later:hover, .klaarkaart__klaar:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* Desktop: knoppen naast de tekst */
+@media (min-width: 768px) {
+  .klaarkaart {
+    display: grid;
+    grid-template-columns: 1fr minmax(260px, 320px);
+    grid-template-areas: 'boven boven' 'apparaat knoppen';
+    align-items: center;
+    padding: var(--r-5) var(--r-6);
+  }
+  .klaarkaart__boven { grid-area: boven; }
+  .klaarkaart__apparaat { grid-area: apparaat; }
+  .klaarkaart__knoppen { grid-area: knoppen; margin: 0; }
+  .klaarkaart--goed { grid-template-areas: 'apparaat apparaat'; }
+}

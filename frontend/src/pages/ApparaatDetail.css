@@ -1,15 +1,3 @@
-.terug {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin: 0 0 var(--r-2) -4px;
-  color: var(--kl-tekst-gedempt);
-  font-size: var(--tekst-sm);
-  text-decoration: none;
-}
-.terug svg { width: 16px; height: 16px; }
-.terug:hover { color: var(--kl-tekst); text-decoration: none; }
-
 .banner {
   display: flex;
   align-items: center;
@@ -17,10 +5,9 @@
   gap: var(--r-3);
   margin-bottom: var(--r-6);
   padding: var(--r-2) var(--r-2) var(--r-2) var(--r-4);
-  border: var(--rand);
-  border-color: var(--kl-amber);
-  border-radius: var(--hoek);
-  background: var(--kl-amber-zacht);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-week);
+  color: var(--kl-week-tekst);
   color: var(--kl-tekst);
   font-size: var(--tekst-sm);
 }
@@ -47,19 +34,19 @@
   min-height: 32px;
   margin-bottom: var(--r-3);
 }
-.sectie__kop h2 { display: flex; align-items: center; gap: var(--r-2); font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
+.sectie__kop h2 { display: flex; align-items: center; gap: var(--r-2); font-size: var(--tekst-xl); }
 /* Icoon in een getint vierkantje: de sectiekoppen springen eruit zonder druk te worden */
 .sectie__icoon {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--hoek);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
   background: var(--kl-accent-zacht);
   color: var(--kl-accent);
 }
 .sectie__icoon svg { width: 16px; height: 16px; }
-.sectie__kop .groep__aantal { --kop-kleur: var(--kl-accent); }
+.sectie__kop .groep__aantal { --kop-kleur: var(--kl-accent); font-family: var(--font); }
 .sectie__leeg { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
 .sectie .lijst-leeg { padding: var(--r-6) var(--r-4); }
 .apparaat__kiezer { padding: var(--r-4); }
@@ -114,15 +101,15 @@
 .apparaat__labels svg { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }
 
 /* ---------- Gegevens ---------- */
-.gegevens { margin: 0; border-top: var(--rand); }
+.gegevens { margin: 0; padding: var(--r-1) var(--r-4); border-radius: var(--hoek-groot); background: var(--kl-vlak); box-shadow: var(--schaduw-kaart); }
 .gegevens__rij {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   gap: var(--r-3);
-  padding: var(--r-2) 0;
-  border-bottom: var(--rand);
+  padding: var(--r-3) 0;
   font-size: var(--tekst-sm);
 }
+.gegevens__rij + .gegevens__rij { border-top: var(--rand); }
 .gegevens dt { color: var(--kl-tekst-gedempt); overflow-wrap: anywhere; }
 .gegevens dd { margin: 0; overflow-wrap: anywhere; }
 
@@ -135,7 +122,7 @@
   .banner .btn { height: 44px; }
   .banner__knoppen .btn { flex: 1; }
   .sectie__kop .btn { height: 44px; }
-  .gegevens__rij { padding: var(--r-3) 0; font-size: var(--tekst-md); }
+  .gegevens__rij { font-size: var(--tekst-md); }
 }
 
 /* ---------- Handleiding en links: pillen onder de kop ---------- */
@@ -145,14 +132,14 @@
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  min-height: 36px;
-  padding: 0 var(--r-3);
-  border: var(--rand);
-  border-radius: 18px;
+  min-height: 40px;
+  padding: 0 var(--r-4);
+  border-radius: var(--hoek-pil);
   background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
   color: var(--kl-accent);
   font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-medium);
+  font-weight: var(--gewicht-vet);
   text-decoration: none;
 }
 .apparaat__links a:hover { background: var(--kl-vlak-hover); text-decoration: none; }

@@ -1,31 +1,31 @@
+/* Icoonvakje van een apparaat: zacht vierkant, getint in de kleur van zijn soort */
 .tegel {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   flex: none;
-  border: var(--rand);
-  border-radius: var(--hoek);
-  background: var(--kl-vlak);
+  border-radius: 11px;
+  background: var(--kl-vlak-diep);
   color: var(--kl-tekst-gedempt);
-  font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-vet);
+  font-family: var(--font-kop);
+  font-size: var(--tekst-md);
+  font-weight: 500;
 }
-.tegel svg { width: 16px; height: 16px; }
+.tegel svg { width: 20px; height: 20px; }
 
-/* Met een soort-kleur: getinte achtergrond, icoon in de kleur zelf */
+/* Met een soort-kleur: getinte achtergrond, icoon in de kleur zelf.
+   :where(): het donkere thema voegt geen gewicht toe, zodat kaarten (Klaar-kaart, te-late tegel) hem kunnen overschrijven */
 .tegel--kleur {
-  border-color: color-mix(in srgb, var(--tegel-kleur) 35%, transparent);
-  background: color-mix(in srgb, var(--tegel-kleur) 16%, transparent);
+  background: color-mix(in srgb, var(--tegel-kleur) 15%, var(--kl-vlak));
   color: var(--tegel-kleur);
+}
+:where(:root[data-theme='dark']) .tegel--kleur { background: color-mix(in srgb, var(--tegel-kleur) 24%, var(--kl-vlak)); color: color-mix(in srgb, var(--tegel-kleur) 55%, white); }
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) .tegel--kleur { background: color-mix(in srgb, var(--tegel-kleur) 24%, var(--kl-vlak)); color: color-mix(in srgb, var(--tegel-kleur) 55%, white); }
 }
 
 .apparaat-icoon { width: 14px; height: 14px; flex: none; margin-right: 4px; vertical-align: -2px; }
 
-.tegel--groot { width: 44px; height: 44px; font-size: var(--tekst-lg); }
-.tegel--groot svg { width: 24px; height: 24px; }
-
-@media (max-width: 767px) {
-  .tegel:not(.tegel--groot) { width: 32px; height: 32px; }
-  .tegel:not(.tegel--groot) svg { width: 18px; height: 18px; }
-}
+.tegel--groot { width: 48px; height: 48px; border-radius: 14px; font-size: var(--tekst-xl); }
+.tegel--groot svg { width: 26px; height: 26px; }

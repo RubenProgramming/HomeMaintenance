@@ -1,14 +1,18 @@
 /* ============================================================
-   Lijsten: groepen met rijen, gescheiden door dunne lijnen.
-   Gebruikt door takenlijsten, apparaten en "onvolledig".
+   Lijsten: een zachte kaart met rijen, gescheiden door dunne lijnen.
+   Gebruikt door de takenlijst op de apparaatpagina en in sheets.
    ============================================================ */
 .lijst {
-  border: var(--rand);
-  border-radius: var(--hoek);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
 }
 /* Geen overflow: hidden (dan valt het ⋯-menu weg), dus de hoeken zelf afronden */
-.lijst > :first-child .groep__kop { border-radius: 5px 5px 0 0; }
-.lijst > :last-child .rij-wrap:last-child .rij { border-radius: 0 0 5px 5px; }
+.lijst > :first-child .groep__kop,
+.lijst > .rij-wrap:first-child .rij { border-radius: var(--hoek-groot) var(--hoek-groot) 0 0; }
+.lijst > :last-child .rij-wrap:last-child .rij,
+.lijst > .rij-wrap:last-child .rij { border-radius: 0 0 var(--hoek-groot) var(--hoek-groot); }
+.lijst > .rij-wrap:only-child .rij { border-radius: var(--hoek-groot); }
 .lijst + .lijst { margin-top: var(--r-6); }
 
 .groep + .groep { border-top: var(--rand); }
@@ -21,9 +25,8 @@
   gap: var(--r-2);
   height: 36px;
   padding: 0 var(--r-4);
-  background: color-mix(in srgb, var(--kop-kleur) 10%, var(--kl-vlak));
-  border-bottom: 1px solid color-mix(in srgb, var(--kop-kleur) 22%, var(--kl-rand));
-  box-shadow: inset 3px 0 0 var(--kop-kleur);
+  background: color-mix(in srgb, var(--kop-kleur) 9%, var(--kl-vlak));
+  border-bottom: var(--rand);
   color: var(--kl-tekst);
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-vet);
@@ -127,7 +130,7 @@
 
 /* Te laat: rode streep links, licht getinte rij en een rood rondje. Bewust alleen hier,
    zodat het zeldzaam en dus betekenisvol blijft. */
-.taakrij--telaat { background: var(--kl-rood-zacht); box-shadow: inset 2px 0 0 var(--kl-rood); }
+.taakrij--telaat { background: var(--kl-rood-zacht); }
 .taakrij--telaat:hover { background: linear-gradient(var(--kl-rood-zacht), var(--kl-rood-zacht)), var(--kl-vlak-hover); }
 .taakrij--telaat .vinkje__rondje { border-color: var(--kl-rood); }
 .taakrij--week .vinkje__rondje { border-color: var(--kl-amber); }
@@ -199,5 +202,4 @@
   .vinkje__rondje { width: 22px; height: 22px; }
   .vinkje__rondje svg { width: 14px; height: 14px; }
   .groep__kop { padding: 0 var(--r-3); }
-  .lijst { margin: 0 calc(-1 * var(--r-4)); border-radius: 0; border-left: none; border-right: none; }
 }

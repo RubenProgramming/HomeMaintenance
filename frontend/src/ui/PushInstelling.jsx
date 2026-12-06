@@ -10,7 +10,7 @@ const UITLEG = {
   beginscherm:
     'Op een iPhone werken meldingen alleen vanuit de app op je beginscherm. Tik in Safari op Delen (vierkant met pijl) → "Zet op beginscherm", open de app daarvandaan en kom hier terug.',
   geweigerd:
-    'Meldingen zijn voor deze app geblokkeerd. Zet ze weer aan in de instellingen van je browser of telefoon (bij de site of app "Onderhoud"), en kom dan terug.',
+    'Meldingen zijn voor deze app geblokkeerd. Zet ze weer aan in de instellingen van je browser of telefoon (bij de site of app "Mijn huis"), en kom dan terug.',
 }
 
 // Blok in Instellingen: pushmeldingen op dit apparaat aan/uit, testmelding, aangemelde apparaten.
