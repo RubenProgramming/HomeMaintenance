@@ -37,28 +37,10 @@
 .huis__archief:hover { color: var(--kl-tekst); text-decoration: none; }
 
 
-/* ---------- Schakelaar Apparaten | Planning en filterknopjes ---------- */
+/* ---------- Schakelaar Apparaten | Planning ---------- */
 .huis__balk { display: flex; flex-direction: column; gap: var(--r-3); margin-bottom: var(--r-4); }
 .huis__weergave { align-self: flex-start; }
 .huis__aantal { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); }
-
-/* Eén rij die horizontaal scrolt (op mobiel), zodat de knopjes nooit de pagina oprekken */
-.huis__filters {
-  display: flex;
-  align-items: center;
-  gap: var(--r-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 calc(-1 * var(--r-4));
-  padding: 2px var(--r-4);
-  overscroll-behavior-x: contain;
-}
-.huis__filters::-webkit-scrollbar { display: none; }
-.huis__filter { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.huis__filter span { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); }
-.huis__filter[aria-pressed='true'] span { color: inherit; opacity: 0.75; }
-.huis__filter--telaat:not([aria-pressed='true']) { border-color: color-mix(in srgb, var(--kl-rood) 45%, transparent); color: var(--kl-rood); }
-.huis__scheiding { flex: none; width: 1px; height: 20px; background: var(--kl-rand-sterk); }
 
 .huis__leeg {
   display: flex;
@@ -72,9 +54,6 @@
   color: var(--kl-tekst-gedempt);
 }
 
-@media (min-width: 768px) {
-  .huis__filters { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
-}
 @media (max-width: 767px) {
   .huis__weergave { align-self: stretch; }
 }

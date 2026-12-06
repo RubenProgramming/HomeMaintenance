@@ -5,7 +5,6 @@ import { getAssets, getLabels, getTasks } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { urgentie } from '../utils/datum'
-import { ruimteNamen, staatIn } from '../utils/ruimtes'
 import { AppContext } from '../ui/appContext'
 import Kop from '../ui/Kop'
 import KlaarKaart, { AllesBijKaart } from '../ui/KlaarKaart'
@@ -23,16 +22,9 @@ const VANDAAG = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeri
 // Volgorde van de tegels: wat aandacht vraagt eerst, apparaten zonder onderhoud achteraan
 const RANG = { telaat: 0, week: 1, maand: 2, later: 3, onbekend: 4, leeg: 5 }
 
-// Statusfilters (één tegelijk). Voor apparaten telt de eerstvolgende taak, voor de planning elke taak.
-const STATUS_FILTERS = [
-  { id: 'telaat', label: 'Te laat', past: (u) => u === 'telaat' },
-  { id: 'maand', label: 'Binnen een maand', past: (u) => ['telaat', 'week', 'maand'].includes(u) },
-]
-
 // Het startscherm: je huis, apparaat voor apparaat.
 // - Bovenaan de Klaar-kaart: de dringendste klus (te laat of deze week) met één grote knop.
 // - Daaronder een schakelaar: Apparaten (tegels) of Planning (alle taken op een tijdlijn).
-// - Filterknopjes: op status (te laat, binnen een maand) en op ruimte.
 // - Tik op een tegel: het apparaatpaneel (volgende klus, links, overige taken).
 // archief: dezelfde pagina voor gearchiveerde apparaten (/archief)
 // nieuw: op /apparaten/nieuw staat het formulier "Nieuw apparaat" meteen open
@@ -45,14 +37,14 @@ function MijnHuis({ archief = false, nieuw = false }) {
   // Weergave in het adres (?weergave=planning), zodat terug en verversen hem onthouden
   const [params, setParams] = useSearchParams()
   const weergave = params.get('weergave') === 'planning' ? 'planning' : 'apparaten'
-  const [statusFilter, setStatusFilter] = useState(null)
-  const [ruimteFilter, setRuimteFilter] = useState(null)
 
   const { data, laden, fout, herlaad } = useApi(
     () =>
-      Promise.all([getAssets(true), getTasks(), getLabels('categories'), getLabels('rooms')]).then(
-        ([apparaten, taken, categorieen, ruimtes]) => ({ apparaten, taken, categorieen, ruimtes }),
-      ),
+      Promise.all([getAssets(true), getTasks(), getLabels('categories')]).then(([apparaten, taken, categorieen]) => ({
+        apparaten,
+        taken,
+        categorieen,
+      })),
     versie, // na toevoegen via de "+" opnieuw laden
   )
   const { acties, panelen } = useTaakActies(herlaad)
@@ -82,7 +74,7 @@ function MijnHuis({ archief = false, nieuw = false }) {
   if (laden && !data) return <>{kop}<Laden />{formulierSheet}</>
   if (fout) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
 
-  const { apparaten: alle, taken, categorieen, ruimtes } = data
+  const { apparaten: alle, taken, categorieen } = data
   const icoonVan = iconenPerCategorie(categorieen)
   const icoon = (a) => icoonVan[a?.category?.toLowerCase()]
   const apparaten = alle.filter((a) => (archief ? a.archivedAt : !a.archivedAt))
@@ -113,29 +105,9 @@ function MijnHuis({ archief = false, nieuw = false }) {
 
   const paneelApparaat = paneelId && apparaatPerId[paneelId]
 
-  // ---------- Filters ----------
+  // ---------- Weergave ----------
   const planning = weergave === 'planning' && !archief
   const actieveTaken = gesorteerd.filter(actief)
-  const statusVan = STATUS_FILTERS.find((f) => f.id === statusFilter)
-  const pastStatus = (u) => !statusVan || statusVan.past(u)
-  const pastRuimte = (a) => !ruimteFilter || staatIn(a, ruimteFilter)
-  const zichtbareTegels = tegels.filter((t) => pastStatus(t.status) && pastRuimte(t.apparaat))
-  const zichtbareTaken = actieveTaken.filter((t) => pastStatus(urgentie(t.nextDue)) && pastRuimte(apparaatPerId[t.assetId]))
-  // Knopjes met aantallen; een knopje zonder resultaat laten we weg (behalve als hij aan staat)
-  const statusKnoppen = STATUS_FILTERS.map((f) => ({
-    ...f,
-    aantal: planning
-      ? actieveTaken.filter((t) => f.past(urgentie(t.nextDue)) && pastRuimte(apparaatPerId[t.assetId])).length
-      : tegels.filter((t) => f.past(t.status) && pastRuimte(t.apparaat)).length,
-  })).filter((f) => f.aantal > 0 || f.id === statusFilter)
-  const ruimteKnoppen = ruimteNamen(ruimtes, apparaten)
-    .map((naam) => ({ naam, aantal: apparaten.filter((a) => staatIn(a, naam)).length }))
-    .filter((r) => r.aantal > 0)
-  const gefilterd = Boolean(statusFilter || ruimteFilter)
-  function wisFilters() {
-    setStatusFilter(null)
-    setRuimteFilter(null)
-  }
   function kiesWeergave(w) {
     setParams(w === 'planning' ? { weergave: 'planning' } : {}, { replace: true })
   }
@@ -185,42 +157,14 @@ function MijnHuis({ archief = false, nieuw = false }) {
             ))}
           </div>
 
-          {(statusKnoppen.length > 0 || ruimteKnoppen.length > 1) && (
-            <div className="huis__filters" role="group" aria-label="Filteren">
-              {statusKnoppen.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={`keuze huis__filter huis__filter--${f.id}`}
-                  aria-pressed={statusFilter === f.id}
-                  onClick={() => setStatusFilter(statusFilter === f.id ? null : f.id)}
-                >
-                  {f.label} <span className="cijfers">{f.aantal}</span>
-                </button>
-              ))}
-              {statusKnoppen.length > 0 && ruimteKnoppen.length > 1 && <span className="huis__scheiding" aria-hidden />}
-              {ruimteKnoppen.length > 1 &&
-                ruimteKnoppen.map((r) => (
-                  <button
-                    key={r.naam}
-                    type="button"
-                    className="keuze huis__filter"
-                    aria-pressed={ruimteFilter === r.naam}
-                    onClick={() => setRuimteFilter(ruimteFilter === r.naam ? null : r.naam)}
-                  >
-                    {r.naam} <span className="cijfers">{r.aantal}</span>
-                  </button>
-                ))}
-            </div>
-          )}
         </div>
       )}
 
       {planning ? (
-        zichtbareTaken.length > 0 ? (
-          <Planning taken={zichtbareTaken} apparaatPerId={apparaatPerId} icoon={icoon} acties={acties} />
+        actieveTaken.length > 0 ? (
+          <Planning taken={actieveTaken} apparaatPerId={apparaatPerId} icoon={icoon} acties={acties} />
         ) : (
-          <GeenResultaat gefilterd={gefilterd} onWis={wisFilters} tekst="Nog geen onderhoud gepland." />
+          <div className="huis__leeg">Nog geen onderhoud gepland. Tik op een apparaat om onderhoud toe te voegen.</div>
         )
       ) : apparaten.length === 0 && !archief ? (
         <section className="huis__welkom">
@@ -232,10 +176,8 @@ function MijnHuis({ archief = false, nieuw = false }) {
           </button>
         </section>
       ) : (
-        <>
-        {zichtbareTegels.length === 0 && gefilterd && <GeenResultaat gefilterd onWis={wisFilters} />}
         <div className="huistegels">
-          {zichtbareTegels.map(({ apparaat, taak, status, extra }, index) => (
+          {tegels.map(({ apparaat, taak, status, extra }, index) => (
             <HuisTegel
               key={apparaat._id}
               apparaat={apparaat}
@@ -247,7 +189,7 @@ function MijnHuis({ archief = false, nieuw = false }) {
               onOpen={(a) => (archief ? navigate(`/apparaten/${a._id}`) : setPaneelId(a._id))}
             />
           ))}
-          {!archief && !gefilterd && (
+          {!archief && (
             <button type="button" className="huistegel huistegel--nieuw" onClick={openToevoegen}>
               <PlusIcon aria-hidden />
               Apparaat
@@ -255,7 +197,6 @@ function MijnHuis({ archief = false, nieuw = false }) {
           )}
           {archief && apparaten.length === 0 && <p className="zwak-tekst">Het archief is leeg.</p>}
         </div>
-        </>
       )}
 
       {!archief && aantalArchief > 0 && (
@@ -293,20 +234,6 @@ function samenvatting({ apparaten, taken }) {
   if (week === 1) return 'Eén klusje deze week.'
   if (week > 1) return `${week} klusjes deze week.`
   return 'Alles is bij. Lekker.'
-}
-
-// Leeg na filteren: zeg het, en bied aan de filters te wissen
-function GeenResultaat({ gefilterd, onWis, tekst = 'Niets in deze selectie.' }) {
-  return (
-    <div className="huis__leeg">
-      <span>{gefilterd ? 'Niets in deze selectie.' : tekst}</span>
-      {gefilterd && (
-        <button type="button" className="link-knop" onClick={onWis}>
-          Filters wissen
-        </button>
-      )}
-    </div>
-  )
 }
 
 // Skelet in de vorm van de pagina, zodat er niets verspringt
