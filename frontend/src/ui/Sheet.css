@@ -3,6 +3,7 @@
 .sheet__achtergrond {
   position: absolute;
   inset: 0;
+  touch-action: none; /* tikken/vegen op de achtergrond schuift de pagina niet */
   background: var(--kl-overlay);
   animation: sheet-vervaag var(--duur-traag) var(--curve);
 }
@@ -33,7 +34,14 @@
 }
 .sheet__kop h2 { margin: 0; font-size: var(--tekst-xl); line-height: 1.2; }
 
-.sheet__inhoud { flex: 1; overflow-y: auto; padding: var(--r-3) var(--r-6) var(--r-6); }
+.sheet__inhoud {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain; /* aan het eind van de inhoud niet doorscrollen naar de pagina erachter */
+  -webkit-overflow-scrolling: touch;
+  padding: var(--r-3) var(--r-6) var(--r-6);
+}
 
 .sheet__voet {
   display: flex;
@@ -53,30 +61,43 @@
 
 /* Mobiel: sheet van onderen, knoppen binnen duimbereik */
 @media (max-width: 767px) {
+  /* De laag volgt het zichtbare deel van het scherm (Sheet.jsx zet top/height als het
+     toetsenbord opent); de sheet past zich daarbinnen aan. */
+  .sheet { bottom: auto; height: 100%; }
+
   .sheet__paneel {
     top: auto;
     left: 0;
     right: 0;
     bottom: 0;
     width: auto;
-    max-height: 88dvh;
+    max-height: calc(100% - env(safe-area-inset-top) - var(--r-10));
     border-radius: var(--hoek-groot) var(--hoek-groot) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     animation: sheet-onder-in var(--duur-traag) var(--curve);
   }
-  .sheet__paneel--vol { height: 94dvh; max-height: none; }
+  .sheet__paneel--vol { height: calc(100% - env(safe-area-inset-top) - var(--r-6)); max-height: none; }
   .sheet--sluitend .sheet__paneel { animation: sheet-onder-in var(--duur) var(--curve-in) reverse forwards; }
 
+  /* Greep en kop: hier pak je de sheet vast om hem omlaag te vegen */
   .sheet__greep {
     display: block;
+    flex: none;
     width: 40px;
     height: 5px;
     margin: var(--r-2) auto 0;
     border-radius: 2px;
     background: var(--kl-rand-sterk);
   }
-  .sheet__kop { padding: var(--r-2) var(--r-2) var(--r-1) var(--r-5); }
+  .sheet__greep, .sheet__kop { touch-action: none; }
+  .sheet__kop { flex: none; padding: var(--r-2) var(--r-2) var(--r-1) var(--r-5); }
   .sheet__inhoud { padding: var(--r-2) var(--r-5) var(--r-5); }
-  .sheet__voet { padding: var(--r-3) var(--r-5) var(--r-4); }
+  .sheet__voet { flex: none; padding: var(--r-3) var(--r-5) var(--r-4); }
   .sheet__voet .btn { flex: 1; height: 50px; font-size: var(--tekst-md); }
+
+  /* Toetsenbord open: geen ruimte voor de thuisbalk nodig, knoppen wat compacter */
+  .sheet--toetsenbord .sheet__paneel { padding-bottom: 0; max-height: calc(100% - var(--r-3)); }
+  .sheet--toetsenbord .sheet__paneel--vol { height: calc(100% - var(--r-3)); }
+  .sheet--toetsenbord .sheet__voet { padding: var(--r-2) var(--r-5); }
+  .sheet--toetsenbord .sheet__voet .btn { height: 44px; }
 }
