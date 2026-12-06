@@ -16,6 +16,7 @@ import { useApi } from '../hooks/useApi'
 import { datumLabel, formatDatum, interval, urgentie } from '../utils/datum'
 import { STATUS } from './status'
 import { hostnaam } from '../utils/links'
+import { ruimteTekst } from '../utils/ruimtes'
 import Sheet from './Sheet'
 import ApparaatTegel from './ApparaatTegel'
 import './TaakDetailSheet.css'
@@ -73,7 +74,7 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
             <ApparaatTegel categorie={apparaat.category} naam={apparaat.name} />
             <span>
               <strong>{apparaat.name}</strong>
-              <span>{apparaat.location}</span>
+              <span>{ruimteTekst(apparaat)}</span>
             </span>
             <ChevronRightIcon aria-hidden />
           </button>

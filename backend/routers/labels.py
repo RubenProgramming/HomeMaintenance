@@ -4,9 +4,10 @@ from database import assets_col, rooms_col, categories_col, NAAM_COLLATIE
 from models import Label, LabelUpdate, LabelWrite
 from helpers import parse_object_id, find_or_404
 
-# Ruimtes en categorieën werken precies hetzelfde: een lijst met namen,
-# en een apparaat verwijst ernaar met de naam (asset.location / asset.category).
+# Ruimtes en categorieën werken bijna hetzelfde: een lijst met namen,
+# en een apparaat verwijst ernaar met de naam (asset.locations / asset.category).
 # Daarom maakt maak_router() voor allebei dezelfde endpoints.
+# Verschil: een apparaat heeft één categorie, maar kan in meerdere ruimtes staan (een lijst).
 #
 # - hernoemen past ook de apparaten aan; hernoemen naar een bestaande naam = samenvoegen
 # - verwijderen verplaatst eerst de apparaten (moveTo). Bij een ruimte is dat verplicht,
@@ -26,8 +27,37 @@ def volgende_order(col):
     return (laatste["order"] + 1) if laatste else 0
 
 
-def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud):
+# Na hernoemen/verplaatsen in een lijst: dubbele eruit (volgorde blijft) en de hoofdruimte
+# (location = eerste uit de lijst, zie models.py) weer gelijk trekken.
+HERSTEL_RUIMTES = [
+    {"$set": {"locations": {"$reduce": {
+        "input": "$locations",
+        "initialValue": [],
+        "in": {"$cond": [{"$in": ["$$this", "$$value"]}, "$$value", {"$concatArrays": ["$$value", ["$$this"]]}]},
+    }}}},
+    {"$set": {"location": {"$arrayElemAt": ["$locations", 0]}}},
+]
+
+
+def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=False):
     router = APIRouter(tags=[tag])
+
+    def vervang(oud, nieuw):
+        """Alle apparaten met naam 'oud' krijgen 'nieuw' (None = weghalen)."""
+        if not is_lijst:
+            assets_col.update_many({veld: oud}, {"$set": {veld: nieuw}}, collation=NAAM_COLLATIE)
+            return
+        ids = [a["_id"] for a in assets_col.find({veld: oud}, {"_id": 1}, collation=NAAM_COLLATIE)]
+        if not ids:
+            return
+        if nieuw is None:
+            assets_col.update_many({"_id": {"$in": ids}}, {"$pull": {veld: oud}}, collation=NAAM_COLLATIE)
+        else:
+            assets_col.update_many(
+                {"_id": {"$in": ids}}, {"$set": {f"{veld}.$[r]": nieuw}},
+                array_filters=[{"r": oud}], collation=NAAM_COLLATIE,
+            )
+        assets_col.update_many({"_id": {"$in": ids}}, HERSTEL_RUIMTES)
 
     def aantal(naam, alleen_actief=False):
         # Standaard tellen gearchiveerde apparaten mee: die verhuizen bij hernoemen gewoon mee
@@ -70,7 +100,7 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud):
         nieuw = bestaand["name"] if bestaand else wijziging.name
 
         # Apparaten verhuizen mee naar de nieuwe naam
-        assets_col.update_many({veld: huidig["name"]}, {"$set": {veld: nieuw}}, collation=NAAM_COLLATIE)
+        vervang(huidig["name"], nieuw)
 
         if bestaand:
             col.delete_one({"_id": oid})
@@ -86,6 +116,14 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud):
         oid = parse_object_id(label_id, "id")
         huidig = find_or_404(col, {"_id": oid}, f"{enkelvoud} niet gevonden")
         n = aantal(huidig["name"])
+        if is_lijst and n > 0 and not moveTo:
+            # Apparaten die ook nog in een andere ruimte staan, hoeven niet te verhuizen:
+            # alleen de apparaten die uitsluitend hier staan tellen mee.
+            n = assets_col.count_documents(
+                {"$and": [{veld: huidig["name"]}, {veld: {"$size": 1}}]}, collation=NAAM_COLLATIE
+            )
+            if n == 0:
+                vervang(huidig["name"], None)
 
         if n > 0:
             if moveTo:
@@ -102,12 +140,12 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud):
                 )
             else:
                 nieuwe_waarde = None
-            assets_col.update_many({veld: huidig["name"]}, {"$set": {veld: nieuwe_waarde}}, collation=NAAM_COLLATIE)
+            vervang(huidig["name"], nieuwe_waarde)
 
         col.delete_one({"_id": oid})
 
     return router
 
 
-rooms_router = maak_router("rooms", rooms_col, "location", "Ruimtes", True, "Ruimte")
+rooms_router = maak_router("rooms", rooms_col, "locations", "Ruimtes", True, "Ruimte", is_lijst=True)
 categories_router = maak_router("categories", categories_col, "category", "Categorieën", False, "Categorie")

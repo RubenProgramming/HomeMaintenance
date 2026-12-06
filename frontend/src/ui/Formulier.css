@@ -49,6 +49,12 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
 .keuze--plus { display: inline-flex; align-items: center; gap: 4px; padding-left: var(--r-3); }
 .keuze--plus svg { width: 16px; height: 16px; color: var(--kl-accent); }
 
+/* Ruimtes kiezen: knopjes aan/uit, plus zelf een ruimte intypen */
+.ruimte-velden { display: flex; flex-direction: column; gap: var(--r-3); }
+.ruimte-velden__nieuw { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--r-2); }
+.keuze--vink { display: inline-flex; align-items: center; gap: 4px; }
+.keuze--vink svg { width: 16px; height: 16px; margin-left: -4px; }
+
 /* Links bij een taak: icoon | adres + naam | verwijderen */
 .links-velden { display: flex; flex-direction: column; gap: var(--r-3); }
 .links-velden__rij { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--r-2); align-items: start; }

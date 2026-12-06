@@ -10,6 +10,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/20/solid'
 import { datumLabel, formatDatum, interval, urgentie } from '../utils/datum'
+import { ruimteTekst } from '../utils/ruimtes'
 import Popmenu from './Popmenu'
 import { ApparaatIcoon } from './ApparaatTegel'
 import './Lijst.css'
@@ -63,7 +64,7 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
 
   // Apparaat iets sterker dan de rest: "welk ding" is belangrijker dan "waar" en "hoe vaak"
   const meta = [
-    apparaat?.location,
+    apparaat && ruimteTekst(apparaat, { kort: true }),
     taak.every && interval(taak.every, taak.unit),
     laatst && `laatst ${KORT.format(new Date(laatst))}`,
   ].filter(Boolean)

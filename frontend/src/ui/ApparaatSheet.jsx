@@ -6,12 +6,14 @@ import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { rijenNaarSpecs, specOnderwerpen, specsNaarRijen } from '../utils/specs'
 import Sheet from './Sheet'
 import SpecsVelden from './SpecsVelden'
+import RuimteVelden from './RuimteVelden'
+import { ruimtesVan } from '../utils/ruimtes'
 import LinksVelden from './LinksVelden'
 import { linksNaarVelden, schoneLinks } from '../utils/links'
 import './Formulier.css'
 
 // Apparaat toevoegen (apparaat = null) of bewerken.
-// Alleen naam en ruimte zijn verplicht; de rest vul je aan wanneer je het weet.
+// Alleen naam en (minstens één) ruimte zijn verplicht; de rest vul je aan wanneer je het weet.
 // Ruimtes en categorieën komen uit de lijsten van Instellingen; een nieuwe naam intypen
 // mag ook, die komt dan vanzelf in de lijst (zie routers/labels.py).
 // - onOpgeslagen(apparaat): na opslaan (bij nieuw: om ernaartoe te gaan)
@@ -19,12 +21,12 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
   const nieuw = apparaat === null
   const [form, setForm] = useState({
     name: apparaat?.name ?? '',
-    location: apparaat?.location ?? '',
     category: apparaat?.category ?? '',
     brand: apparaat?.brand ?? '',
     model: apparaat?.model ?? '',
     installedAt: naarInputDatum(apparaat?.installedAt),
   })
+  const [locaties, setLocaties] = useState(ruimtesVan(apparaat))
   const [specs, setSpecs] = useState(specsNaarRijen(apparaat?.specs))
   const [links, setLinks] = useState(linksNaarVelden(apparaat?.links))
   const [bezig, setBezig] = useState(false)
@@ -48,12 +50,16 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
 
   async function opslaan(e, sluit) {
     e.preventDefault()
+    if (locaties.length === 0) {
+      setFout('Kies minstens één ruimte.')
+      return
+    }
     setBezig(true)
     setFout(null)
     // Lege tekstvelden worden null, zodat ze in MongoDB netjes leeg zijn
     const gegevens = {
       name: form.name.trim(),
-      location: form.location.trim(),
+      locations: locaties,
       category: form.category.trim() || null,
       brand: form.brand.trim() || null,
       model: form.model.trim() || null,
@@ -91,23 +97,19 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
             <span className="veld__label">Naam</span>
             <input className="invoer" name="name" value={form.name} onChange={wijzig} required placeholder="Bijv. CV-ketel" />
           </label>
-          <div className="velden__rij">
-            <label className="veld">
-              <span className="veld__label">Ruimte</span>
-              {/* datalist: vrij typen, met de ruimtelijst als suggesties */}
-              <input className="invoer" name="location" list="ruimtes" value={form.location} onChange={wijzig} required placeholder="Kies of typ" />
-              <datalist id="ruimtes">
-                {ruimtes.map((r) => <option key={r} value={r} />)}
-              </datalist>
-            </label>
-            <label className="veld">
-              <span className="veld__label">Categorie <small>optioneel</small></span>
-              <input className="invoer" name="category" list="categorieen" value={form.category} onChange={wijzig} placeholder="Bijv. Installaties" />
-              <datalist id="categorieen">
-                {categorieen.map((c) => <option key={c} value={c} />)}
-              </datalist>
-            </label>
+          <div className="veld">
+            <span className="veld__label">
+              Ruimtes <small>{locaties.length > 1 ? `${locaties.length} gekozen` : 'meerdere mag'}</small>
+            </span>
+            <RuimteVelden ruimtes={ruimtes} gekozen={locaties} onChange={setLocaties} />
           </div>
+          <label className="veld">
+            <span className="veld__label">Categorie <small>optioneel</small></span>
+            <input className="invoer" name="category" list="categorieen" value={form.category} onChange={wijzig} placeholder="Bijv. Installaties" />
+            <datalist id="categorieen">
+              {categorieen.map((c) => <option key={c} value={c} />)}
+            </datalist>
+          </label>
 
           <fieldset className="veldgroep">
             <legend className="veldgroep__titel">Details</legend>

@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/20/solid'
 import { datumLabel, interval, urgentie } from '../utils/datum'
 import { hostnaam } from '../utils/links'
+import { ruimteTekst } from '../utils/ruimtes'
 import Sheet from './Sheet'
 import ApparaatTegel from './ApparaatTegel'
 import './ApparaatPaneel.css'
@@ -27,7 +28,7 @@ function ApparaatPaneel({ apparaat, icoon, taken, acties, onTaakToevoegen, onSlu
   const [eerste, ...overige] = gesorteerd
   const status = eerste ? urgentie(eerste.nextDue) : null
   const toon = status === 'telaat' ? 'telaat' : status === 'week' ? 'week' : 'rustig'
-  const meta = [apparaat.location, [apparaat.brand, apparaat.model].filter(Boolean).join(' ')].filter(Boolean)
+  const meta = [ruimteTekst(apparaat), [apparaat.brand, apparaat.model].filter(Boolean).join(' ')].filter(Boolean)
 
   async function klaar() {
     setBezig(true)

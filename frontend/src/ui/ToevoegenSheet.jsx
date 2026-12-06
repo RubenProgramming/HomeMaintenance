@@ -3,6 +3,7 @@ import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid
 import { ClipboardDocumentCheckIcon, HomeModernIcon } from '@heroicons/react/24/outline'
 import { getAssets, getLabels } from '../api'
 import { useApi } from '../hooks/useApi'
+import { ruimteTekst, ruimtesVan } from '../utils/ruimtes'
 import { iconenPerCategorie } from './categorieIconen'
 import Sheet from './Sheet'
 import ApparaatTegel from './ApparaatTegel'
@@ -51,7 +52,7 @@ export function ApparaatKiezenSheet({ onKies, onSluit }) {
   // Een MongoDB-id begint met de aanmaaktijd, dus aflopend sorteren = nieuwste eerst
   const apparaten = [...(data?.apparaten ?? [])]
     .sort((a, b) => (a._id < b._id ? 1 : -1))
-    .filter((a) => [a.name, a.location, a.brand].some((v) => v?.toLowerCase().includes(tekst)))
+    .filter((a) => [a.name, ...ruimtesVan(a), a.brand].some((v) => v?.toLowerCase().includes(tekst)))
   const icoonVan = iconenPerCategorie(data?.categorieen)
 
   return (
@@ -81,7 +82,7 @@ export function ApparaatKiezenSheet({ onKies, onSluit }) {
                   <ApparaatTegel icoon={icoonVan[a.category?.toLowerCase()]} categorie={a.category} naam={a.name} />
                   <span className="rij__hoofd">
                     <span className="rij__titel">{a.name}</span>
-                    <span className="rij__meta">{a.location}</span>
+                    <span className="rij__meta">{ruimteTekst(a, { kort: true })}</span>
                   </span>
                   <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
                 </button>

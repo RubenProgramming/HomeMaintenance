@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
-from pydantic import BaseModel, BeforeValidator, Field, ConfigDict
+from pydantic import BaseModel, BeforeValidator, Field, ConfigDict, model_validator
 
 pyObjectId = Annotated[str, BeforeValidator(str)]
 
@@ -13,12 +13,49 @@ class Link(BaseModel):
     label: str | None = Field(default=None, max_length=80)
 
 # ASSETS
+#
+# Ruimtes: een apparaat kan in meerdere ruimtes staan (rookmelders, radiatoren).
+# - locations: alle ruimtes, de eerste is de "hoofdruimte"
+# - location: altijd gelijk aan locations[0]. Blijft bestaan voor het databaseschema en
+#   oudere versies van de app; de backend houdt hem bij, de app hoeft hem niet te sturen.
+
+def schone_ruimtes(namen):
+    """Spaties weg, lege eruit, dubbele eruit (zonder op hoofdletters te letten), volgorde blijft."""
+    uit = []
+    for naam in namen or []:
+        naam = (naam or "").strip()
+        if naam and naam.lower() not in [n.lower() for n in uit]:
+            uit.append(naam)
+    return uit
+
+
+def _ruimtes_invoer(data):
+    # Oudere app stuurt nog "location" (één ruimte): omzetten naar "locations"
+    if isinstance(data, dict):
+        data = dict(data)
+        oud = data.pop("location", None)
+        if "locations" not in data and oud is not None:
+            data["locations"] = [oud]
+        if isinstance(data.get("locations"), list):
+            data["locations"] = schone_ruimtes(data["locations"])
+    return data
+
 
 class Asset(BaseModel):
     id: pyObjectId = Field(alias="_id")
     name: str
     category: str | None = None
     location: str
+    locations: list[str] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def vul_locations(cls, data):
+        # Apparaat van vóór meerdere ruimtes: alleen "location"
+        if isinstance(data, dict) and not data.get("locations") and data.get("location"):
+            data = dict(data)
+            data["locations"] = [data["location"]]
+        return data
     brand: str | None = None
     model: str | None = None
     installedAt: datetime | None = None
@@ -30,23 +67,33 @@ class AssetCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1)
     category: str | None = None
-    location: str = Field(min_length=1)
+    locations: list[str] = Field(min_length=1, max_length=30)
     brand: str | None = None
     model: str | None = None
     installedAt: datetime | None = None
     specs: dict = {}
     links: list[Link] = Field(default=[], max_length=20)
 
+    @model_validator(mode="before")
+    @classmethod
+    def ruimtes(cls, data):
+        return _ruimtes_invoer(data)
+
 class AssetUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = None
     category: str | None = None
-    location: str = None
+    locations: list[str] = Field(default=None, min_length=1, max_length=30)  # hele lijst vervangen
     brand: str | None = None
     model: str | None = None
     installedAt: datetime | None = None
     specs: dict = None
     links: list[Link] = Field(default=None, max_length=20)  # hele lijst vervangen
+
+    @model_validator(mode="before")
+    @classmethod
+    def ruimtes(cls, data):
+        return _ruimtes_invoer(data)
 
 
 # TASKS

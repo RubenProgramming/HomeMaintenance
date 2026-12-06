@@ -23,7 +23,9 @@ def get_asset(asset_id: str):
 def create_asset(asset: AssetCreate):
     doc = asset.model_dump()
     # Nieuwe ruimte of categorie ingetypt? Dan komt die ook in de lijst (zie Instellingen)
-    zorg_voor_label(rooms_col, doc["location"])
+    for ruimte in doc["locations"]:
+        zorg_voor_label(rooms_col, ruimte)
+    doc["location"] = doc["locations"][0]  # hoofdruimte, zie models.py
     zorg_voor_label(categories_col, doc["category"])
     result = assets_col.insert_one(doc)
     doc["_id"] = result.inserted_id
@@ -42,7 +44,10 @@ def update_asset(asset_id: str, updates:AssetUpdate):
     if not changes:
         raise HTTPException(status_code=422, detail="Geen velden om te wijzigen")
 
-    zorg_voor_label(rooms_col, changes.get("location"))
+    if "locations" in changes:
+        for ruimte in changes["locations"]:
+            zorg_voor_label(rooms_col, ruimte)
+        changes["location"] = changes["locations"][0]  # hoofdruimte, zie models.py
     zorg_voor_label(categories_col, changes.get("category"))
 
     # specs vervangen we in zijn geheel (gewoon via $set hieronder): de app stuurt altijd de

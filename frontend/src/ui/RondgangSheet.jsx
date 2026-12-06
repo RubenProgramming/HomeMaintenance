@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { ArrowsRightLeftIcon } from '@heroicons/react/20/solid'
 import { createAsset, getAssets, getLabels, getTasks } from '../api'
 import { useApi } from '../hooks/useApi'
-import { ruimteNamen, zelfdeRuimte } from '../utils/ruimtes'
+import { ruimteNamen, staatIn } from '../utils/ruimtes'
 import Sheet from './Sheet'
 import OnderhoudKiezer from './OnderhoudKiezer'
 import './Formulier.css'
@@ -53,7 +53,7 @@ function RondgangSheet({ onSluit }) {
       {ruimte ? (
         <InRuimte
           ruimte={ruimte}
-          apparaten={apparaten.filter((a) => zelfdeRuimte(a.location, ruimte)).reverse()}
+          apparaten={apparaten.filter((a) => staatIn(a, ruimte)).reverse()}
           metTaak={metTaak}
           onToegevoegd={herlaad}
           onWissel={() => setRuimte(null)}
@@ -73,7 +73,7 @@ function RuimteKiezen({ apparaten, ruimtes, onKies }) {
       <p className="rondgang__vraag">In welke ruimte sta je?</p>
       <div className="ruimtes">
         {ruimteNamen(ruimtes, apparaten).map((r) => {
-          const aantal = apparaten.filter((a) => zelfdeRuimte(a.location, r)).length
+          const aantal = apparaten.filter((a) => staatIn(a, r)).length
           return (
             <button key={r} type="button" className="ruimte" onClick={() => onKies(r)}>
               <span className="ruimte__naam">{r}</span>
@@ -115,7 +115,7 @@ function InRuimte({ ruimte, apparaten, metTaak, onToegevoegd, onWissel }) {
     setBezig(true)
     setFout(null)
     try {
-      const nieuw = await createAsset({ name: naam.trim(), location: ruimte })
+      const nieuw = await createAsset({ name: naam.trim(), locations: [ruimte] })
       setNaam('')
       setNet(nieuw)
       onToegevoegd()

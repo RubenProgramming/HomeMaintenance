@@ -45,6 +45,7 @@ ASSETS_SCHEMA = {
          "name": { "bsonType": "string", "minLength": 1 },
          "category": { "bsonType": ["string", "null"] },
          "location": { "bsonType": "string", "minLength": 1 },
+         "locations": { "bsonType": "array", "minItems": 1, "items": { "bsonType": "string", "minLength": 1 } },
          "brand": { "bsonType": ["string", "null"]},
          "model": { "bsonType": ["string", "null"]},
          "installedAt": { "bsonType": ["date", "null"]},
@@ -112,6 +113,9 @@ def init_db():
     # Uniek, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet
     rooms_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
     categories_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
+
+    # Meerdere ruimtes per apparaat: oudere apparaten hebben alleen "location" (eenmalig omzetten)
+    assets_col.update_many({"locations": {"$exists": False}}, [{"$set": {"locations": ["$location"]}}])
 
     # Eerste keer: standaardruimtes + alles wat bestaande apparaten al gebruiken
     vul_eenmalig(rooms_col, STANDAARD_RUIMTES + assets_col.distinct("location"))

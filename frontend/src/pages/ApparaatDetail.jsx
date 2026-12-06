@@ -22,6 +22,7 @@ import { useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { formatDatum } from '../utils/datum'
 import { hostnaam } from '../utils/links'
+import { ruimteTekst } from '../utils/ruimtes'
 import { AppContext } from '../ui/appContext'
 import Kop from '../ui/Kop'
 import ApparaatTegel from '../ui/ApparaatTegel'
@@ -117,7 +118,7 @@ function ApparaatDetail() {
         zonderInstellingen
         onder={
           <span className="apparaat__labels">
-            <span><MapPinIcon aria-hidden />{apparaat.location}</span>
+            <span><MapPinIcon aria-hidden />{ruimteTekst(apparaat)}</span>
             {apparaat.category && <span><TagIcon aria-hidden />{apparaat.category}</span>}
           </span>
         }
