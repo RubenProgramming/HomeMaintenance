@@ -156,3 +156,23 @@ export const afmeldenPush = (endpoint) =>
   verzoek('/push/afmelden', { methode: 'POST', body: { endpoint } })
 
 export const testPush = () => verzoek('/push/test', { methode: 'POST' })
+
+// ---------- Vaste lasten (routers/lasten.py) ----------
+
+// Rekeningen: [{ _id, name, last4, contractCount }]
+export const getRekeningen = () => verzoek('/accounts')
+export const createRekening = (rekening) => verzoek('/accounts', { methode: 'POST', body: rekening })
+export const updateRekening = (id, wijzigingen) => verzoek(`/accounts/${id}`, { methode: 'PATCH', body: wijzigingen })
+// Contracten van deze rekening blijven, maar zonder rekening
+export const deleteRekening = (id) => verzoek(`/accounts/${id}`, { methode: 'DELETE' })
+
+// Contracten, verzekeringen en abonnementen. Bedragen in centen.
+// De backend rekent mee: currentPrice, monthly (centen per maand), nextEnd, cancelBy.
+export const getContracten = (inclusiefBeeindigd = false) => verzoek(`/contracts?include_archived=${inclusiefBeeindigd}`)
+export const getContract = (id) => verzoek(`/contracts/${id}`)
+export const createContract = (contract) => verzoek('/contracts', { methode: 'POST', body: contract })
+export const updateContract = (id, wijzigingen) => verzoek(`/contracts/${id}`, { methode: 'PATCH', body: wijzigingen })
+// Opgezegd of afgelopen: telt niet meer mee, blijft bewaard
+export const beeindigContract = (id) => verzoek(`/contracts/${id}`, { methode: 'DELETE' })
+export const herstelContract = (id) => verzoek(`/contracts/${id}/restore`, { methode: 'POST' })
+export const deleteContractDefinitief = (id) => verzoek(`/contracts/${id}/definitief`, { methode: 'DELETE' })

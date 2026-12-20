@@ -15,6 +15,8 @@ tasks_col = db["tasks"]
 logs_col = db["logs"]
 rooms_col = db["rooms"]
 categories_col = db["categories"]
+accounts_col = db["accounts"]     # rekeningen (vaste lasten)
+contracts_col = db["contracts"]   # contracten, verzekeringen en abonnementen
 # Geüploade handleidingen (PDF). GridFS knipt grote bestanden in stukken, zodat ze in MongoDB passen.
 handleidingen = GridFSBucket(db, bucket_name="handleidingen")
 

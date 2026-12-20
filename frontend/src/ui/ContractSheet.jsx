@@ -1,0 +1,263 @@
+import { useState } from 'react'
+import { createContract, createRekening, getContracten, getRekeningen, updateContract } from '../api'
+import { useApi } from '../hooks/useApi'
+import { naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
+import { CATEGORIEEN, PER, SOORTEN, naarCenten } from '../utils/geld'
+import Sheet from './Sheet'
+import './Formulier.css'
+
+const NIEUWE_REKENING = '__nieuw'
+
+const LOOPTIJDEN = [
+  { waarde: 'monthly', label: 'Per maand opzegbaar' },
+  { waarde: 'renews', label: 'Stilzwijgend verlengd' },
+  { waarde: 'ends', label: 'Stopt op einddatum' },
+]
+
+// Contract, verzekering of abonnement toevoegen (contract = null) of bewerken.
+// Verplicht: soort, naam en (bij nieuw) een bedrag. De rest vul je aan wanneer je het weet.
+// Bij bewerken staat het bedrag er niet in: een nieuw bedrag voeg je toe in het contractpaneel,
+// zodat de prijsgeschiedenis bewaard blijft.
+// - voorinvulling: velden alvast ingevuld (bijv. door Claude uit de polis gelezen)
+// - onOpgeslagen(contract)
+function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, onSluit }) {
+  const nieuw = contract === null
+  const bron = { ...(contract ?? {}), ...(voorinvulling ?? {}) }
+  const eerstePrijs = voorinvulling?.prices?.[0]
+  const [form, setForm] = useState({
+    kind: bron.kind ?? 'contract',
+    name: bron.name ?? '',
+    category: bron.category ?? '',
+    provider: bron.provider ?? '',
+    reference: bron.reference ?? '',
+    accountId: contract?.accountId ?? '',
+    nieuweRekening: '',
+    bedrag: eerstePrijs ? String(eerstePrijs.amount / 100).replace('.', ',') : '',
+    per: eerstePrijs?.per ?? 'month',
+    vanaf: naarInputDatum(eerstePrijs?.since) || naarInputDatum(bron.startDate) || vandaagInput(),
+    startDate: naarInputDatum(bron.startDate),
+    endDate: naarInputDatum(bron.endDate),
+    renewal: bron.renewal ?? 'monthly',
+    renewEvery: bron.renewEvery ?? 1,
+    renewUnit: bron.renewUnit ?? 'years',
+    noticeEvery: bron.noticeEvery ?? '',
+    noticeUnit: bron.noticeUnit ?? 'months',
+    notes: bron.notes ?? '',
+  })
+  const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState(null)
+
+  const { data: lijsten } = useApi(
+    () => Promise.all([getRekeningen(), getContracten(true)]).then(([rekeningen, contracten]) => ({ rekeningen, contracten })),
+    null,
+    { bewaar: 'contract-formulier' },
+  )
+  const rekeningen = lijsten?.rekeningen ?? []
+  // Categorieën: de standaardlijst plus wat je zelf al gebruikt
+  const categorieen = [...new Set([...CATEGORIEEN, ...(lijsten?.contracten ?? []).map((c) => c.category).filter(Boolean)])]
+
+  function zet(veld, waarde) {
+    setForm((f) => ({ ...f, [veld]: waarde }))
+  }
+  const wijzig = (e) => zet(e.target.name, e.target.value)
+
+  async function opslaan(e, sluit) {
+    e.preventDefault()
+    setFout(null)
+    const centen = naarCenten(form.bedrag)
+    if (nieuw && centen == null) return setFout('Vul een bedrag in, bijvoorbeeld 42,50.')
+    if (form.renewal !== 'monthly' && !form.endDate) return setFout('Vul de einddatum in, of kies "Per maand opzegbaar".')
+    setBezig(true)
+    try {
+      let accountId = form.accountId || null
+      if (accountId === NIEUWE_REKENING) {
+        if (!form.nieuweRekening.trim()) throw new Error('Geef de nieuwe rekening een naam.')
+        accountId = (await createRekening({ name: form.nieuweRekening.trim() }))._id
+      }
+      const opzeg = Number(form.noticeEvery) || null
+      const gegevens = {
+        kind: form.kind,
+        name: form.name.trim(),
+        category: form.category.trim() || null,
+        provider: form.provider.trim() || null,
+        reference: form.reference.trim() || null,
+        accountId,
+        startDate: vanInputDatum(form.startDate),
+        endDate: form.renewal === 'monthly' ? null : vanInputDatum(form.endDate),
+        renewal: form.renewal,
+        renewEvery: form.renewal === 'renews' ? Number(form.renewEvery) || 1 : null,
+        renewUnit: form.renewal === 'renews' ? form.renewUnit : null,
+        noticeEvery: opzeg,
+        noticeUnit: opzeg ? form.noticeUnit : null,
+        notes: form.notes.trim() || null,
+      }
+      if (nieuw) gegevens.prices = [{ amount: centen, per: form.per, since: vanInputDatum(form.vanaf) }]
+      const resultaat = nieuw ? await createContract(gegevens) : await updateContract(contract._id, gegevens)
+      onOpgeslagen?.(resultaat)
+      sluit()
+    } catch (err) {
+      setFout(err.message)
+      setBezig(false)
+    }
+  }
+
+  return (
+    <Sheet
+      titel={nieuw ? 'Nieuw contract of abonnement' : `${SOORTEN[form.kind].label} bewerken`}
+      onSluit={onSluit}
+      voet={({ sluit }) => (
+        <>
+          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
+          <button type="submit" form="contract-form" className="btn btn--primair" disabled={bezig}>
+            {bezig ? 'Opslaan…' : nieuw ? 'Toevoegen' : 'Opslaan'}
+          </button>
+        </>
+      )}
+    >
+      {({ sluit }) => (
+        <form id="contract-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
+          <div className="segment" role="radiogroup" aria-label="Soort">
+            {Object.entries(SOORTEN).map(([waarde, { label }]) => (
+              <button
+                key={waarde}
+                type="button"
+                role="radio"
+                aria-checked={form.kind === waarde}
+                className="segment__optie"
+                onClick={() => zet('kind', waarde)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <label className="veld">
+            <span className="veld__label">Naam</span>
+            <input className="invoer" name="name" value={form.name} onChange={wijzig} required maxLength={80} placeholder="Bijv. Zorgverzekering" />
+          </label>
+          <div className="velden__rij">
+            <label className="veld">
+              <span className="veld__label">Aanbieder <small>optioneel</small></span>
+              <input className="invoer" name="provider" value={form.provider} onChange={wijzig} maxLength={80} placeholder="Bijv. Vattenfall" />
+            </label>
+            <label className="veld">
+              <span className="veld__label">Categorie <small>optioneel</small></span>
+              <input className="invoer" name="category" list="contract-categorieen" value={form.category} onChange={wijzig} maxLength={60} />
+              <datalist id="contract-categorieen">
+                {categorieen.map((c) => <option key={c} value={c} />)}
+              </datalist>
+            </label>
+          </div>
+
+          {nieuw && (
+            <fieldset className="veldgroep">
+              <legend className="veldgroep__titel">Bedrag</legend>
+              <div className="velden__rij">
+                <label className="veld">
+                  <span className="veld__label">Bedrag</span>
+                  <span className="invoer-groep">
+                    <span className="invoer-groep__voor">€</span>
+                    <input className="invoer cijfers" name="bedrag" inputMode="decimal" value={form.bedrag} onChange={wijzig} required placeholder="0,00" />
+                  </span>
+                </label>
+                <label className="veld">
+                  <span className="veld__label">Hoe vaak</span>
+                  <select className="invoer" name="per" value={form.per} onChange={wijzig}>
+                    {Object.entries(PER).map(([waarde, { label }]) => <option key={waarde} value={waarde}>{label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <label className="veld">
+                <span className="veld__label">Geldt vanaf</span>
+                <input className="invoer" type="date" name="vanaf" value={form.vanaf} onChange={wijzig} required />
+                <span className="veld__hint">Gaat het bedrag later omhoog? Dat voeg je daarna toe als nieuw bedrag; de oude blijven bewaard.</span>
+              </label>
+            </fieldset>
+          )}
+
+          <fieldset className="veldgroep">
+            <legend className="veldgroep__titel">Betaling</legend>
+            <label className="veld">
+              <span className="veld__label">Van rekening <small>optioneel</small></span>
+              <select className="invoer" name="accountId" value={form.accountId} onChange={wijzig}>
+                <option value="">Geen rekening gekozen</option>
+                {rekeningen.map((r) => (
+                  <option key={r._id} value={r._id}>{r.name}{r.last4 ? ` (•••• ${r.last4})` : ''}</option>
+                ))}
+                <option value={NIEUWE_REKENING}>+ Nieuwe rekening…</option>
+              </select>
+            </label>
+            {form.accountId === NIEUWE_REKENING && (
+              <label className="veld">
+                <span className="veld__label">Naam van de rekening</span>
+                <input className="invoer" name="nieuweRekening" value={form.nieuweRekening} onChange={wijzig} maxLength={60} placeholder="Bijv. Gezamenlijke rekening" autoFocus />
+              </label>
+            )}
+            <label className="veld">
+              <span className="veld__label">Polis-, klant- of contractnummer <small>optioneel</small></span>
+              <input className="invoer" name="reference" value={form.reference} onChange={wijzig} maxLength={80} />
+            </label>
+          </fieldset>
+
+          <fieldset className="veldgroep">
+            <legend className="veldgroep__titel">Looptijd</legend>
+            <div className="keuzes" role="radiogroup" aria-label="Hoe loopt het af">
+              {LOOPTIJDEN.map(({ waarde, label }) => (
+                <button key={waarde} type="button" className="keuze" aria-pressed={form.renewal === waarde} onClick={() => zet('renewal', waarde)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="velden__rij">
+              <label className="veld">
+                <span className="veld__label">Startdatum <small>optioneel</small></span>
+                <input className="invoer" type="date" name="startDate" value={form.startDate} onChange={wijzig} />
+              </label>
+              {form.renewal !== 'monthly' && (
+                <label className="veld">
+                  <span className="veld__label">Einddatum</span>
+                  <input className="invoer" type="date" name="endDate" value={form.endDate} onChange={wijzig} required />
+                </label>
+              )}
+            </div>
+            {form.renewal === 'renews' && (
+              <div className="veld">
+                <span className="veld__label">Verlengd met</span>
+                <div className="interval">
+                  <input className="invoer cijfers" type="number" min="1" max="120" name="renewEvery" value={form.renewEvery} onChange={wijzig} aria-label="Aantal" />
+                  <select className="invoer" name="renewUnit" value={form.renewUnit} onChange={wijzig} aria-label="Eenheid">
+                    <option value="months">maanden</option>
+                    <option value="years">jaar</option>
+                  </select>
+                </div>
+              </div>
+            )}
+            {form.renewal !== 'monthly' && (
+              <div className="veld">
+                <span className="veld__label">Opzegtermijn <small>optioneel</small></span>
+                <div className="interval">
+                  <input className="invoer cijfers" type="number" min="1" max="365" name="noticeEvery" value={form.noticeEvery} onChange={wijzig} placeholder="–" aria-label="Aantal" />
+                  <select className="invoer" name="noticeUnit" value={form.noticeUnit} onChange={wijzig} aria-label="Eenheid">
+                    <option value="days">dagen</option>
+                    <option value="weeks">weken</option>
+                    <option value="months">maanden</option>
+                  </select>
+                </div>
+                <span className="veld__hint">Twee weken vóór de laatste dag om op te zeggen krijg je een melding.</span>
+              </div>
+            )}
+          </fieldset>
+
+          <label className="veld">
+            <span className="veld__label">Notities <small>optioneel</small></span>
+            <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} maxLength={4000} placeholder="Bijv. wat er gedekt is, of het eigen risico" />
+          </label>
+
+          {fout && <p className="formfout">{fout}</p>}
+        </form>
+      )}
+    </Sheet>
+  )
+}
+
+export default ContractSheet

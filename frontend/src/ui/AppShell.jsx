@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
-import { Cog6ToothIcon, HomeIcon, PlusIcon } from '@heroicons/react/24/outline'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { BanknotesIcon, Cog6ToothIcon, HomeIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { useThema } from '../hooks/useThema'
 import { ThemaContext } from './themaContext'
 import { AppContext } from './appContext'
 import RondgangSheet from './RondgangSheet'
 import ToevoegenSheet, { ApparaatKiezenSheet } from './ToevoegenSheet'
 import TaakSheet from './TaakSheet'
+import ContractSheet from './ContractSheet'
 import { startKlaarAlsLeeg } from '../utils/start'
 import './AppShell.css'
 
-// Maar twee plekken: Mijn huis (je apparaten en wat er moet) en Instellingen.
-// Toevoegen zit in de "+".
+// Drie plekken: Mijn huis (je apparaten en wat er moet), Vaste lasten (contracten,
+// verzekeringen, abonnementen) en Instellingen. Toevoegen zit in de "+".
 const MENU = [
   { naar: '/', label: 'Mijn huis', icoon: HomeIcon },
+  { naar: '/lasten', label: 'Vaste lasten', icoon: BanknotesIcon },
   { naar: '/instellingen', label: 'Instellingen', icoon: Cog6ToothIcon },
 ]
 
@@ -24,7 +26,8 @@ const MENU = [
 function AppShell() {
   const themaState = useThema()
   const [versie, setVersie] = useState(0)
-  // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | { taakVoor: apparaat }
+  const navigate = useNavigate()
+  // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | 'contract' | { taakVoor: apparaat }
   const [toevoegen, setToevoegen] = useState(null)
   const app = useMemo(
     () => ({
@@ -83,6 +86,10 @@ function AppShell() {
               <HomeIcon aria-hidden />
               <span>Mijn huis</span>
             </NavLink>
+            <NavLink to="/lasten" className="tabbalk__item">
+              <BanknotesIcon aria-hidden />
+              <span>Lasten</span>
+            </NavLink>
             <button type="button" className="tabbalk__plus" onClick={app.openToevoegen} aria-label="Toevoegen">
               <PlusIcon aria-hidden />
             </button>
@@ -98,6 +105,7 @@ function AppShell() {
             <ApparaatKiezenSheet onKies={(apparaat) => setToevoegen({ taakVoor: apparaat })} onSluit={() => setToevoegen(null)} />
           )}
           {toevoegen?.taakVoor && <TaakSheet apparaat={toevoegen.taakVoor} onSluit={sluitToevoegen} />}
+          {toevoegen === 'contract' && <ContractSheet onOpgeslagen={() => navigate('/lasten')} onSluit={sluitToevoegen} />}
         </div>
       </AppContext.Provider>
     </ThemaContext.Provider>

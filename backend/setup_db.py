@@ -1,6 +1,6 @@
 from pymongo.errors import OperationFailure
 
-from database import db, tasks_col, logs_col, assets_col, rooms_col, categories_col, NAAM_COLLATIE
+from database import db, tasks_col, logs_col, assets_col, rooms_col, categories_col, accounts_col, contracts_col, NAAM_COLLATIE
 
 TASKS_SCHEMA = {
     "$jsonSchema": {
@@ -70,6 +70,58 @@ LABEL_SCHEMA = {
     }
 }
 
+ACCOUNTS_SCHEMA = {
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["name", "order"],
+        "properties": {
+            "name": {"bsonType": "string", "minLength": 1},
+            "last4": {"bsonType": ["string", "null"], "pattern": "^[0-9]{4}$"},
+            "order": {"bsonType": ["int", "long"]},
+        },
+    }
+}
+
+CONTRACTS_SCHEMA = {
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["kind", "name", "prices", "renewal"],
+        "properties": {
+            "kind": {"enum": ["contract", "insurance", "subscription"]},
+            "name": {"bsonType": "string", "minLength": 1},
+            "category": {"bsonType": ["string", "null"]},
+            "provider": {"bsonType": ["string", "null"]},
+            "reference": {"bsonType": ["string", "null"]},
+            "accountId": {"bsonType": ["objectId", "null"]},
+            "prices": {
+                "bsonType": "array",
+                "minItems": 1,
+                "items": {
+                    "bsonType": "object",
+                    "required": ["amount", "per", "since"],
+                    "properties": {
+                        "amount": {"bsonType": ["int", "long"], "minimum": 0},
+                        "per": {"enum": ["month", "quarter", "year"]},
+                        "since": {"bsonType": "date"},
+                    },
+                },
+            },
+            "startDate": {"bsonType": ["date", "null"]},
+            "endDate": {"bsonType": ["date", "null"]},
+            "renewal": {"enum": ["ends", "renews", "monthly"]},
+            "renewEvery": {"bsonType": ["int", "long", "null"], "minimum": 1},
+            "renewUnit": {"enum": ["months", "years", None]},
+            "noticeEvery": {"bsonType": ["int", "long", "null"], "minimum": 1},
+            "noticeUnit": {"enum": ["days", "weeks", "months", None]},
+            "notes": {"bsonType": ["string", "null"]},
+            "links": {"bsonType": "array"},
+            "document": {"bsonType": ["object", "null"]},
+            "notified": {"bsonType": "array"},
+            "archivedAt": {"bsonType": ["date", "null"]},
+        },
+    }
+}
+
 # Waarmee de ruimtelijst begint. Daarna beheer je hem zelf via Instellingen.
 STANDAARD_RUIMTES = [
     "Keuken", "Woonkamer", "Badkamer", "Toilet", "Slaapkamer", "Hal",
@@ -111,10 +163,13 @@ def init_db():
     apply_schema("logs", LOGS_SCHEMA)
     apply_schema("rooms", LABEL_SCHEMA)
     apply_schema("categories", LABEL_SCHEMA)
+    apply_schema("accounts", ACCOUNTS_SCHEMA)
+    apply_schema("contracts", CONTRACTS_SCHEMA)
 
     # Uniek, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet
     rooms_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
     categories_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
+    accounts_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
 
     # Meerdere ruimtes per apparaat: oudere apparaten hebben alleen "location" (eenmalig omzetten)
     assets_col.update_many({"locations": {"$exists": False}}, [{"$set": {"locations": ["$location"]}}])
@@ -125,3 +180,4 @@ def init_db():
 
     tasks_col.create_index([("archivedAt", 1), ("nextDue", 1)])
     logs_col.create_index([("assetId", 1), ("doneAt", -1)])
+    contracts_col.create_index([("archivedAt", 1), ("accountId", 1)])

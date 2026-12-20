@@ -1,0 +1,118 @@
+/* ============================================================
+   Vaste lasten: totaal, "let op", en de lijst per categorie of rekening
+   ============================================================ */
+
+/* Totaal: per maand en per jaar, met daaronder per rekening */
+.lasten__totaal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--r-3) var(--r-6);
+  margin-bottom: var(--r-6);
+  padding: var(--r-5) var(--r-6);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-inkt);
+  color: var(--kl-inkt-tekst);
+  box-shadow: var(--schaduw-kaart);
+}
+.lasten__totaal > div { display: flex; flex-direction: column; gap: 2px; }
+.lasten__totaal-label { opacity: 0.7; font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
+.lasten__totaal strong { font-size: var(--tekst-3xl); font-weight: 500; line-height: 1.1; }
+.lasten__rekeningen {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-1);
+  margin: 0;
+  padding: var(--r-3) 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--kl-inkt-tekst) 18%, transparent);
+  list-style: none;
+  font-size: var(--tekst-sm);
+}
+.lasten__rekeningen li { display: flex; justify-content: space-between; gap: var(--r-3); }
+.lasten__rekeningen li span:first-child { opacity: 0.8; }
+
+/* Let op: opzeggen of afgelopen */
+.lasten__letop { margin-bottom: var(--r-6); }
+.lasten__letop h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--r-2);
+  margin: 0 0 var(--r-2);
+  font-size: var(--tekst-md);
+  font-weight: var(--gewicht-vet);
+}
+.lasten__letop h2 svg { width: 18px; height: 18px; color: var(--kl-amber); }
+.lasten__letop ul { display: flex; flex-direction: column; gap: var(--r-2); margin: 0; padding: 0; list-style: none; }
+.lasten__letop-rij {
+  --toon: var(--kl-amber);
+  --toon-zacht: var(--kl-amber-zacht);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  grid-template-areas: 'naam pijl' 'tekst pijl';
+  align-items: center;
+  column-gap: var(--r-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--r-2) var(--r-4);
+  border: none;
+  border-left: 4px solid var(--toon);
+  border-radius: var(--hoek);
+  background: var(--toon-zacht);
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lasten__letop-rij--rood { --toon: var(--kl-rood); --toon-zacht: var(--kl-rood-zacht); }
+.lasten__letop-rij svg { grid-area: pijl; width: 18px; height: 18px; color: var(--kl-tekst-zwak); }
+.lasten__letop-naam { grid-area: naam; overflow: hidden; font-weight: var(--gewicht-medium); text-overflow: ellipsis; white-space: nowrap; }
+.lasten__letop-tekst { grid-area: tekst; color: var(--toon); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
+
+.lasten__weergave { margin-bottom: var(--r-4); }
+
+/* Rij: bedrag rechts, met eronder hoe vaak het afgaat */
+.rij.lasten__rij { padding-right: var(--r-4); }
+.lasten__bedrag {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  font-weight: var(--gewicht-medium);
+}
+.lasten__bedrag small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); font-weight: var(--gewicht-normaal); }
+
+.lasten__label {
+  margin-left: var(--r-2);
+  padding: 1px 6px;
+  border-radius: 9px;
+  font-size: var(--tekst-xs);
+  font-weight: var(--gewicht-vet);
+}
+.lasten__label--amber { background: var(--kl-amber-zacht); color: var(--kl-amber); }
+.lasten__label--rood { background: var(--kl-rood-zacht); color: var(--kl-rood); }
+
+.lasten__beeindigd { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); margin-top: var(--r-6); }
+.lasten__beeindigd .lijst { align-self: stretch; }
+.lasten__leeg { color: var(--kl-tekst-gedempt); }
+
+.lasten__welkom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--r-3);
+  max-width: 560px;
+  padding: var(--r-6);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
+}
+.lasten__welkom > svg { width: 36px; height: 36px; color: var(--kl-accent); }
+.lasten__welkom h2 { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-2xl); font-weight: 500; }
+.lasten__welkom p { margin: 0 0 var(--r-2); color: var(--kl-tekst-gedempt); }
+
+@media (max-width: 767px) {
+  .lasten__totaal { padding: var(--r-4) var(--r-5); }
+  .lasten__totaal strong { font-size: var(--tekst-2xl); }
+  /* Op mobiel zit toevoegen in de "+" onderin */
+  .lasten__nieuw-knop { display: none; }
+}

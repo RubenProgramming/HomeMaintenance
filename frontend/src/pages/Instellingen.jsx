@@ -1,10 +1,11 @@
 import { useContext } from 'react'
-import { BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon } from '@heroicons/react/20/solid'
+import { BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, WalletIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { ThemaContext } from '../ui/themaContext'
 import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
 import PushInstelling from '../ui/PushInstelling'
+import RekeningBeheer from '../ui/RekeningBeheer'
 import Melding from '../ui/Melding'
 import './Instellingen.css'
 
@@ -49,7 +50,7 @@ function Instellingen() {
       <section className="instelling" aria-labelledby="kop-meldingen">
         <div className="instelling__uitleg">
           <h2 id="kop-meldingen"><BellIcon aria-hidden />Meldingen</h2>
-          <p>Elke ochtend om 08:00 een melding op je telefoon als er die dag iets moet of iets te laat is.</p>
+          <p>Elke ochtend om 08:00 een melding op je telefoon als er die dag iets moet of iets te laat is, en twee weken voordat je een contract moet opzeggen.</p>
         </div>
         <PushInstelling toon={toon} />
       </section>
@@ -68,6 +69,14 @@ function Instellingen() {
           <p>Optioneel per apparaat. Het icoon zie je terug bij elk apparaat in die categorie.</p>
         </div>
         <LabelBeheer soort="categories" enkelvoud="categorie" verplaatsenVerplicht={false} metIcoon toon={toon} />
+      </section>
+
+      <section className="instelling" aria-labelledby="kop-rekeningen">
+        <div className="instelling__uitleg">
+          <h2 id="kop-rekeningen"><WalletIcon aria-hidden />Rekeningen</h2>
+          <p>Waarvan je vaste lasten betaald worden. Bij Vaste lasten zie je per rekening wat er elke maand af gaat.</p>
+        </div>
+        <RekeningBeheer toon={toon} />
       </section>
 
       <Melding melding={melding} sluit={sluit} />
