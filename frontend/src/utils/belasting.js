@@ -162,21 +162,31 @@ export function standaardJaar(nu = new Date()) {
 // Wat telt: alles behalve "dit jaar niet nodig"
 export const telt = (post) => post.status !== 'skipped'
 
-// { binnen, totaal, verwacht: [...], perSoort: [{ soort, posten, bedrag }] } (soorten in vaste volgorde)
-export function overzicht(posten) {
-  const tellend = posten.filter(telt)
-  return {
-    binnen: tellend.filter((p) => p.status === 'received').length,
-    totaal: tellend.length,
-    verwacht: posten.filter((p) => p.status === 'expected'),
-    perSoort: Object.keys(BELASTING_SOORTEN)
-      .map((soort) => {
-        const vanSoort = posten.filter((p) => p.kind === soort)
-        return { soort, posten: vanSoort, bedrag: vanSoort.filter(telt).reduce((t, p) => t + metTeken(p), 0) }
-      })
-      .filter((g) => g.posten.length > 0),
-  }
+// De onderdelen van de aangifte, elk een tab op de Belasting-pagina. Overig alleen als er iets in staat.
+export const AANGIFTE_DELEN = [
+  { id: 'inkomen', label: 'Inkomen', soorten: ['income'], leeg: 'De jaaropgave van je werkgever of uitkering, en de cijfers van je eigen onderneming.' },
+  { id: 'aftrek', label: 'Aftrekposten', soorten: ['pension', 'gift', 'care', 'home'], leeg: 'Lijfrente, giften, zorgkosten en je woning: wat je van je inkomen mag aftrekken.' },
+  { id: 'box3', label: 'Box 3', soorten: ['bank'], leeg: 'Je bankrekeningen, beleggingen en schulden, met de stand op 1 januari.' },
+  { id: 'overig', label: 'Overig', soorten: ['other'], leeg: '' },
+]
+
+// Per onderdeel de posten en hoeveel er binnen is → [{ ...deel, posten, binnen, totaal, nodig }]
+export function delenOverzicht(posten) {
+  return AANGIFTE_DELEN.map((deel) => {
+    const vanDeel = posten.filter((p) => deel.soorten.includes(p.kind))
+    const tellend = vanDeel.filter(telt)
+    return {
+      ...deel,
+      posten: vanDeel,
+      binnen: tellend.filter((p) => p.status === 'received').length,
+      totaal: tellend.length,
+      nodig: vanDeel.filter((p) => p.status === 'expected').length,
+    }
+  }).filter((d) => d.id !== 'overig' || d.posten.length > 0)
 }
+
+// Het lopende jaar (of later): de meeste stukken kunnen er nog niet zijn
+export const verzamelJaar = (jaar, nu = new Date()) => jaar >= nu.getFullYear()
 
 // Box 3 zoals in de aangifte: per type het totaal op 1 januari, en de dividendbelasting.
 // → null als er geen posten zijn, anders { types: [{ type, totaal, posten }], dividendTaxNl, foreignTax, zonderBedrag }

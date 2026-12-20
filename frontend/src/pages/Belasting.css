@@ -1,21 +1,40 @@
 /* ============================================================
-   Belasting: jaarkeuze, voortgang, "nog verwacht" en de lijst per soort
+   Belasting: jaarkeuze, tabs per onderdeel van de aangifte en de lijst
    (totaalkaart, labels en rijen komen uit VasteLasten.css)
    ============================================================ */
 
 .belasting__jaren { margin-bottom: var(--r-5); }
 
-/* Voortgang: "4 van 7 binnen" met een balk */
-.belasting__voortgang { grid-template-columns: 1fr; }
-.belasting__teller { display: flex; flex-direction: column; gap: 2px; }
+/* Tabs: de onderdelen van de aangifte, elk met hoeveel er binnen is */
+.belasting__delen { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--r-2); margin-bottom: var(--r-3); }
+.belasting__deel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--r-3) var(--r-4);
+  border: var(--rand);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.belasting__deel:hover { background: var(--kl-vlak-hover); }
+.belasting__deel[aria-selected='true'] { border-color: var(--kl-accent); background: var(--kl-vlak-actief); }
+.belasting__deel-naam { overflow: hidden; max-width: 100%; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); text-overflow: ellipsis; white-space: nowrap; }
+.belasting__deel strong { font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
 .belasting__balk {
   position: relative;
   display: block;
-  height: 6px;
-  margin-top: var(--r-2);
+  width: 100%;
+  height: 4px;
+  margin-top: var(--r-1);
   overflow: hidden;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--kl-inkt-tekst) 18%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--kl-tekst) 12%, transparent);
 }
 .belasting__balk::after {
   content: '';
@@ -26,36 +45,15 @@
   background: var(--kl-accent);
   transition: width 0.4s ease;
 }
-
-/* Nog verwacht: naam links, knop om het document meteen toe te voegen */
-.belasting__verwacht { margin-bottom: var(--r-6); }
-.belasting__verwacht h2 { margin: 0 0 var(--r-2); font-size: var(--tekst-md); font-weight: var(--gewicht-vet); }
-.belasting__verwacht ul { display: flex; flex-direction: column; gap: var(--r-2); margin: 0; padding: 0; list-style: none; }
-.belasting__verwacht-rij {
-  display: flex;
-  align-items: center;
-  gap: var(--r-3);
-  padding: var(--r-2) var(--r-2) var(--r-2) var(--r-4);
-  border-left: 4px solid var(--kl-amber);
-  border-radius: var(--hoek);
-  background: var(--kl-amber-zacht);
-}
-.belasting__verwacht-naam {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--kl-tekst);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.belasting__verwacht-naam strong { overflow: hidden; font-weight: var(--gewicht-medium); text-overflow: ellipsis; white-space: nowrap; }
-.belasting__verwacht-naam span { color: var(--kl-amber); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
-.belasting__upload { flex: none; }
+.belasting__verzamelen { margin: 0 0 var(--r-4); font-size: var(--tekst-sm); }
+.belasting__paneel { margin-top: var(--r-4); }
+.belasting__filter { margin-bottom: var(--r-3); }
+.belasting__filter .cijfers { margin-left: var(--r-1); color: var(--kl-tekst-zwak); }
+.belasting__leeg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); padding: var(--r-4) 0; color: var(--kl-tekst-gedempt); }
+.belasting__leeg p { margin: 0; }
+.belasting__klaar { display: flex; align-items: center; gap: var(--r-2); margin: var(--r-4) 0; color: var(--kl-tekst-gedempt); }
+.belasting__klaar svg { width: 20px; height: 20px; color: var(--kl-groen); }
+.belasting__upload { flex: none; margin-left: var(--r-1); }
 
 .belasting__groep-icoon { width: 16px; height: 16px; margin-right: 2px; color: var(--kl-tekst-zwak); }
 .belasting__rij--niet .rij__titel { color: var(--kl-tekst-zwak); text-decoration: line-through; }
@@ -69,5 +67,5 @@
 @media (max-width: 767px) {
   /* Op mobiel zit toevoegen in de "+" onderin */
   .belasting__nieuw-knop { display: none; }
-  .belasting__upload span { display: none; }
+  .belasting__deel { padding: var(--r-2) var(--r-3); }
 }

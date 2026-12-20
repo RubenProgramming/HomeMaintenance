@@ -1,6 +1,6 @@
 import { DocumentDuplicateIcon } from '@heroicons/react/20/solid'
 import { euro, naarInvoer } from '../utils/geld'
-import { BOX3_TYPES, ZZP_VORM, box3Type } from '../utils/belasting'
+import { BOX3_TYPES, ZZP_VORM } from '../utils/belasting'
 import './AangifteKaarten.css'
 
 // De getallen zoals je ze in de aangifte overneemt: inkomen (loon en eigen onderneming),
@@ -26,7 +26,7 @@ function Kopieer({ centen, wat, toon }) {
   )
 }
 
-export function Box3Kaart({ box3, jaar, onOpen, toon }) {
+export function Box3Kaart({ box3, jaar, toon }) {
   const regels = [
     ...box3.types.map((t) => ({
       label: BOX3_TYPES[t.type].meervoud,
@@ -37,7 +37,6 @@ export function Box3Kaart({ box3, jaar, onOpen, toon }) {
     box3.dividendTaxNl > 0 && { label: 'Ingehouden dividendbelasting', centen: box3.dividendTaxNl },
     box3.foreignTax > 0 && { label: 'Buitenlandse bronbelasting', centen: box3.foreignTax },
   ].filter(Boolean)
-  const posten = box3.types.flatMap((t) => t.posten)
   return (
     <section className="aangifte" aria-labelledby="kop-box3">
       <div className="aangifte__kop">
@@ -61,23 +60,6 @@ export function Box3Kaart({ box3, jaar, onOpen, toon }) {
           Bij {box3.zonderBedrag} {box3.zonderBedrag === 1 ? 'post' : 'posten'} staat de stand op 1 januari nog niet ingevuld.
         </p>
       )}
-      <details className="aangifte__details">
-        <summary>Per rekening</summary>
-        <ul className="aangifte__regels">
-          {posten.map((p) => {
-            const type = box3Type(p)
-            return (
-              <li key={p._id}>
-                <button type="button" className="aangifte__naam" onClick={() => onOpen(p._id)}>
-                  {p.title}
-                  <small>{[BOX3_TYPES[type].label, p.counterparty, p.box3?.accountNumber].filter(Boolean).join(' · ')}</small>
-                </button>
-                <Kopieer centen={p.amount} wat={p.title} toon={toon} />
-              </li>
-            )
-          })}
-        </ul>
-      </details>
     </section>
   )
 }

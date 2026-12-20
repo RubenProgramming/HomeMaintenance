@@ -7,7 +7,7 @@ import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, BOX3_TYPES, box3Overzicht, box3Type, giftenOverzicht, INKOMEN_TYPES, inkomenOverzicht, inkomenType, metTeken, overzicht, standaardJaar, voorbereiden } from '../utils/belasting'
+import { ACCEPTEER, BELASTING_SOORTEN, BOX3_TYPES, box3Overzicht, box3Type, delenOverzicht, giftenOverzicht, INKOMEN_TYPES, inkomenOverzicht, inkomenType, metTeken, standaardJaar, telt, verzamelJaar, voorbereiden } from '../utils/belasting'
 import { Box3Kaart, GiftenKaart, InkomenKaart } from '../ui/AangifteKaarten'
 import Kop from '../ui/Kop'
 import PostPaneel from '../ui/PostPaneel'
@@ -28,9 +28,10 @@ const STARTERS = [
 ]
 
 // Belasting: per belastingjaar wat je verzamelt voor de aangifte inkomstenbelasting.
-// - bovenaan hoeveel er al binnen is, en de bedragen per soort (bijv. totaal aan giften)
-// - "Nog verwacht": wat nog ontbreekt; tik op het icoontje om het document meteen toe te voegen
-// - daaronder alles per soort
+// - bovenaan de onderdelen van de aangifte als tabs (inkomen, aftrekposten, box 3), elk met
+//   hoeveel er al binnen is
+// - per tab: de getallen zoals de aangifte ze vraagt, en daaronder de posten (filter: alles of
+//   alleen wat nog nodig is; tik op het icoontje om het document meteen toe te voegen)
 // Terugkerende posten (jaaropgave, WOZ, ...) zet de backend elk jaar vanzelf als verwacht klaar.
 function Belasting() {
   const { versie } = useContext(AppContext)
@@ -41,6 +42,7 @@ function Belasting() {
   const [formulier, setFormulier] = useState(null) // null | { soort? } (nieuw) | { post, voorinvulling? } (bewerken)
   const [uploadVoor, setUploadVoor] = useState(null) // post waarvoor de bestandskiezer open is
   const [bezigMet, setBezigMet] = useState(null) // id van de post die nu uploadt
+  const [alleenNodig, setAlleenNodig] = useState(false)
   const kiezer = useRef(null)
 
   const { data, traag, fout, herlaad } = useApi(
@@ -63,7 +65,7 @@ function Belasting() {
   const jaarKiezer = (
     <div className="keuzes belasting__jaren" role="radiogroup" aria-label="Belastingjaar">
       {jaren.map((j) => (
-        <button key={j} type="button" role="radio" aria-checked={j === jaar} className="keuze" onClick={() => setParams({ jaar: j }, { replace: true })}>
+        <button key={j} type="button" role="radio" aria-checked={j === jaar} className="keuze" onClick={() => setParams({ jaar: j, ...(params.get('deel') && { deel: params.get('deel') }) }, { replace: true })}>
           {j}
         </button>
       ))}
@@ -89,9 +91,11 @@ function Belasting() {
   if (fout && !data) return <>{kop}{jaarKiezer}<LijstFout melding={fout} opnieuw={herlaad} /></>
   if (!data) return <>{kop}{jaarKiezer}{traag && <LijstLaden rijen={5} />}{formulierSheet}</>
 
-  const { binnen, totaal, verwacht, perSoort } = overzicht(data.posten)
   const paneelPost = paneelId && data.posten.find((p) => p._id === paneelId)
-  const metBedrag = perSoort.filter((g) => g.bedrag !== 0)
+  const delen = delenOverzicht(data.posten)
+  // Gekozen tab (in de adresbalk); anders het eerste onderdeel waar nog iets ontbreekt
+  const deel = delen.find((d) => d.id === params.get('deel')) ?? delen.find((d) => d.nodig > 0) ?? delen[0]
+  const verzamelen = verzamelJaar(jaar)
   const box3 = box3Overzicht(data.posten)
   const giften = giftenOverzicht(data.posten)
   const inkomen = inkomenOverzicht(data.posten)
@@ -159,82 +163,86 @@ function Belasting() {
         </section>
       ) : (
         <>
-          <section className="lasten__totaal belasting__voortgang" aria-label="Voortgang">
-            <div className="belasting__teller">
-              <span className="lasten__totaal-label">Binnen</span>
-              <strong className="serif cijfers">
-                {binnen} van {totaal}
-              </strong>
-              <span
-                className="belasting__balk"
-                role="progressbar"
-                aria-label="Documenten binnen"
-                aria-valuemin={0}
-                aria-valuemax={totaal}
-                aria-valuenow={binnen}
-                style={{ '--deel': totaal ? binnen / totaal : 0 }}
-              />
-            </div>
-            {metBedrag.length > 0 && (
-              <ul className="lasten__rekeningen">
-                {metBedrag.map((g) => (
-                  <li key={g.soort}>
-                    <span>{BELASTING_SOORTEN[g.soort].label}</span>
-                    <span className="cijfers">{euro(g.bedrag)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {verwacht.length > 0 && (
-            <section className="belasting__verwacht" aria-labelledby="kop-verwacht">
-              <h2 id="kop-verwacht">Nog verwacht</h2>
-              <ul>
-                {verwacht.map((p) => (
-                  <li key={p._id} className="belasting__verwacht-rij">
-                    <button type="button" className="belasting__verwacht-naam" onClick={() => setPaneelId(p._id)}>
-                      <strong>{p.title}</strong>
-                      <span>{[BELASTING_SOORTEN[p.kind].label, p.counterparty].filter(Boolean).join(' · ')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn belasting__upload"
-                      onClick={() => kiesVoor(p)}
-                      disabled={bezigMet === p._id}
-                      aria-label={`Document toevoegen voor ${p.title}`}
-                    >
-                      <DocumentArrowUpIcon aria-hidden />
-                      <span>{bezigMet === p._id ? 'Bewaren…' : 'Document'}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          <div className="belasting__delen" role="tablist" aria-label="Onderdeel van de aangifte">
+            {delen.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                role="tab"
+                id={`tab-${d.id}`}
+                aria-selected={d.id === deel.id}
+                aria-controls="belasting-deel"
+                className="belasting__deel"
+                onClick={() => setParams({ jaar, deel: d.id }, { replace: true })}
+              >
+                <span className="belasting__deel-naam">{d.label}</span>
+                <strong className="cijfers">{d.totaal === 0 ? '–' : `${d.binnen} van ${d.totaal}`}</strong>
+                <span className="belasting__balk" aria-hidden style={{ '--deel': d.totaal ? d.binnen / d.totaal : 0 }} />
+              </button>
+            ))}
+          </div>
+          {verzamelen && (
+            <p className="belasting__verzamelen zwak-tekst">
+              {jaar} loopt nog. De meeste jaaropgaven en jaaroverzichten komen in januari en februari; giften en zorgkosten kun je nu al bewaren.
+            </p>
           )}
 
-          {inkomen && <InkomenKaart inkomen={inkomen} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
-          {giften && <GiftenKaart giften={giften} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
-          {box3 && <Box3Kaart box3={box3} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
+          <section id="belasting-deel" role="tabpanel" aria-labelledby={`tab-${deel.id}`} className="belasting__paneel">
+            {deel.id === 'inkomen' && inkomen && <InkomenKaart inkomen={inkomen} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
+            {deel.id === 'aftrek' && giften && <GiftenKaart giften={giften} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
+            {deel.id === 'box3' && box3 && <Box3Kaart box3={box3} jaar={jaar} toon={toon} />}
 
-          <div className="lijst">
-            {perSoort.map(({ soort, posten, bedrag }) => {
-              const { label, icoon: Icoon } = BELASTING_SOORTEN[soort]
-              return (
-                <div key={soort} className="groep">
-                  <div className="groep__kop">
-                    <Icoon aria-hidden className="belasting__groep-icoon" />
-                    {label}
-                    <span className="groep__aantal">{posten.length}</span>
-                    {bedrag !== 0 && <span className="groep__rechts cijfers">{euro(bedrag)}</span>}
-                  </div>
-                  {posten.map((p, i) => (
-                    <PostRij key={p._id} post={p} index={i} onOpen={() => setPaneelId(p._id)} />
-                  ))}
+            {deel.posten.length === 0 ? (
+              <div className="belasting__leeg">
+                <p>{deel.leeg}</p>
+                <button type="button" className="btn" onClick={() => setFormulier({ soort: deel.soorten[0] })}>
+                  <PlusIcon aria-hidden />
+                  Toevoegen
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="keuzes belasting__filter" role="radiogroup" aria-label="Welke posten">
+                  <button type="button" role="radio" aria-checked={!alleenNodig} className="keuze" onClick={() => setAlleenNodig(false)}>
+                    Alles <span className="cijfers">{deel.posten.length}</span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={alleenNodig} className="keuze" onClick={() => setAlleenNodig(true)}>
+                    Nog nodig <span className="cijfers">{deel.nodig}</span>
+                  </button>
                 </div>
-              )
-            })}
-          </div>
+                {alleenNodig && deel.nodig === 0 ? (
+                  <p className="belasting__klaar">
+                    <CheckIcon aria-hidden />
+                    Alles van {deel.label.toLowerCase()} is binnen.
+                  </p>
+                ) : (
+                  <div className="lijst">
+                    {groepen(deel, alleenNodig).map(({ sleutel, label, icoon: Icoon, posten, bedrag }) => (
+                      <div key={sleutel} className="groep">
+                        <div className="groep__kop">
+                          {Icoon && <Icoon aria-hidden className="belasting__groep-icoon" />}
+                          {label}
+                          <span className="groep__aantal">{posten.length}</span>
+                          {bedrag !== 0 && <span className="groep__rechts cijfers">{euro(bedrag)}</span>}
+                        </div>
+                        {posten.map((p, i) => (
+                          <PostRij
+                            key={p._id}
+                            post={p}
+                            index={i}
+                            verzamelen={verzamelen}
+                            bezig={bezigMet === p._id}
+                            onOpen={() => setPaneelId(p._id)}
+                            onUpload={() => kiesVoor(p)}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
 
           {/* Voor als de Belastingdienst iets opvraagt, of om alles bij de hand te hebben bij de aangifte */}
           <div className="belasting__download">
@@ -265,11 +273,34 @@ function Belasting() {
   )
 }
 
-// Eén post: titel, van wie en hoeveel documenten; rechts het bedrag of de status
-function PostRij({ post, index, onOpen }) {
+// De posten van een tab in groepen: box 3 per type (bank, beleggingen, schulden), inkomen per
+// type (loon, onderneming), de rest per soort. Het bedrag telt "niet nodig" niet mee.
+function groepen(deel, alleenNodig) {
+  const lijst = alleenNodig ? deel.posten.filter((p) => p.status === 'expected') : deel.posten
+  const bedrag = (posten) => posten.filter(telt).reduce((t, p) => t + metTeken(p), 0)
+  let indeling
+  if (deel.id === 'box3') {
+    indeling = Object.entries(BOX3_TYPES).map(([type, t]) => ({ sleutel: type, label: t.meervoud, posten: lijst.filter((p) => box3Type(p) === type) }))
+  } else if (deel.id === 'inkomen') {
+    indeling = Object.entries(INKOMEN_TYPES).map(([type, t]) => ({ sleutel: type, label: t.meervoud, posten: lijst.filter((p) => inkomenType(p) === type) }))
+  } else {
+    indeling = deel.soorten.map((soort) => ({
+      sleutel: soort,
+      label: BELASTING_SOORTEN[soort].label,
+      icoon: BELASTING_SOORTEN[soort].icoon,
+      posten: lijst.filter((p) => p.kind === soort),
+    }))
+  }
+  return indeling.filter((g) => g.posten.length > 0).map((g) => ({ ...g, bedrag: bedrag(g.posten) }))
+}
+
+// Eén post: titel, van wie en hoeveel documenten; rechts het bedrag of de status.
+// Nog niet binnen: een knop om het document meteen toe te voegen. In het lopende jaar is dat
+// gewoon (nog niet binnen), daarna oranje (verwacht).
+function PostRij({ post, index, verzamelen, bezig, onOpen, onUpload }) {
   const aantal = post.documents.length
-  const type = post.kind === 'bank' ? BOX3_TYPES[box3Type(post)].label : post.kind === 'income' ? INKOMEN_TYPES[inkomenType(post)].label : null
-  const meta = [type, post.counterparty, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
+  const meta = [post.counterparty, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
+  const verwacht = post.status === 'expected'
   return (
     <div className="rij-wrap" style={{ '--i': Math.min(index, 12) }}>
       <div className="rij-clip">
@@ -280,13 +311,18 @@ function PostRij({ post, index, onOpen }) {
             </button>
             <span className="rij__meta">
               {meta || (post.recurring ? 'Elk jaar' : '\u00a0')}
-              {post.status === 'expected' && <span className="lasten__label lasten__label--amber">Verwacht</span>}
+              {verwacht && <span className={`lasten__label ${verzamelen ? 'lasten__label--stil' : 'lasten__label--amber'}`}>{verzamelen ? 'Nog niet binnen' : 'Verwacht'}</span>}
               {post.status === 'skipped' && <span className="lasten__label lasten__label--stil">Niet nodig</span>}
             </span>
           </span>
           <span className="lasten__bedrag cijfers">
             {post.amount != null ? euro(metTeken(post)) : post.status === 'received' ? <CheckIcon className="belasting__vink" aria-label="Binnen" /> : ''}
           </span>
+          {verwacht && (
+            <button type="button" className="btn btn--stil btn--icoon belasting__upload" onClick={onUpload} disabled={bezig} aria-label={`Document toevoegen voor ${post.title}`} title="Document toevoegen">
+              <DocumentArrowUpIcon aria-hidden />
+            </button>
+          )}
         </div>
       </div>
     </div>
