@@ -43,7 +43,6 @@ function Belasting() {
   const [formulier, setFormulier] = useState(null) // null | { soort? } (nieuw) | { post, voorinvulling? } (bewerken)
   const [uploadVoor, setUploadVoor] = useState(null) // post waarvoor de bestandskiezer open is
   const [bezigMet, setBezigMet] = useState(null) // id van de post die nu uploadt
-  const [alleenNodig, setAlleenNodig] = useState(false)
   const kiezer = useRef(null)
 
   const { data, traag, fout, herlaad } = useApi(
@@ -190,23 +189,8 @@ function Belasting() {
                 </button>
               </div>
             ) : (
-              <>
-                <div className="keuzes belasting__filter" role="radiogroup" aria-label="Welke posten">
-                  <button type="button" role="radio" aria-checked={!alleenNodig} className="keuze" onClick={() => setAlleenNodig(false)}>
-                    Alles <span className="cijfers">{deel.posten.length}</span>
-                  </button>
-                  <button type="button" role="radio" aria-checked={alleenNodig} className="keuze" onClick={() => setAlleenNodig(true)}>
-                    Nog nodig <span className="cijfers">{deel.nodig}</span>
-                  </button>
-                </div>
-                {alleenNodig && deel.nodig === 0 ? (
-                  <p className="belasting__klaar">
-                    <CheckIcon aria-hidden />
-                    Alles van {deel.label.toLowerCase()} is binnen.
-                  </p>
-                ) : (
                   <div className="lijst">
-                    {aangifteGroepen(deel, alleenNodig).map(({ sleutel, label, icoon: Icoon, info, posten, totaal, voet, letOp }) => (
+                    {aangifteGroepen(deel).map(({ sleutel, label, icoon: Icoon, info, posten, totaal, voet, letOp }) => (
                       <div key={sleutel} className="groep">
                         {/* Het totaal staat bij wat het optelt: in de kop van de groep */}
                         <div className="groep__kop belasting__groep-kop">
@@ -246,8 +230,6 @@ function Belasting() {
                       </div>
                     ))}
                   </div>
-                )}
-              </>
             )}
           </section>
 
@@ -280,7 +262,7 @@ function Belasting() {
   )
 }
 
-// Eén post: titel, van wie en hoeveel documenten; rechts het bedrag of de status.
+// Eén post: titel, van wie en hoeveel documenten; rechts het bedrag en achteraan de status.
 // Nog niet binnen: een knop om het document meteen toe te voegen. Na het belastingjaar komt er
 // een oranje "Verwacht" bij; in het lopende jaar is nog niet binnen gewoon (geen label).
 function PostRij({ post, index, verzamelen, bezig, onOpen, onUpload }) {
@@ -308,8 +290,15 @@ function PostRij({ post, index, verzamelen, bezig, onOpen, onUpload }) {
             </span>
           </span>
           <span className="lasten__bedrag cijfers">
-            {post.amount != null ? euro(metTeken(post)) : post.status === 'received' ? <CheckIcon className="belasting__vink" aria-label="Binnen" /> : ''}
+            {post.amount != null ? euro(metTeken(post)) : ''}
           </span>
+          {/* Achteraan de status: binnen = vinkje, nog niet = knop om het document toe te voegen */}
+          {post.status === 'received' && (
+            <span className="belasting__status" role="img" aria-label="Binnen" title="Binnen">
+              <CheckIcon aria-hidden />
+            </span>
+          )}
+          {post.status === 'skipped' && <span className="belasting__status" />}
           {verwacht && (
             <button type="button" className="btn btn--stil btn--icoon belasting__upload" onClick={onUpload} disabled={bezig} aria-label={`Document toevoegen voor ${post.title}`} title="Document toevoegen">
               <DocumentArrowUpIcon aria-hidden />

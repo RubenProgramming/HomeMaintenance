@@ -1,12 +1,13 @@
 import { useContext, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { BanknotesIcon, ChartBarIcon, PlusIcon, Squares2X2Icon, WalletIcon } from '@heroicons/react/24/outline'
+import { BanknotesIcon, CalendarDaysIcon, PlusIcon, Squares2X2Icon, WalletIcon } from '@heroicons/react/24/outline'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/20/solid'
 import { getContracten, getRekeningen } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { formatDatum } from '../utils/datum'
-import { PER, SOORTEN, aandacht, euro, groepVan, jaaroverzicht, loopt, opgezegdPer } from '../utils/geld'
+import { PER, SOORTEN, aandacht, euro, groepVan, loopt, maandoverzicht, opgezegdPer } from '../utils/geld'
 import Kop from '../ui/Kop'
 import ContractPaneel from '../ui/ContractPaneel'
 import ContractSheet from '../ui/ContractSheet'
@@ -19,15 +20,16 @@ import './VasteLasten.css'
 const WEERGAVEN = [
   { id: 'overzicht', label: 'Categorie', icoon: Squares2X2Icon },
   { id: 'rekeningen', label: 'Rekening', icoon: WalletIcon },
-  { id: 'jaar', label: 'Per jaar', icoon: ChartBarIcon },
+  { id: 'maand', label: 'Per maand', icoon: CalendarDaysIcon },
 ]
 
 const som = (contracten) => contracten.reduce((t, c) => t + c.monthly, 0)
 
 // Vaste lasten: contracten, verzekeringen en abonnementen.
 // - bovenaan wat je in totaal per maand en per jaar kwijt bent
-// - per categorie of per rekening (met het totaal in de kop van elke groep), of per jaar
-// - filter: lopend, "let op" (opzegdeadline nadert, of afgelopen) of beëindigd
+// - per categorie of per rekening (met het totaal in de kop van elke groep), of per maand
+//   (wat er in elke maand van het jaar echt afgaat)
+// - filter: lopend of "let op" (opzegdeadline nadert, of afgelopen); beëindigd ingeklapt onderaan
 // Bedragen die per kwartaal of jaar gaan, rekent de backend om naar per maand (monthly).
 function VasteLasten() {
   const { versie, ververs } = useContext(AppContext)
@@ -36,7 +38,8 @@ function VasteLasten() {
   const weergave = WEERGAVEN.some((w) => w.id === params.get('weergave')) ? params.get('weergave') : 'overzicht'
   const [paneelId, setPaneelId] = useState(null)
   const [formulier, setFormulier] = useState(null) // null | 'nieuw' | { contract, voorinvulling } (bewerken)
-  const [filter, setFilter] = useState('lopend') // 'lopend' | 'letop' | 'beeindigd'
+  const [filter, setFilter] = useState('lopend') // 'lopend' | 'letop'
+  const [toonBeeindigd, setToonBeeindigd] = useState(false)
 
   const { data, traag, fout, herlaad } = useApi(
     () => Promise.all([getContracten(true), getRekeningen()]).then(([contracten, rekeningen]) => ({ contracten, rekeningen })),
@@ -82,11 +85,10 @@ function VasteLasten() {
   // Groepen: per categorie (zonder categorie: naar soort), of per rekening
   const groepen = weergave === 'rekeningen' ? perRekening(lopend, data.rekeningen) : perCategorie(lopend)
   // Een filter dat leeg raakte (laatste opgezegd): terug naar lopend
-  const getoond = { letop: letOp.length, beeindigd: beeindigd.length }[filter] === 0 ? 'lopend' : filter
+  const getoond = filter === 'letop' && letOp.length === 0 ? 'lopend' : filter
   const FILTERS = [
     { id: 'lopend', label: 'Lopend', aantal: lopend.length },
     letOp.length > 0 && { id: 'letop', label: 'Let op', aantal: letOp.length, toon: letOp.some((x) => x.aandacht.toon === 'rood') ? 'rood' : 'amber' },
-    beeindigd.length > 0 && { id: 'beeindigd', label: 'Beëindigd', aantal: beeindigd.length },
   ].filter(Boolean)
 
   return (
@@ -132,8 +134,8 @@ function VasteLasten() {
             ))}
           </div>
 
-          {weergave === 'jaar' ? (
-            <Jaaroverzicht contracten={data.contracten} />
+          {weergave === 'maand' ? (
+            <PerMaand contracten={data.contracten} onOpen={setPaneelId} />
           ) : (
             <>
               {FILTERS.length > 1 && (
@@ -153,12 +155,7 @@ function VasteLasten() {
                     <ContractRij key={c._id} contract={c} rekening={rekeningPerId[c.accountId]} toonRekening metDatum index={i} onOpen={() => setPaneelId(c._id)} />
                   ))}
                 </div>
-              ) : getoond === 'beeindigd' ? (
-                <div className="lijst">
-                  {beeindigd.map((c, i) => (
-                    <ContractRij key={c._id} contract={c} rekening={rekeningPerId[c.accountId]} toonRekening index={i} onOpen={() => setPaneelId(c._id)} />
-                  ))}
-                </div>
+
               ) : lopend.length === 0 ? (
                 <p className="lasten__leeg">Geen lopende contracten.</p>
               ) : (
@@ -188,6 +185,22 @@ function VasteLasten() {
                         ))}
                       </div>
                     ))}
+                </div>
+              )}
+
+              {/* Beëindigd: onderaan, ingeklapt */}
+              {beeindigd.length > 0 && (
+                <div className="lasten__beeindigd">
+                  <button type="button" className="btn btn--stil" onClick={() => setToonBeeindigd(!toonBeeindigd)} aria-expanded={toonBeeindigd}>
+                    {toonBeeindigd ? 'Verberg' : 'Toon'} beëindigd ({beeindigd.length})
+                  </button>
+                  {toonBeeindigd && (
+                    <div className="lijst">
+                      {beeindigd.map((c, i) => (
+                        <ContractRij key={c._id} contract={c} rekening={rekeningPerId[c.accountId]} toonRekening index={i} onOpen={() => setPaneelId(c._id)} />
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </>
@@ -256,66 +269,70 @@ function ContractRij({ contract, rekening, toonRekening, metDatum = false, index
   )
 }
 
-// Per jaar: vorig jaar, dit jaar en volgend jaar, per categorie, met het verschil per jaar.
-// Telt ook beëindigde contracten mee (die kostten toen wel geld).
-function Jaaroverzicht({ contracten }) {
-  const nu = new Date().getFullYear()
-  const jaren = [nu - 1, nu, nu + 1]
-  const { groepen, totaal } = jaaroverzicht(contracten, jaren)
-  const max = Math.max(1, ...groepen.map((g) => g.perJaar[nu]))
-  const verschil = (j) => (totaal[j - 1] > 0 ? totaal[j] / totaal[j - 1] - 1 : null)
+const MAANDNAMEN = Array.from({ length: 12 }, (_, m) => new Date(2000, m, 1).toLocaleDateString('nl-NL', { month: 'long' }))
 
-  if (groepen.length === 0) return <p className="lasten__leeg">Nog geen bedragen om te tonen.</p>
+// Per maand: wat er in elke maand van het jaar afgaat. Kwartaal- en jaarbedragen staan in de
+// maand waarin ze betaald worden, dus je ziet welke maanden duur zijn. Tik op een maand voor de
+// contracten. Telt ook beëindigde contracten mee (die kostten toen wel geld).
+function PerMaand({ contracten, onOpen }) {
+  const nu = new Date()
+  const [jaar, setJaar] = useState(nu.getFullYear())
+  const [open, setOpen] = useState(jaar === nu.getFullYear() ? nu.getMonth() : null)
+  const maanden = maandoverzicht(contracten, jaar)
+  const max = Math.max(1, ...maanden.map((m) => m.totaal))
+  const totaal = maanden.reduce((t, m) => t + m.totaal, 0)
+  const kiesJaar = (j) => {
+    setJaar(j)
+    setOpen(j === nu.getFullYear() ? nu.getMonth() : null)
+  }
 
   return (
-    <div className="lijst jaar">
-      <table className="jaar__tabel">
-        <thead>
-          <tr>
-            <th scope="col">Categorie</th>
-            {jaren.map((j) => (
-              <th key={j} scope="col" className="cijfers">
-                {j}
-                {j > nu && <small>verwacht</small>}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {groepen.map((g) => (
-            <tr key={g.titel}>
-              <th scope="row">
-                {g.titel}
-                {/* Balkje: aandeel van dit jaar, zodat je in één oogopslag ziet waar het geld heen gaat */}
-                <span className="jaar__balk" style={{ '--deel': g.perJaar[nu] / max }} aria-hidden />
-              </th>
-              {jaren.map((j) => (
-                <td key={j} className="cijfers">{g.perJaar[j] ? euro(g.perJaar[j], { rond: true }) : '–'}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Totaal</th>
-            {jaren.map((j) => {
-              const v = verschil(j)
-              return (
-                <td key={j} className="cijfers">
-                  {euro(totaal[j], { rond: true })}
-                  {v != null && Math.abs(v) >= 0.005 && (
-                    <small className={v > 0 ? 'jaar__op' : 'jaar__neer'}>
-                      {v > 0 ? '+' : ''}
-                      {(v * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}%
-                    </small>
-                  )}
-                </td>
-              )
-            })}
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+    <>
+      <div className="maand__jaar">
+        <button type="button" className="btn btn--stil btn--icoon" onClick={() => kiesJaar(jaar - 1)} disabled={jaar <= nu.getFullYear() - 1} aria-label="Vorig jaar">
+          <ChevronLeftIcon aria-hidden />
+        </button>
+        <strong className="cijfers">{jaar}</strong>
+        <button type="button" className="btn btn--stil btn--icoon" onClick={() => kiesJaar(jaar + 1)} disabled={jaar >= nu.getFullYear() + 1} aria-label="Volgend jaar">
+          <ChevronRightIcon aria-hidden />
+        </button>
+        <span className="maand__totaal cijfers">
+          {euro(totaal, { rond: true })} <small>{jaar > nu.getFullYear() ? 'verwacht' : 'in totaal'}</small>
+        </span>
+      </div>
+      <div className="lijst maand">
+        {maanden.map((m) => {
+          const isNu = jaar === nu.getFullYear() && m.maand === nu.getMonth()
+          const isOpen = open === m.maand
+          return (
+            <div key={m.maand} className={`maand__rij-wrap ${isNu ? 'maand__rij-wrap--nu' : ''}`}>
+              <button type="button" className="maand__rij" onClick={() => setOpen(isOpen ? null : m.maand)} aria-expanded={isOpen} disabled={m.posten.length === 0}>
+                <span className="maand__naam">
+                  {MAANDNAMEN[m.maand]}
+                  {isNu && <span className="lasten__label lasten__label--stil">nu</span>}
+                </span>
+                <span className="maand__balk" aria-hidden style={{ '--deel': m.totaal / max }} />
+                <span className="maand__bedrag cijfers">{m.totaal ? euro(m.totaal) : '–'}</span>
+                <ChevronDownIcon aria-hidden className="maand__pijl" />
+              </button>
+              {isOpen && (
+                <ul className="maand__posten">
+                  {m.posten.map(({ contract, bedrag, per }) => (
+                    <li key={contract._id}>
+                      <button type="button" className="rij__link" onClick={() => onOpen(contract._id)}>
+                        {contract.name}
+                      </button>
+                      {per !== 'month' && <span className="lasten__label lasten__label--stil">{PER[per].label}</span>}
+                      <span className="cijfers">{euro(bedrag)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </>
   )
 }
 

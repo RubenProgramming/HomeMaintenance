@@ -192,10 +192,9 @@ export const verzamelJaar = (jaar, nu = new Date()) => jaar >= nu.getFullYear()
 // - box 3 per type (bank, beleggingen, schulden): de stand op 1 januari opgeteld
 // - inkomen per type: het fiscaal loon opgeteld; per onderneming omzet, kosten en winst
 // - aftrekposten per soort; giften gewoon en periodiek apart (voor gewone geldt een drempel)
-// "Niet nodig" en giften die geen ANBI zijn tellen niet mee. Met het filter "nog nodig" alleen de
-// verwachte posten, zonder totalen (die zouden dan maar een deel zijn).
+// "Niet nodig" en giften die geen ANBI zijn tellen niet mee.
 // → [{ sleutel, label, icoon?, info?, posten, totaal: { centen, wat, aftrek? } | null, voet: [{ label, centen, wat }], letOp? }]
-export function aangifteGroepen(deel, alleenNodig) {
+export function aangifteGroepen(deel) {
   let indeling
   if (deel.id === 'box3') {
     indeling = Object.entries(BOX3_TYPES).map(([type, t]) => ({ sleutel: type, label: t.meervoud, hoort: (p) => box3Type(p) === type }))
@@ -211,9 +210,8 @@ export function aangifteGroepen(deel, alleenNodig) {
   }
   return indeling
     .map(({ hoort, ...g }) => {
-      const alle = deel.posten.filter(hoort)
-      const posten = alleenNodig ? alle.filter((p) => p.status === 'expected') : alle
-      return { ...g, posten, ...(alleenNodig ? { totaal: null, voet: [] } : aangifte(g.sleutel, alle.filter(telt))) }
+      const posten = deel.posten.filter(hoort)
+      return { ...g, posten, ...aangifte(g.sleutel, posten.filter(telt)) }
     })
     .filter((g) => g.posten.length > 0)
 }

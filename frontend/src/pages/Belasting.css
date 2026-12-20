@@ -46,12 +46,8 @@
   transition: width 0.4s ease;
 }
 .belasting__paneel { margin-top: var(--r-4); }
-.belasting__filter { margin-bottom: var(--r-3); }
-.belasting__filter .cijfers { margin-left: var(--r-1); color: var(--kl-tekst-zwak); }
 .belasting__leeg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); padding: var(--r-4) 0; color: var(--kl-tekst-gedempt); }
 .belasting__leeg p { margin: 0; }
-.belasting__klaar { display: flex; align-items: center; gap: var(--r-2); margin: var(--r-4) 0; color: var(--kl-tekst-gedempt); }
-.belasting__klaar svg { width: 20px; height: 20px; color: var(--kl-groen); }
 .belasting__upload { flex: none; margin-left: var(--r-1); }
 
 /* Groepskop met het totaal (kopieerbaar), en eronder wat de aangifte apart vraagt */
@@ -67,7 +63,9 @@
 
 .belasting__groep-icoon { width: 16px; height: 16px; margin-right: 2px; color: var(--kl-tekst-zwak); }
 .belasting__rij--niet .rij__titel { color: var(--kl-tekst-zwak); text-decoration: line-through; }
-.belasting__vink { width: 20px; height: 20px; color: var(--kl-groen); }
+/* Status achteraan: even breed als de uploadknop, zodat de bedragen recht onder elkaar staan */
+.belasting__status { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--tikdoel); margin-left: var(--r-1); }
+.belasting__status svg { width: 20px; height: 20px; color: var(--kl-groen); }
 
 .belasting__download { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-1); margin-top: var(--r-6); font-size: var(--tekst-sm); }
 .belasting__download .btn { text-decoration: none; }

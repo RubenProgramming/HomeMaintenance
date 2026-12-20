@@ -97,16 +97,16 @@ export function aandacht(contract) {
   return { toon: opzeg <= 14 ? 'rood' : 'amber', tekst, datum: contract.cancelBy }
 }
 
-// ---------- Jaaroverzicht ----------
-// Wat je per jaar kwijt bent (of verwacht kwijt te zijn), per categorie.
-// Per contract, per maand: liep het in die maand (al was het één dag), en welk bedrag gold toen
-// (op de eerste, of op de startdag als het later in de maand begon)? Begonnen op 30 januari =
-// januari telt mee; opgezegd per 1 januari = januari niet meer. Zelfde regel als
-// kosten_in_jaar in backend/lasten.py (voor de belasting).
+// ---------- Per maand ----------
+// Wat er per maand van een jaar afgaat. Per contract, per maand: liep het in die maand (al was
+// het één dag), en welk bedrag gold toen (op de eerste, of op de startdag als het later in de
+// maand begon)? Begonnen op 30 januari = januari telt mee; opgezegd per 1 januari = januari niet
+// meer. Zelfde regel als kosten_in_jaar in backend/lasten.py (voor de belasting).
 // - loopt vanaf de startdatum (of het eerste bedrag), tot het beëindigd is, of tot de
 //   einddatum als het daar stopt
-// - een bedrag per kwartaal of jaar telt als een twaalfde/derde deel per maand
-// Volgend jaar is een verwachting met de bedragen die je nu kent.
+// - een bedrag per kwartaal of jaar gaat af in de maand waarin het betaald wordt: gerekend vanaf
+//   de startmaand (of de maand van het eerste bedrag), elke 3 of 12 maanden
+// Een later jaar is een verwachting met de bedragen die je nu kent.
 
 const maandBegin = (jaar, maand) => Date.UTC(jaar, maand, 1)
 const tijd = (iso) => (iso ? new Date(iso).getTime() : null)
@@ -115,42 +115,31 @@ export function groepVan(contract) {
   return contract.category || SOORTEN[contract.kind].meervoud
 }
 
-function kostenInJaar(contract, jaar) {
-  const prijzen = [...contract.prices].sort((a, b) => tijd(a.since) - tijd(b.since))
-  if (prijzen.length === 0) return 0
-  const begin = tijd(contract.startDate) ?? tijd(prijzen[0].since)
-  const einde = tijd(contract.archivedAt) ?? (contract.renewal === 'ends' ? tijd(contract.endDate) : null)
-  let totaal = 0
-  for (let maand = 0; maand < 12; maand++) {
-    const eerste = maandBegin(jaar, maand)
-    const volgende = maandBegin(jaar, maand + 1) // Date.UTC rekent maand 12 om naar januari erna
-    if (begin >= volgende || (einde != null && einde <= eerste)) continue // liep deze maand geen dag
-    const peil = Math.max(eerste, begin)
-    const prijs = prijzen.filter((p) => tijd(p.since) <= peil).at(-1) ?? prijzen.find((p) => tijd(p.since) < volgende) ?? null
-    if (prijs) totaal += prijs.amount / PER[prijs.per].maanden
-  }
-  return Math.round(totaal)
-}
-
-// → { jaren: [2025, 2026, 2027], groepen: [{ titel, perJaar: { 2025: centen, ... } }], totaal: { 2025: centen } }
-export function jaaroverzicht(contracten, jaren) {
-  const groepen = {}
-  const totaal = Object.fromEntries(jaren.map((j) => [j, 0]))
-  for (const c of contracten) {
-    const titel = groepVan(c)
-    const groep = (groepen[titel] ??= { titel, perJaar: Object.fromEntries(jaren.map((j) => [j, 0])) })
-    for (const j of jaren) {
-      const kosten = kostenInJaar(c, j)
-      groep.perJaar[j] += kosten
-      totaal[j] += kosten
+// → [{ maand: 0..11, totaal, posten: [{ contract, bedrag, per }] }] (posten: grootste eerst)
+export function maandoverzicht(contracten, jaar) {
+  const maanden = Array.from({ length: 12 }, (_, maand) => ({ maand, totaal: 0, posten: [] }))
+  for (const contract of contracten) {
+    const prijzen = [...contract.prices].sort((a, b) => tijd(a.since) - tijd(b.since))
+    if (prijzen.length === 0) continue
+    const begin = tijd(contract.startDate) ?? tijd(prijzen[0].since)
+    const einde = tijd(contract.archivedAt) ?? (contract.renewal === 'ends' ? tijd(contract.endDate) : null)
+    const start = new Date(begin)
+    const startMaand = start.getUTCFullYear() * 12 + start.getUTCMonth()
+    for (const m of maanden) {
+      const eerste = maandBegin(jaar, m.maand)
+      const volgende = maandBegin(jaar, m.maand + 1) // Date.UTC rekent maand 12 om naar januari erna
+      if (begin >= volgende || (einde != null && einde <= eerste)) continue // liep deze maand geen dag
+      const peil = Math.max(eerste, begin)
+      const prijs = prijzen.filter((p) => tijd(p.since) <= peil).at(-1) ?? prijzen.find((p) => tijd(p.since) < volgende) ?? null
+      if (!prijs) continue
+      // Per kwartaal of jaar: alleen in de maanden waarin het afgaat
+      const elke = PER[prijs.per].maanden
+      if ((jaar * 12 + m.maand - startMaand) % elke !== 0) continue
+      m.posten.push({ contract, bedrag: prijs.amount, per: prijs.per })
+      m.totaal += prijs.amount
     }
   }
-  const huidig = new Date().getFullYear()
-  return {
-    jaren,
-    groepen: Object.values(groepen)
-      .filter((g) => jaren.some((j) => g.perJaar[j] > 0))
-      .sort((a, b) => (b.perJaar[huidig] ?? 0) - (a.perJaar[huidig] ?? 0)),
-    totaal,
-  }
+  for (const m of maanden) m.posten.sort((a, b) => b.bedrag - a.bedrag)
+  return maanden
 }
+
