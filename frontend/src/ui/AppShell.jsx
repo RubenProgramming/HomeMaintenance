@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { BanknotesIcon, Cog6ToothIcon, HomeIcon, PlusIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
 import { useThema } from '../hooks/useThema'
@@ -8,9 +8,11 @@ import RondgangSheet from './RondgangSheet'
 import ToevoegenSheet, { ApparaatKiezenSheet } from './ToevoegenSheet'
 import TaakSheet from './TaakSheet'
 import ContractSheet from './ContractSheet'
-import PostSheet from './PostSheet'
 import { standaardJaar } from '../utils/belasting'
 import { startKlaarAlsLeeg } from '../utils/start'
+
+// Formulier voor de belasting: pas laden als je het opent (zie ook de route in App.jsx)
+const PostSheet = lazy(() => import('./PostSheet'))
 import './AppShell.css'
 
 // Vier plekken: Mijn huis (je apparaten en wat er moet), Vaste lasten (contracten,
@@ -115,12 +117,14 @@ function AppShell() {
           {toevoegen?.taakVoor && <TaakSheet apparaat={toevoegen.taakVoor} onSluit={sluitToevoegen} />}
           {toevoegen === 'contract' && <ContractSheet onOpgeslagen={() => navigate('/lasten')} onSluit={sluitToevoegen} />}
           {toevoegen === 'belasting' && (
-            <PostSheet
-              jaar={standaardJaar()}
-              jaren={[new Date().getFullYear(), new Date().getFullYear() - 1]}
-              onOpgeslagen={(post) => navigate(`/belasting?jaar=${post.year}`)}
-              onSluit={sluitToevoegen}
-            />
+            <Suspense fallback={null}>
+              <PostSheet
+                jaar={standaardJaar()}
+                jaren={[new Date().getFullYear(), new Date().getFullYear() - 1]}
+                onOpgeslagen={(post) => navigate(`/belasting?jaar=${post.year}`)}
+                onSluit={sluitToevoegen}
+              />
+            </Suspense>
           )}
         </div>
       </AppContext.Provider>

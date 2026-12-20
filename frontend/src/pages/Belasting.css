@@ -61,6 +61,9 @@
 .belasting__rij--niet .rij__titel { color: var(--kl-tekst-zwak); text-decoration: line-through; }
 .belasting__vink { width: 20px; height: 20px; color: var(--kl-groen); }
 
+.belasting__download { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-1); margin-top: var(--r-6); font-size: var(--tekst-sm); }
+.belasting__download .btn { text-decoration: none; }
+
 .belasting__starters { display: flex; flex-direction: column; gap: var(--r-2); margin-bottom: var(--r-2); }
 
 @media (max-width: 767px) {

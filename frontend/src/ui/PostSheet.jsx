@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
-import { DocumentArrowUpIcon, XMarkIcon } from '@heroicons/react/20/solid'
-import { addPostDocument, createPost, updatePost } from '../api'
+import { DocumentArrowUpIcon, SparklesIcon, XMarkIcon } from '@heroicons/react/20/solid'
+import { addPostDocument, createPost, leesStuk, updatePost } from '../api'
 import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { naarCenten, naarInvoer } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, MAX_MB } from '../utils/belasting'
+import { ACCEPTEER, BELASTING_SOORTEN, voorbereiden } from '../utils/belasting'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './Belasting.css'
+import './ContractSheet.css' // kaart "Claude vult het in" (polis)
 
 function velden(post, jaar, soort) {
   const kind = post?.kind ?? soort ?? 'pension'
@@ -24,15 +25,45 @@ function velden(post, jaar, soort) {
   }
 }
 
+// Wat Claude las over het formulier heen leggen. Nieuw: alles wat hij vond. Bewerken: alleen
+// bedrag, datum en van wie (je eigen titel en soort blijven), notities als die nog leeg zijn.
+function metGelezen(form, gelezen, nieuw, jaren) {
+  const g = Object.fromEntries(Object.entries(gelezen).filter(([, v]) => v != null && v !== ''))
+  const uit = { ...form }
+  if (g.counterparty) uit.counterparty = g.counterparty
+  if (g.amount != null) uit.bedrag = naarInvoer(g.amount)
+  if (g.date) uit.date = naarInputDatum(g.date)
+  if (!form.notes && g.notes) uit.notes = g.notes
+  if (nieuw) {
+    if (g.kind) {
+      uit.kind = g.kind
+      uit.recurring = BELASTING_SOORTEN[g.kind].terugkerend
+    }
+    if (g.title) uit.title = g.title
+    if (g.year && jaren.includes(g.year)) uit.year = g.year
+    uit.periodic = Boolean(g.periodic)
+  }
+  return uit
+}
+
 // Post voor de belasting toevoegen (post = null) of bewerken.
 // Verplicht: soort en titel. Bedrag en documenten mogen later, dan staat hij als "verwacht"
 // op de checklist. Bij nieuw kun je meteen bestanden kiezen; die worden na het opslaan bewaard.
+// - Nieuw: kies bovenaan het stuk (PDF of foto), dan vult Claude het formulier in.
+// - voorinvulling: { gelezen, bron } wat Claude uit een bewaard document las (bij bewerken)
 // - jaren: waaruit je het belastingjaar kiest; jaar: het jaar dat je nu bekijkt
 // - onOpgeslagen(post)
-function PostSheet({ post = null, jaar, jaren, soort = null, onOpgeslagen, onSluit }) {
+function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = null, onOpgeslagen, onSluit }) {
   const nieuw = post === null
-  const [form, setForm] = useState(() => velden(post, jaar, soort))
+  const [form, setForm] = useState(() => {
+    const basis = velden(post, jaar, soort)
+    return voorinvulling ? metGelezen(basis, voorinvulling.gelezen, nieuw, jaren) : basis
+  })
   const [bestanden, setBestanden] = useState([])
+  // null | 'bezig' | { klaar: naam, jaar? } | { fout }
+  const [lezen, setLezen] = useState(voorinvulling ? { klaar: voorinvulling.bron, jaar: voorinvulling.gelezen.year } : null)
+  const leesKiezer = useRef(null)
+  const gekoppeld = Boolean(post?.linked) // bedrag komt uit Vaste lasten
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
   const kiezer = useRef(null)
@@ -47,13 +78,31 @@ function PostSheet({ post = null, jaar, jaren, soort = null, onOpgeslagen, onSlu
     setForm((f) => ({ ...f, kind, recurring: nieuw ? BELASTING_SOORTEN[kind].terugkerend : f.recurring }))
   }
 
-  function kiesBestanden(e) {
-    const gekozen = [...(e.target.files ?? [])]
+  async function kiesBestanden(e) {
+    const lijst = e.target.files
+    const { bestanden: klaar, fout: f } = await voorbereiden(lijst)
     e.target.value = ''
-    const teGroot = gekozen.find((f) => f.size > MAX_MB * 1024 * 1024)
-    if (teGroot) return setFout(`${teGroot.name} is groter dan ${MAX_MB} MB`)
+    if (f) return setFout(f)
     setFout(null)
-    setBestanden((b) => [...b, ...gekozen])
+    setBestanden((b) => [...b, ...klaar])
+  }
+
+  // Eén stuk kiezen en laten lezen; het wordt ook bewaard bij het opslaan
+  async function kiesEnLees(e) {
+    const { bestanden: klaar, fout: f } = await voorbereiden(e.target.files)
+    e.target.value = ''
+    if (f) return setLezen({ fout: f })
+    const [stuk] = klaar
+    if (!stuk) return
+    setBestanden((b) => [stuk, ...b])
+    setLezen('bezig')
+    try {
+      const gelezen = await leesStuk(stuk)
+      setForm((huidig) => metGelezen(huidig, gelezen, true, jaren))
+      setLezen({ klaar: stuk.name, jaar: gelezen.year })
+    } catch (err) {
+      setLezen({ fout: err.message })
+    }
   }
 
   async function opslaan(e, sluit) {
@@ -64,7 +113,7 @@ function PostSheet({ post = null, jaar, jaren, soort = null, onOpgeslagen, onSlu
       kind: form.kind,
       title: form.title,
       counterparty: form.counterparty || null,
-      amount,
+      ...(gekoppeld ? {} : { amount }),
       date: form.date ? vanInputDatum(form.date) : null,
       recurring: form.recurring,
       periodic: form.kind === 'gift' && form.periodic,
@@ -99,7 +148,7 @@ function PostSheet({ post = null, jaar, jaren, soort = null, onOpgeslagen, onSlu
       voet={({ sluit }) => (
         <>
           <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="post-form" className="btn btn--primair" disabled={bezig}>
+          <button type="submit" form="post-form" className="btn btn--primair" disabled={bezig || lezen === 'bezig'}>
             {bezig ? 'Opslaan…' : nieuw ? 'Toevoegen' : 'Opslaan'}
           </button>
         </>
@@ -107,6 +156,38 @@ function PostSheet({ post = null, jaar, jaren, soort = null, onOpgeslagen, onSlu
     >
       {({ sluit }) => (
         <form id="post-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
+          {(nieuw || lezen) && (
+            <div className={`polis ${lezen?.fout ? 'polis--fout' : ''}`}>
+              <input ref={leesKiezer} type="file" accept={ACCEPTEER} hidden onChange={kiesEnLees} />
+              {lezen === 'bezig' ? (
+                <p className="polis__tekst">
+                  <SparklesIcon aria-hidden className="polis__bezig" />
+                  Claude leest het stuk… <span className="zwak-tekst">een paar tellen</span>
+                </p>
+              ) : lezen?.klaar ? (
+                <p className="polis__tekst">
+                  <SparklesIcon aria-hidden />
+                  <span>
+                    Ingevuld uit <strong>{lezen.klaar}</strong>. Controleer {nieuw ? 'de gegevens' : 'bedrag en datum'}.
+                    {lezen.jaar && lezen.jaar !== Number(form.year) && <> Let op: het stuk gaat over {lezen.jaar}.</>}
+                  </span>
+                </p>
+              ) : (
+                <>
+                  <p className="polis__tekst">
+                    <DocumentArrowUpIcon aria-hidden />
+                    <span>
+                      {lezen?.fout ? <>{lezen.fout}. Vul het zelf in; het stuk wordt wel bewaard.</> : <>Heb je het stuk al (PDF of foto)? Dan vult Claude dit formulier voor je in.</>}
+                    </span>
+                  </p>
+                  <button type="button" className="btn" onClick={() => leesKiezer.current?.click()}>
+                    Kies stuk
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
           <div className="veld">
             <span className="veld__label" id="post-soort">Soort</span>
             <div className="keuzes" role="radiogroup" aria-labelledby="post-soort">
@@ -161,8 +242,16 @@ function PostSheet({ post = null, jaar, jaren, soort = null, onOpgeslagen, onSlu
               <span className="veld__label">Bedrag <small>optioneel</small></span>
               <span className="invoer-groep">
                 <span className="invoer-groep__voor">€</span>
-                <input className="invoer cijfers" inputMode="decimal" value={form.bedrag} onChange={(e) => zet('bedrag', e.target.value)} placeholder="0,00" />
+                <input
+                  className="invoer cijfers"
+                  inputMode="decimal"
+                  value={form.bedrag}
+                  onChange={(e) => zet('bedrag', e.target.value)}
+                  placeholder="0,00"
+                  disabled={gekoppeld}
+                />
               </span>
+              {gekoppeld && <span className="veld__hint">Rekent mee uit Vaste lasten</span>}
             </label>
             <label className="veld">
               <span className="veld__label">Datum <small>optioneel</small></span>

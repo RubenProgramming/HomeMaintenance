@@ -1,3 +1,8 @@
+import csv
+import io
+import re
+import tempfile
+import zipfile
 from datetime import datetime, timezone
 from urllib.parse import quote
 
@@ -5,12 +10,13 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from belasting import zet_klaar
-from database import documenten, tax_items_col
+from belasting import koppel_contracten, zet_klaar
+from database import contracts_col, documenten, tax_items_col
 from handleiding import MAX_BYTES, lees_pdf
 from helpers import find_or_404, parse_object_id
 from lasten import vandaag
 from models import TaxItem, TaxItemUpdate, TaxItemWrite
+from stukken import lees_stuk
 
 router = APIRouter(tags=["Belasting"])
 
@@ -60,6 +66,7 @@ def belastingjaren():
 @router.get("/tax/items", response_model=list[TaxItem])
 def posten(year: int):
     zet_klaar(year, vandaag().year)
+    koppel_contracten(year, vandaag().year)
     return list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
 
 
@@ -84,12 +91,15 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
 
 @router.delete("/tax/items/{item_id}", status_code=204)
 def post_verwijderen(item_id: str):
-    """Weg, met de documenten. Kwam hij van vorig jaar, dan komt hij ook niet meer terug
-    (anders zet zet_klaar hem meteen opnieuw klaar). Alleen dit jaar overslaan: status skipped."""
+    """Weg, met de documenten. Kwam hij van vorig jaar of uit Vaste lasten, dan komt hij ook niet
+    meer terug (anders zet de backend hem meteen opnieuw klaar). Alleen dit jaar overslaan: status skipped."""
     oid = parse_object_id(item_id, "id")
     huidig = _post(oid)
     if huidig.get("sourceId"):
         tax_items_col.update_one({"_id": huidig["sourceId"]}, {"$set": {"recurring": False}})
+    if huidig.get("linked"):
+        # Uit Vaste lasten: anders komt hij meteen terug. Het contract telt dan niet meer mee.
+        contracts_col.update_one({"_id": huidig["contractId"]}, {"$set": {"taxKind": None}})
     tax_items_col.delete_one({"_id": oid})
     for document in huidig.get("documents", []):
         _weg(document["fileId"])
@@ -104,10 +114,7 @@ def document_toevoegen(item_id: str, bestand: UploadFile = File()):
     huidig = _post(oid)
     if len(huidig.get("documents", [])) >= 20:
         raise HTTPException(status_code=422, detail="Maximaal 20 documenten per post")
-    data = bestand.file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Dit bestand is groter dan 30 MB")
-    soort = _soort_bestand(data)
+    data, soort = _lees_upload(bestand)
     naam = (bestand.filename or "document")[:200]
     pages = len(lees_pdf(data)) if soort == "application/pdf" else None
     file_id = documenten.upload_from_stream(naam, data, metadata={"taxItemId": oid, "contentType": soort})
@@ -120,6 +127,20 @@ def document_toevoegen(item_id: str, bestand: UploadFile = File()):
         wijziging["$set"] = {"status": "received"}
     tax_items_col.update_one({"_id": oid}, wijziging)
     return _post(oid)
+
+
+def _lees_upload(bestand: UploadFile) -> tuple[bytes, str]:
+    data = bestand.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Dit bestand is groter dan 30 MB")
+    return data, _soort_bestand(data)
+
+
+@router.post("/tax/lezen")
+def stuk_lezen(bestand: UploadFile = File()):
+    """Claude leest een jaaropgave, kwitantie of rekening en geeft de gegevens voor het formulier
+    terug. Er wordt niets opgeslagen; dat gebeurt pas als je de post opslaat."""
+    return lees_stuk(*_lees_upload(bestand))
 
 
 def _document(oid, file_id: str) -> dict:
@@ -154,3 +175,86 @@ def document_verwijderen(item_id: str, file_id: str):
     tax_items_col.update_one({"_id": oid}, {"$pull": {"documents": {"fileId": document["fileId"]}}})
     _weg(document["fileId"])
     return _post(oid)
+
+
+@router.post("/tax/items/{item_id}/documents/{file_id}/lezen")
+def document_uitlezen(item_id: str, file_id: str, opnieuw: bool = False):
+    """Claude leest een bewaard document. Het antwoord wordt bewaard: nog een keer opvragen kost
+    niets, tenzij opnieuw=true."""
+    oid = parse_object_id(item_id, "id")
+    document = _document(oid, file_id)
+    if document.get("suggestions") and not opnieuw:
+        return document["suggestions"]
+    gegevens = lees_stuk(documenten.open_download_stream(document["fileId"]).read(), document["contentType"])
+    tax_items_col.update_one(
+        {"_id": oid, "documents.fileId": document["fileId"]}, {"$set": {"documents.$.suggestions": gegevens}}
+    )
+    return gegevens
+
+
+# ---------- Alles van een jaar downloaden (ZIP) ----------
+
+SOORT_MAPPEN = {
+    "pension": "Pensioen en lijfrente", "gift": "Giften", "care": "Zorgkosten",
+    "home": "Woning", "bank": "Bank en beleggen", "other": "Overig",
+}
+STATUS_TEKST = {"expected": "verwacht", "received": "binnen", "skipped": "niet nodig"}
+
+
+def _bestandsnaam(tekst: str) -> str:
+    """Veilig als naam in een ZIP (Windows en Mac): geen / \\ : * ? " < > |"""
+    veilig = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", tekst)
+    return re.sub(r"\s+", " ", veilig).strip(" .")[:120] or "document"
+
+
+@router.get("/tax/years/{year}/zip")
+def jaar_downloaden(year: int):
+    """Alle documenten van een belastingjaar: per soort een map, plus overzicht.csv
+    (opent in Excel) met elke post, het bedrag en welke bestanden erbij horen."""
+    zet_klaar(year, vandaag().year)
+    koppel_contracten(year, vandaag().year)
+    posten = list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
+
+    # Tijdelijk bestand (tot 20 MB in het geheugen, daarboven op schijf), daarna in stukjes
+    # versturen: zo past ook een groot jaar (Cloud Run weigert antwoorden boven 32 MB in één keer).
+    uit = tempfile.SpooledTemporaryFile(max_size=20 * 1024 * 1024)
+    regels = io.StringIO()
+    schrijver = csv.writer(regels, delimiter=";")  # puntkomma: Nederlandse Excel
+    schrijver.writerow(["Soort", "Wat", "Van", "Bedrag", "Datum", "Status", "Periodiek", "Notities", "Bestanden"])
+    gebruikt = set()
+    with zipfile.ZipFile(uit, "w") as zf:
+        for post in posten:
+            map_ = f"{list(SOORT_MAPPEN).index(post['kind']) + 1} {SOORT_MAPPEN[post['kind']]}"
+            namen = []
+            for document in post.get("documents", []):
+                # Titel ingekort, bestandsnaam heel (dan blijft .pdf of .jpg er altijd aan)
+                naam = f"{_bestandsnaam(post['title'])[:60]} - {_bestandsnaam(document['filename'])}"
+                stam, punt, ext = naam.rpartition(".")
+                pad, n = f"{map_}/{naam}", 2
+                while pad.lower() in gebruikt:  # zelfde naam twee keer: nummer erachter
+                    pad, n = f"{map_}/{stam or naam} ({n}){punt}{ext if stam else ''}", n + 1
+                gebruikt.add(pad.lower())
+                try:
+                    data = documenten.open_download_stream(document["fileId"]).read()
+                except NoFile:
+                    continue
+                # PDF en foto's zijn al gecomprimeerd: alleen opslaan, dat is sneller
+                zf.writestr(pad, data, compress_type=zipfile.ZIP_STORED)
+                namen.append(pad)
+            bedrag = post.get("amount")
+            datum = post.get("date")
+            schrijver.writerow([
+                SOORT_MAPPEN[post["kind"]], post["title"], post.get("counterparty") or "",
+                f"{bedrag / 100:.2f}".replace(".", ",") if bedrag is not None else "",
+                datum.strftime("%d-%m-%Y") if datum else "", STATUS_TEKST[post["status"]],
+                "ja" if post.get("periodic") else "", (post.get("notes") or "").replace("\n", " "),
+                ", ".join(namen),
+            ])
+        # BOM vooraan: dan herkent Excel de é en ë goed
+        zf.writestr("overzicht.csv", "\ufeff" + regels.getvalue(), compress_type=zipfile.ZIP_DEFLATED)
+    uit.seek(0)
+    return StreamingResponse(
+        iter(lambda: uit.read(256 * 1024), b""),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="belasting-{year}.zip"'},
+    )

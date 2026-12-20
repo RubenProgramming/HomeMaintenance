@@ -11,6 +11,7 @@ import {
   updateContract,
 } from '../api'
 import { formatDatum, vandaagInput, vanInputDatum } from '../utils/datum'
+import { BELASTING_SOORTEN } from '../utils/belasting'
 import { PER, SOORTEN, aandacht, euro, loopt, looptijdTekst, naarCenten, opgezegdPer, termijn } from '../utils/geld'
 import Sheet from './Sheet'
 import Popmenu from './Popmenu'
@@ -84,6 +85,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
     ['Nummer', contract.reference],
     ['Looptijd', looptijdTekst(contract)],
     ['Begonnen', contract.startDate && formatDatum(contract.startDate)],
+    ['Belasting', contract.taxKind && `Telt mee bij ${BELASTING_SOORTEN[contract.taxKind].label.toLowerCase()}`],
     // Opgezegd of beëindigd: verlengen en opzeggen speelt niet meer
     ...(contract.archivedAt
       ? [[beeindigd ? 'Beëindigd per' : 'Opgezegd per', formatDatum(contract.archivedAt)]]

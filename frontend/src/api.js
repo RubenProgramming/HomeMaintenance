@@ -228,3 +228,17 @@ export async function getPostDocumentPdf(id, fileId) {
   if (!response.ok) throw new Error(`Server gaf ${response.status}`)
   return response.arrayBuffer()
 }
+
+// Claude leest een jaaropgave, kwitantie of rekening (PDF of foto); er wordt niets opgeslagen.
+// → { kind, title, counterparty, amount, date, year, periodic, notes }
+export function leesStuk(bestand) {
+  const formulier = new FormData()
+  formulier.append('bestand', bestand)
+  return verzoek('/tax/lezen', { methode: 'POST', body: formulier })
+}
+// Claude leest een bewaard document (antwoord wordt bewaard; opnieuw = nog een keer laten lezen)
+export const leesPostDocument = (id, fileId, opnieuw = false) =>
+  verzoek(`/tax/items/${id}/documents/${fileId}/lezen?opnieuw=${opnieuw}`, { methode: 'POST' })
+
+// Alles van een jaar als ZIP: per soort een map met de documenten, plus overzicht.csv
+export const belastingZipUrl = (jaar) => `${BASIS}/tax/years/${jaar}/zip`

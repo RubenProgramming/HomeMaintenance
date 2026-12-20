@@ -260,6 +260,7 @@ class ContractDocument(BaseModel):
     suggestions: dict | None = None   # wat Claude uit het document las
 
 
+TaxKind = Literal["pension", "gift", "care", "home", "bank", "other"]
 RenewUnit = Literal["months", "years"]
 NoticeUnit = Literal["days", "weeks", "months"]
 
@@ -285,6 +286,7 @@ class Contract(BaseModel):
     notes: str | None = None
     links: list[Link] = []
     document: ContractDocument | None = None
+    taxKind: TaxKind | None = None     # telt mee voor de belasting (als post bij Belasting)
     archivedAt: datetime | None = None  # beëindigd
     # Uitgerekend door de backend (lasten.py), niet opgeslagen:
     currentPrice: Price | None = None
@@ -312,6 +314,7 @@ class ContractWrite(BaseModel):
     noticeUnit: NoticeUnit | None = None
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=[], max_length=20)
+    taxKind: TaxKind | None = None
 
 
 class ContractUpdate(BaseModel):
@@ -332,11 +335,11 @@ class ContractUpdate(BaseModel):
     noticeUnit: NoticeUnit | None = None
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=None, max_length=20)
+    taxKind: TaxKind | None = None
 
 
 # BELASTING (stukken verzamelen voor de aangifte inkomstenbelasting, zie routers/belasting.py)
 
-TaxKind = Literal["pension", "gift", "care", "home", "bank", "other"]
 TaxStatus = Literal["expected", "received", "skipped"]
 
 
@@ -348,6 +351,7 @@ class TaxDocument(BaseModel):
     size: int
     pages: int | None = None           # alleen bij PDF
     uploadedAt: datetime
+    suggestions: dict | None = None    # wat Claude uit het document las
 
 
 class TaxItem(BaseModel):
@@ -365,6 +369,8 @@ class TaxItem(BaseModel):
     notes: str | None = None
     documents: list[TaxDocument] = []
     sourceId: pyObjectId | None = None  # klaargezet vanuit deze post van vorig jaar
+    contractId: pyObjectId | None = None  # uit Vaste lasten: van dit contract
+    linked: bool = False               # het bedrag rekent mee met het contract (telt het nog mee)
 
 
 class TaxItemWrite(BaseModel):

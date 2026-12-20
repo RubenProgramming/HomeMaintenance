@@ -1,13 +1,13 @@
 import { useContext, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { DocumentArrowUpIcon, PlusIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
+import { ArrowDownTrayIcon, DocumentArrowUpIcon, PlusIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
 import { CheckIcon } from '@heroicons/react/20/solid'
-import { addPostDocument, createPost, getBelastingjaren, getPosten } from '../api'
+import { addPostDocument, belastingZipUrl, createPost, getBelastingjaren, getPosten } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, MAX_MB, overzicht, standaardJaar } from '../utils/belasting'
+import { ACCEPTEER, BELASTING_SOORTEN, overzicht, standaardJaar, voorbereiden } from '../utils/belasting'
 import Kop from '../ui/Kop'
 import PostPaneel from '../ui/PostPaneel'
 import PostSheet from '../ui/PostSheet'
@@ -37,7 +37,7 @@ function Belasting() {
   const [params, setParams] = useSearchParams()
   const jaar = Number(params.get('jaar')) || standaardJaar()
   const [paneelId, setPaneelId] = useState(null)
-  const [formulier, setFormulier] = useState(null) // null | { soort? } (nieuw) | { post } (bewerken)
+  const [formulier, setFormulier] = useState(null) // null | { soort? } (nieuw) | { post, voorinvulling? } (bewerken)
   const [uploadVoor, setUploadVoor] = useState(null) // post waarvoor de bestandskiezer open is
   const [bezigMet, setBezigMet] = useState(null) // id van de post die nu uploadt
   const kiezer = useRef(null)
@@ -72,6 +72,7 @@ function Belasting() {
   const formulierSheet = formulier && (
     <PostSheet
       post={formulier.post ?? null}
+      voorinvulling={formulier.voorinvulling ?? null}
       soort={formulier.soort}
       jaar={jaar}
       jaren={jaren}
@@ -97,12 +98,11 @@ function Belasting() {
   }
 
   async function uploadGekozen(e) {
-    const gekozen = [...(e.target.files ?? [])]
+    const { bestanden: gekozen, fout: f } = await voorbereiden(e.target.files)
     e.target.value = ''
     const post = uploadVoor
+    if (f) return toon({ tekst: f })
     if (!post || gekozen.length === 0) return
-    const teGroot = gekozen.find((f) => f.size > MAX_MB * 1024 * 1024)
-    if (teGroot) return toon({ tekst: `${teGroot.name} is groter dan ${MAX_MB} MB` })
     setBezigMet(post._id)
     try {
       for (const f of gekozen) await addPostDocument(post._id, f)
@@ -227,6 +227,15 @@ function Belasting() {
               )
             })}
           </div>
+
+          {/* Voor als de Belastingdienst iets opvraagt, of om alles bij de hand te hebben bij de aangifte */}
+          <div className="belasting__download">
+            <a className="btn btn--stil" href={belastingZipUrl(jaar)} download={`belasting-${jaar}.zip`}>
+              <ArrowDownTrayIcon aria-hidden />
+              Alles van {jaar} downloaden (ZIP)
+            </a>
+            <span className="zwak-tekst">Per soort een map met de documenten, en een overzicht dat je in Excel opent.</span>
+          </div>
         </>
       )}
 
@@ -234,7 +243,7 @@ function Belasting() {
         <PostPaneel
           key={paneelPost._id}
           post={paneelPost}
-          onBewerk={() => setFormulier({ post: paneelPost })}
+          onBewerk={(voorinvulling) => setFormulier({ post: paneelPost, voorinvulling })}
           onGewijzigd={(tekst) => {
             herlaad()
             if (tekst) toon({ tekst })

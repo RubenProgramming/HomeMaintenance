@@ -116,6 +116,7 @@ CONTRACTS_SCHEMA = {
             "notes": {"bsonType": ["string", "null"]},
             "links": {"bsonType": "array"},
             "document": {"bsonType": ["object", "null"]},
+            "taxKind": {"enum": ["pension", "gift", "care", "home", "bank", "other", None]},
             "notified": {"bsonType": "array"},
             "archivedAt": {"bsonType": ["date", "null"]},
         },
@@ -139,6 +140,8 @@ TAX_ITEMS_SCHEMA = {
             "notes": {"bsonType": ["string", "null"]},
             "documents": {"bsonType": "array"},
             "sourceId": {"bsonType": ["objectId", "null"]},
+            "contractId": {"bsonType": ["objectId", "null"]},
+            "linked": {"bsonType": "bool"},
         },
     }
 }
@@ -207,4 +210,8 @@ def init_db():
     # Een terugkerende post staat per jaar maar één keer klaar (ook als twee verzoeken tegelijk komen)
     tax_items_col.create_index(
         [("year", 1), ("sourceId", 1)], unique=True, partialFilterExpression={"sourceId": {"$type": "objectId"}}
+    )
+    # Een contract uit Vaste lasten staat per jaar maar één keer bij Belasting
+    tax_items_col.create_index(
+        [("year", 1), ("contractId", 1)], unique=True, partialFilterExpression={"contractId": {"$type": "objectId"}}
     )

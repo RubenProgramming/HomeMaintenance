@@ -8,7 +8,8 @@ from datetime import date
 
 from pymongo.errors import DuplicateKeyError
 
-from database import tax_items_col
+from database import contracts_col, tax_items_col
+from lasten import kosten_in_jaar
 
 # Wat er van een post meegaat naar volgend jaar. Bedrag, datum en documenten niet: die zijn per jaar.
 MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes")
@@ -47,6 +48,48 @@ def zet_klaar(jaar: int, huidig_jaar: int) -> int:
     return nieuw
 
 
+def koppel_contracten(jaar: int, huidig_jaar: int) -> None:
+    """Contracten uit Vaste lasten die meetellen voor de belasting (taxKind) als post in `jaar`.
+
+    Het bedrag is wat je dat jaar aan het contract betaalt en rekent steeds opnieuw mee (een
+    nieuw bedrag in Vaste lasten = een nieuw bedrag hier). Titel, status en documenten zijn van
+    jou. Telt een contract niet meer mee, dan verdwijnt de post, tenzij er al documenten bij zitten:
+    dan blijft hij staan en rekent het bedrag niet meer mee (linked = False). Zet je het contract
+    later weer aan, dan is het dezelfde post (contractId blijft bewaard).
+    """
+    if jaar > huidig_jaar:
+        return
+    gekoppeld = set()
+    for contract in contracts_col.find({"taxKind": {"$ne": None}}):
+        kosten = kosten_in_jaar(contract, jaar)
+        if kosten <= 0:
+            continue
+        gekoppeld.add(contract["_id"])
+        try:
+            tax_items_col.update_one(
+                {"year": jaar, "contractId": contract["_id"]},
+                {
+                    "$set": {"amount": kosten, "kind": contract["taxKind"], "linked": True},
+                    "$setOnInsert": {
+                        "title": contract["name"], "counterparty": contract.get("provider"), "date": None,
+                        "status": "expected", "recurring": False, "periodic": False, "notes": None,
+                        "documents": [], "sourceId": None,
+                    },
+                },
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            pass  # tegelijk door een ander verzoek aangemaakt
+    for post in tax_items_col.find({"year": jaar, "contractId": {"$ne": None}}):
+        if post["contractId"] in gekoppeld:
+            continue
+        if post.get("documents"):
+            if post.get("linked"):
+                tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"linked": False}})
+        else:
+            tax_items_col.delete_one({"_id": post["_id"]})
+
+
 def herinnering(op: date) -> tuple[str, str, str] | None:
     """(sleutel, titel, tekst) als er vandaag een herinnering hoort, anders None.
 
@@ -58,6 +101,7 @@ def herinnering(op: date) -> tuple[str, str, str] | None:
         return None
     jaar = op.year - 1
     zet_klaar(jaar, op.year)
+    koppel_contracten(jaar, op.year)
     verwacht = list(tax_items_col.find({"year": jaar, "status": "expected"}, {"title": 1}).sort("title", 1))
     if not verwacht:
         return None

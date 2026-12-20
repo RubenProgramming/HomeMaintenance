@@ -33,3 +33,9 @@
 .post__documenten { display: flex; flex-direction: column; gap: var(--r-2); margin: 0; padding: 0; list-style: none; }
 .post__geen { margin: 0; font-size: var(--tekst-sm); }
 .post__foto { display: block; max-width: 100%; margin: 0 auto; border-radius: var(--hoek); }
+/* Alleen een "…"-menu naast de naam: op mobiel op één regel houden (bij contracten staat er
+   ook een knop "Gegevens uitlezen", daar mag het wel onder elkaar) */
+@media (max-width: 767px) {
+  .post__documenten .contract__document { flex-wrap: nowrap; }
+  .post__documenten .contract__document-naam { flex-basis: auto; }
+}

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import {
   ArrowPathIcon,
   ArrowTopRightOnSquareIcon,
@@ -7,25 +8,28 @@ import {
   NoSymbolIcon,
   PencilSquareIcon,
   PhotoIcon,
+  SparklesIcon,
   TrashIcon,
 } from '@heroicons/react/20/solid'
-import { addPostDocument, deletePost, deletePostDocument, getPostDocumentPdf, postDocumentUrl, updatePost } from '../api'
+import { addPostDocument, deletePost, deletePostDocument, getPostDocumentPdf, leesPostDocument, postDocumentUrl, updatePost } from '../api'
 import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, MAX_MB, STATUS, isAfbeelding } from '../utils/belasting'
+import { ACCEPTEER, BELASTING_SOORTEN, STATUS, isAfbeelding, voorbereiden } from '../utils/belasting'
 import Sheet from './Sheet'
 import Popmenu from './Popmenu'
 import './ContractPaneel.css'
 import './Belasting.css'
+import './ContractSheet.css' // polis__bezig
 
 // pdf.js is groot: pas laden als je een PDF opent (zelfde lezer als bij handleidingen)
 const PdfLezer = lazy(() => import('./HandleidingLezer'))
 
 // Wat je ziet als je op een post tikt: bedrag, status, de documenten en wat je ermee kunt.
-// Props: post, onBewerk, onGewijzigd(tekst?), onSluit
+// Props: post, onBewerk(voorinvulling?), onGewijzigd(tekst?), onSluit
 function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
   const [fout, setFout] = useState(null)
   const [uploaden, setUploaden] = useState(false)
+  const [leest, setLeest] = useState(null) // fileId dat Claude nu leest
   const [open, setOpen] = useState(null) // document dat je bekijkt
   const kiezer = useRef(null)
   const soort = BELASTING_SOORTEN[post.kind]
@@ -42,11 +46,23 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
     }
   }
 
+  // Claude leest het document; daarna opent het formulier met bedrag en datum ingevuld
+  async function uitlezen(d) {
+    setFout(null)
+    setLeest(d.fileId)
+    try {
+      const gelezen = await leesPostDocument(post._id, d.fileId)
+      onBewerk({ gelezen, bron: d.filename })
+    } catch (err) {
+      setFout(err.message)
+    }
+    setLeest(null)
+  }
+
   async function kiesBestanden(e) {
-    const gekozen = [...(e.target.files ?? [])]
+    const { bestanden: gekozen, fout: f } = await voorbereiden(e.target.files)
     e.target.value = ''
-    const teGroot = gekozen.find((f) => f.size > MAX_MB * 1024 * 1024)
-    if (teGroot) return setFout(`${teGroot.name} is groter dan ${MAX_MB} MB`)
+    if (f) return setFout(f)
     if (gekozen.length === 0) return
     setUploaden(true)
     await doe(async () => {
@@ -80,6 +96,12 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                 <strong>Nog niet binnen.</strong> Voeg het document toe zodra je het hebt. {soort.hint}
               </p>
             )}
+            {post.linked && (
+              <p className="contract__let-op contract__let-op--stil">
+                Uit <Link to="/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
+                {post.year >= new Date().getFullYear() ? ' (verwacht, tot het eind van het jaar)' : ''} en rekent vanzelf mee.
+              </p>
+            )}
             {post.status === 'skipped' && (
               <p className="contract__let-op contract__let-op--stil">Dit jaar niet nodig. Telt niet mee in je lijst.</p>
             )}
@@ -111,9 +133,9 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                     return (
                       <li key={d.fileId} className="contract__document">
                         <button type="button" className="contract__document-naam" onClick={() => setOpen(d)}>
-                          <Icoon aria-hidden />
+                          {leest === d.fileId ? <SparklesIcon aria-hidden className="polis__bezig" /> : <Icoon aria-hidden />}
                           <span>
-                            <strong>{d.filename}</strong>
+                            <strong>{leest === d.fileId ? 'Claude leest…' : d.filename}</strong>
                             <span className="zwak-tekst cijfers">
                               {d.pages ? `${d.pages} ${d.pages === 1 ? 'pagina' : "pagina's"} · ` : isAfbeelding(d) ? 'foto · ' : ''}
                               {formatDatum(d.uploadedAt)}
@@ -123,6 +145,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                         <Popmenu
                           label={`Acties voor ${d.filename}`}
                           items={[
+                            { label: 'Gegevens uitlezen', icoon: SparklesIcon, onKies: () => uitlezen(d) },
                             {
                               label: 'Openen in nieuw tabblad',
                               icoon: ArrowTopRightOnSquareIcon,
@@ -154,7 +177,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
             {fout && <p className="formfout">{fout}</p>}
 
             <div className="contract__acties">
-              <button type="button" className="btn" onClick={onBewerk}>
+              <button type="button" className="btn" onClick={() => onBewerk()}>
                 <PencilSquareIcon aria-hidden />
                 Bewerken
               </button>
@@ -174,7 +197,11 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                 type="button"
                 className="btn btn--stil contract__gevaar"
                 onClick={() => {
-                  const terug = post.sourceId ? ' Hij komt ook volgend jaar niet meer terug.' : ''
+                  const terug = post.linked
+                    ? ' Het contract telt dan niet meer mee voor de belasting.'
+                    : post.sourceId
+                      ? ' Hij komt ook volgend jaar niet meer terug.'
+                      : ''
                   const docs = post.documents.length ? `, met ${post.documents.length === 1 ? 'het document' : `${post.documents.length} documenten`}` : ''
                   if (window.confirm(`${post.title} verwijderen${docs}?${terug} Dit kan niet ongedaan worden.`)) {
                     doe(() => deletePost(post._id), `${post.title} verwijderd`, sluit)

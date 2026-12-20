@@ -63,6 +63,29 @@ def huidige_prijs(prijzen: list[dict], op: date | None = None) -> dict | None:
     return ingegaan[-1] if ingegaan else gesorteerd[0]
 
 
+def kosten_in_jaar(contract: dict, jaar: int) -> int:
+    """Wat je in een kalenderjaar aan dit contract betaalt (of verwacht te betalen), in centen.
+
+    Per maand: liep het op de eerste van die maand, en welk bedrag gold toen? Loopt vanaf de
+    startdatum (of het eerste bedrag) tot het beëindigd is, of tot de einddatum als het daar stopt.
+    Zelfde regel als het jaaroverzicht in de app (frontend/src/utils/geld.js).
+    """
+    prijzen = sorted(contract.get("prices") or [], key=lambda p: als_dag(p["since"]))
+    if not prijzen:
+        return 0
+    begin = als_dag(contract.get("startDate")) or als_dag(prijzen[0]["since"])
+    einde = als_dag(contract.get("archivedAt")) or (als_dag(contract.get("endDate")) if contract.get("renewal") == "ends" else None)
+    totaal = 0.0
+    for maand in range(1, 13):
+        dag = date(jaar, maand, 1)
+        if dag < begin or (einde and dag >= einde):
+            continue
+        geldend = [p for p in prijzen if als_dag(p["since"]) <= dag]
+        if geldend:
+            totaal += geldend[-1]["amount"] / MAANDEN_PER[geldend[-1]["per"]]
+    return round(totaal)
+
+
 def per_maand(prijs: dict | None) -> int:
     """Bedrag omgerekend naar per maand, in centen (afgerond)."""
     if not prijs:

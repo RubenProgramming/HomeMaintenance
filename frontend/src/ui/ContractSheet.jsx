@@ -4,6 +4,7 @@ import { addContractDocument, createContract, createRekening, getContracten, get
 import { useApi } from '../hooks/useApi'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { CATEGORIEEN, PER, SOORTEN, euro, naarCenten, naarInvoer } from '../utils/geld'
+import { BELASTING_SOORTEN } from '../utils/belasting'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './ContractSheet.css'
@@ -40,6 +41,7 @@ function velden(contract, gelezen) {
     noticeEvery: bron.noticeEvery ?? '',
     noticeUnit: bron.noticeUnit ?? 'months',
     notes: bron.notes ?? '',
+    taxKind: contract?.taxKind ?? '',
   }
 }
 
@@ -127,6 +129,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
         noticeEvery: opzeg,
         noticeUnit: opzeg ? form.noticeUnit : null,
         notes: form.notes.trim() || null,
+        taxKind: form.taxKind || null,
       }
       if (nieuw) gegevens.prices = [{ amount: centen, per: form.per, since: vanInputDatum(form.vanaf) }]
       if (!nieuw && anderBedrag && bedragOvernemen) {
@@ -294,6 +297,17 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             <label className="veld">
               <span className="veld__label">Polis-, klant- of contractnummer <small>optioneel</small></span>
               <input className="invoer" name="reference" value={form.reference} onChange={wijzig} maxLength={80} />
+            </label>
+            {/* Bijv. een lijfrente of periodieke gift: het jaarbedrag komt dan vanzelf bij Belasting */}
+            <label className="veld">
+              <span className="veld__label">Telt mee voor de belasting <small>optioneel</small></span>
+              <select className="invoer" name="taxKind" value={form.taxKind} onChange={wijzig}>
+                <option value="">Nee</option>
+                {Object.entries(BELASTING_SOORTEN).map(([id, { label }]) => (
+                  <option key={id} value={id}>Ja, bij {label.toLowerCase()}</option>
+                ))}
+              </select>
+              {form.taxKind && <span className="veld__hint">Wat je per jaar betaalt, staat vanzelf bij Belasting. Daar voeg je de jaaropgave of het betaalbewijs toe.</span>}
             </label>
           </fieldset>
 
