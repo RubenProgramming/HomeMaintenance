@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from belasting import koppel_contracten, zet_klaar
+from belasting import koppel_contracten, schuif_door, zet_klaar
 from database import contracts_col, documenten, tax_items_col
 from handleiding import MAX_BYTES, lees_pdf
 from helpers import find_or_404, parse_object_id
@@ -67,6 +67,7 @@ def belastingjaren():
 def posten(year: int):
     zet_klaar(year, vandaag().year)
     koppel_contracten(year, vandaag().year)
+    schuif_door(year)
     return list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
 
 
@@ -196,8 +197,14 @@ def document_uitlezen(item_id: str, file_id: str, opnieuw: bool = False):
 
 SOORT_MAPPEN = {
     "pension": "Pensioen en lijfrente", "gift": "Giften", "care": "Zorgkosten",
-    "home": "Woning", "bank": "Bank en beleggen", "other": "Overig",
+    "home": "Woning", "bank": "Bezit en schulden", "other": "Overig",
 }
+BOX3_TEKST = {"bank": "bankrekening", "investment": "beleggingen", "debt": "schuld"}
+AKTE_TEKST = {"notarial": "notarieel", "private": "onderhands"}
+
+
+def _euro(centen) -> str:
+    return f"{centen / 100:.2f}".replace(".", ",") if centen is not None else ""
 STATUS_TEKST = {"expected": "verwacht", "received": "binnen", "skipped": "niet nodig"}
 
 
@@ -213,6 +220,7 @@ def jaar_downloaden(year: int):
     (opent in Excel) met elke post, het bedrag en welke bestanden erbij horen."""
     zet_klaar(year, vandaag().year)
     koppel_contracten(year, vandaag().year)
+    schuif_door(year)
     posten = list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
 
     # Tijdelijk bestand (tot 20 MB in het geheugen, daarboven op schijf), daarna in stukjes
@@ -220,7 +228,12 @@ def jaar_downloaden(year: int):
     uit = tempfile.SpooledTemporaryFile(max_size=20 * 1024 * 1024)
     regels = io.StringIO()
     schrijver = csv.writer(regels, delimiter=";")  # puntkomma: Nederlandse Excel
-    schrijver.writerow(["Soort", "Wat", "Van", "Bedrag", "Datum", "Status", "Periodiek", "Notities", "Bestanden"])
+    schrijver.writerow([
+        "Soort", "Wat", "Van", "Bedrag (box 3: stand 1 januari)", "Datum", "Status", "Notities", "Bestanden",
+        "Box 3 type", "Rekeningnummer", "Stand 31 december", "Dividendbelasting NL", "Buitenlandse bronbelasting",
+        "Dividend", "Rente", "Stortingen", "Opnames",
+        "Periodiek", "ANBI", "RSIN", "Akte", "Transactienummer", "Akte vanaf", "Looptijd (jaar)",
+    ])
     gebruikt = set()
     with zipfile.ZipFile(uit, "w") as zf:
         for post in posten:
@@ -241,14 +254,20 @@ def jaar_downloaden(year: int):
                 # PDF en foto's zijn al gecomprimeerd: alleen opslaan, dat is sneller
                 zf.writestr(pad, data, compress_type=zipfile.ZIP_STORED)
                 namen.append(pad)
-            bedrag = post.get("amount")
             datum = post.get("date")
+            b3 = post.get("box3") or {}
+            gift = post.get("gift") or {}
+            box3 = post["kind"] == "bank"
             schrijver.writerow([
-                SOORT_MAPPEN[post["kind"]], post["title"], post.get("counterparty") or "",
-                f"{bedrag / 100:.2f}".replace(".", ",") if bedrag is not None else "",
+                SOORT_MAPPEN[post["kind"]], post["title"], post.get("counterparty") or "", _euro(post.get("amount")),
                 datum.strftime("%d-%m-%Y") if datum else "", STATUS_TEKST[post["status"]],
-                "ja" if post.get("periodic") else "", (post.get("notes") or "").replace("\n", " "),
-                ", ".join(namen),
+                (post.get("notes") or "").replace("\n", " "), ", ".join(namen),
+                BOX3_TEKST[post.get("asset") or "bank"] if box3 else "", b3.get("accountNumber") or "",
+                *(_euro(b3.get(v)) for v in ("endValue", "dividendTaxNl", "foreignTax", "dividends", "interest", "deposits", "withdrawals")),
+                "ja" if post.get("periodic") else "",
+                {True: "ja", False: "nee"}.get(gift.get("anbi"), ""), gift.get("rsin") or "",
+                AKTE_TEKST.get(gift.get("deed"), ""), gift.get("deedNumber") or "",
+                gift["deedStart"].strftime("%d-%m-%Y") if gift.get("deedStart") else "", gift.get("deedYears") or "",
             ])
         # BOM vooraan: dan herkent Excel de é en ë goed
         zf.writestr("overzicht.csv", "\ufeff" + regels.getvalue(), compress_type=zipfile.ZIP_DEFLATED)

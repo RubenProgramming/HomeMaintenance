@@ -33,10 +33,10 @@ export const BELASTING_SOORTEN = {
     terugkerend: true,
   },
   bank: {
-    label: 'Bank & beleggen',
+    label: 'Bezit & schulden',
     icoon: BuildingLibraryIcon,
-    hint: 'Jaaroverzichten van rekeningen en beleggingen, met de stand op 1 januari.',
-    voorbeelden: ['Jaaroverzicht betaalrekening', 'Jaaroverzicht spaarrekening', 'Jaaroverzicht beleggingen'],
+    hint: 'Per rekening, portefeuille of schuld de stand op 1 januari (box 3), met het jaaroverzicht als bewijs.',
+    voorbeelden: ['Jaaroverzicht betaalrekening', 'Jaaroverzicht spaarrekening', 'Jaaroverzicht beleggingen', 'Studieschuld DUO'],
     terugkerend: true,
   },
   other: {
@@ -47,6 +47,33 @@ export const BELASTING_SOORTEN = {
     terugkerend: false,
   },
 }
+
+// Bezit & schulden (box 3): het type bepaalt welke cijfers de aangifte vraagt.
+// Het bedrag van de post is altijd de stand op 1 januari; een schuld telt af.
+export const BOX3_TYPES = {
+  bank: { label: 'Bankrekening', meervoud: 'Bankrekeningen', van: 'Bank', bedrag: 'Saldo op 1 januari', eind: 'Saldo op 31 december' },
+  investment: { label: 'Beleggingen', meervoud: 'Beleggingen', van: 'Broker of bank', bedrag: 'Waarde op 1 januari', eind: 'Waarde op 31 december' },
+  debt: { label: 'Schuld', meervoud: 'Schulden', van: 'Bij wie', bedrag: 'Stand op 1 januari', eind: 'Stand op 31 december' },
+}
+
+// Extra cijfers per type. aangifte = vraagt de aangifte zelf; anders alleen nodig als je
+// je werkelijke rendement wilt aantonen (tegenbewijs, als dat lager was dan het forfait).
+export const BOX3_VELDEN = [
+  { veld: 'dividendTaxNl', label: 'Ingehouden dividendbelasting', types: ['investment'], aangifte: true, hint: 'Nederlandse; wordt verrekend met je belasting' },
+  { veld: 'foreignTax', label: 'Buitenlandse bronbelasting', types: ['investment'], aangifte: true, hint: 'Op buitenlands dividend, als die apart op het overzicht staat' },
+  { veld: 'endValue', label: (type) => BOX3_TYPES[type].eind, types: ['bank', 'investment', 'debt'] },
+  { veld: 'dividends', label: 'Ontvangen dividend', types: ['investment'] },
+  { veld: 'interest', label: (type) => (type === 'debt' ? 'Betaalde rente' : 'Ontvangen rente'), types: ['bank', 'investment', 'debt'] },
+  { veld: 'deposits', label: 'Stortingen', types: ['bank', 'investment'] },
+  { veld: 'withdrawals', label: 'Opnames', types: ['bank', 'investment'] },
+]
+export const box3Label = (v, type) => (typeof v.label === 'function' ? v.label(type) : v.label)
+export const box3Type = (post) => post.asset ?? 'bank'
+const isSchuld = (post) => post.kind === 'bank' && box3Type(post) === 'debt'
+// Bedrag zoals het optelt: een schuld negatief
+export const metTeken = (post) => (isSchuld(post) ? -(post.amount ?? 0) : (post.amount ?? 0))
+
+export const AKTE = { notarial: 'Notariële akte', private: 'Onderhandse overeenkomst' }
 
 export const STATUS = {
   expected: 'Verwacht',
@@ -73,9 +100,47 @@ export function overzicht(posten) {
     perSoort: Object.keys(BELASTING_SOORTEN)
       .map((soort) => {
         const vanSoort = posten.filter((p) => p.kind === soort)
-        return { soort, posten: vanSoort, bedrag: vanSoort.filter(telt).reduce((t, p) => t + (p.amount ?? 0), 0) }
+        return { soort, posten: vanSoort, bedrag: vanSoort.filter(telt).reduce((t, p) => t + metTeken(p), 0) }
       })
       .filter((g) => g.posten.length > 0),
+  }
+}
+
+// Box 3 zoals in de aangifte: per type het totaal op 1 januari, en de dividendbelasting.
+// → null als er geen posten zijn, anders { types: [{ type, totaal, posten }], dividendTaxNl, foreignTax, zonderBedrag }
+export function box3Overzicht(posten) {
+  const lijst = posten.filter((p) => p.kind === 'bank' && telt(p))
+  if (lijst.length === 0) return null
+  const som = (veld) => lijst.reduce((t, p) => t + (p.box3?.[veld] ?? 0), 0)
+  return {
+    types: Object.keys(BOX3_TYPES)
+      .map((type) => {
+        const vanType = lijst.filter((p) => box3Type(p) === type)
+        return { type, posten: vanType, totaal: vanType.reduce((t, p) => t + (p.amount ?? 0), 0) }
+      })
+      .filter((t) => t.posten.length > 0),
+    dividendTaxNl: som('dividendTaxNl'),
+    foreignTax: som('foreignTax'),
+    zonderBedrag: lijst.filter((p) => p.amount == null).length,
+  }
+}
+
+// Giften zoals in de aangifte: gewone en periodieke apart (voor gewone geldt een drempel, die
+// rekent de aangifte zelf uit). Een gift die geen ANBI is telt niet mee.
+// → null of { gewoon: { totaal, aantal }, periodiek: { totaal, aantal }, geenAnbi: [...], zonderAkte: [...] }
+export function giftenOverzicht(posten) {
+  const lijst = posten.filter((p) => p.kind === 'gift' && telt(p))
+  if (lijst.length === 0) return null
+  const tellend = lijst.filter((p) => p.gift?.anbi !== false)
+  const deel = (periodiek) => {
+    const vanDeel = tellend.filter((p) => Boolean(p.periodic) === periodiek)
+    return { aantal: vanDeel.length, totaal: vanDeel.reduce((t, p) => t + (p.amount ?? 0), 0) }
+  }
+  return {
+    gewoon: deel(false),
+    periodiek: deel(true),
+    geenAnbi: lijst.filter((p) => p.gift?.anbi === false),
+    zonderAkte: tellend.filter((p) => p.periodic && !p.gift?.deedNumber),
   }
 }
 

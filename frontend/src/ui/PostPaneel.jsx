@@ -14,7 +14,7 @@ import {
 import { addPostDocument, deletePost, deletePostDocument, getPostDocumentPdf, leesPostDocument, postDocumentUrl, updatePost } from '../api'
 import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, STATUS, isAfbeelding, voorbereiden } from '../utils/belasting'
+import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, STATUS, box3Label, box3Type, isAfbeelding, voorbereiden } from '../utils/belasting'
 import Sheet from './Sheet'
 import Popmenu from './Popmenu'
 import './ContractPaneel.css'
@@ -71,12 +71,28 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
     setUploaden(false)
   }
 
+  const type = post.kind === 'bank' ? box3Type(post) : null
+  const gift = post.kind === 'gift' ? (post.gift ?? {}) : null
+  const akte = gift && post.periodic
+    ? [AKTE[gift.deed], gift.deedNumber && `nr. ${gift.deedNumber}`].filter(Boolean).join(', ') || 'Periodieke gift'
+    : null
+  const looptijd = gift?.deedStart || gift?.deedYears
+    ? [gift.deedStart && `vanaf ${formatDatum(gift.deedStart)}`, gift.deedYears && `${gift.deedYears} jaar`].filter(Boolean).join(', ')
+    : null
   const gegevens = [
     ['Status', STATUS[post.status]],
+    ['Type', type && BOX3_TYPES[type].label],
     ['Van', post.counterparty],
+    [type === 'debt' ? 'Kenmerk' : 'Rekening', post.box3?.accountNumber],
+    ...(type
+      ? BOX3_VELDEN.filter((v) => v.types.includes(type) && post.box3?.[v.veld] != null).map((v) => [box3Label(v, type), euro(post.box3[v.veld])])
+      : []),
+    ['ANBI', gift && (gift.anbi === false ? 'Nee, telt niet mee' : gift.anbi ? 'Ja' : null)],
+    ['RSIN', gift?.rsin],
+    ['Periodiek', akte],
+    ['Looptijd', post.periodic ? looptijd : null],
     ['Datum', post.date && formatDatum(post.date)],
     ['Elk jaar', post.recurring ? 'Ja, staat volgend jaar weer klaar' : null],
-    ['Periodiek', post.kind === 'gift' && post.periodic ? 'Periodieke gift' : null],
   ].filter(([, waarde]) => waarde)
 
   return (
@@ -88,7 +104,10 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
 
             <section className="contract__bedrag" aria-label="Bedrag">
               <span className="contract__bedrag-groot serif cijfers">{post.amount != null ? euro(post.amount) : '–'}</span>
-              <span className="contract__bedrag-per">{post.amount != null ? '' : 'bedrag nog niet ingevuld'}</span>
+              <span className="contract__bedrag-per">
+                {type ? `${BOX3_TYPES[type].bedrag.toLowerCase()} ${post.year}` : ''}
+                {post.amount == null && `${type ? ': ' : ''}nog niet ingevuld`}
+              </span>
             </section>
 
             {post.status === 'expected' && (
@@ -100,6 +119,14 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
               <p className="contract__let-op contract__let-op--stil">
                 Uit <Link to="/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
                 {post.year >= new Date().getFullYear() ? ' (verwacht, tot het eind van het jaar)' : ''} en rekent vanzelf mee.
+              </p>
+            )}
+            {gift?.anbi === false && (
+              <p className="contract__let-op contract__let-op--amber">Geen ANBI: deze gift telt niet mee voor de aftrek.</p>
+            )}
+            {post.periodic && gift && !gift.deedNumber && (
+              <p className="contract__let-op contract__let-op--stil">
+                Bij een periodieke gift vraagt de aangifte het transactienummer van de akte. Vul het in via Bewerken.
               </p>
             )}
             {post.status === 'skipped' && (
@@ -187,7 +214,15 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                   Dit jaar niet nodig
                 </button>
               )}
-              {post.status === 'skipped' && (
+              {gift?.anbi === false && (
+              <p className="contract__let-op contract__let-op--amber">Geen ANBI: deze gift telt niet mee voor de aftrek.</p>
+            )}
+            {post.periodic && gift && !gift.deedNumber && (
+              <p className="contract__let-op contract__let-op--stil">
+                Bij een periodieke gift vraagt de aangifte het transactienummer van de akte. Vul het in via Bewerken.
+              </p>
+            )}
+            {post.status === 'skipped' && (
                 <button type="button" className="btn btn--stil" onClick={() => doe(() => updatePost(post._id, { status: 'expected' }), 'Weer verwacht')}>
                   <ArrowPathIcon aria-hidden />
                   Toch nodig

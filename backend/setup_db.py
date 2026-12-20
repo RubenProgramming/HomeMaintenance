@@ -142,6 +142,9 @@ TAX_ITEMS_SCHEMA = {
             "sourceId": {"bsonType": ["objectId", "null"]},
             "contractId": {"bsonType": ["objectId", "null"]},
             "linked": {"bsonType": "bool"},
+            "asset": {"enum": ["bank", "investment", "debt", None]},
+            "box3": {"bsonType": ["object", "null"]},
+            "gift": {"bsonType": ["object", "null"]},
         },
     }
 }

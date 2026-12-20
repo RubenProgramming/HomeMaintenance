@@ -1,0 +1,80 @@
+/* Box 3- en giftenkaart op de Belasting-pagina */
+.aangifte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--r-3);
+  margin-bottom: var(--r-6);
+  padding: var(--r-4) var(--r-5);
+  border: var(--rand);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+}
+.aangifte__kop { display: flex; flex-direction: column; gap: 2px; }
+.aangifte__kop h2 { margin: 0; font-size: var(--tekst-md); font-weight: var(--gewicht-vet); }
+.aangifte__kop span { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
+
+.aangifte__regels { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.aangifte__regels li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--r-3);
+  min-height: 40px;
+  border-bottom: var(--rand);
+  font-size: var(--tekst-sm);
+}
+.aangifte__regels li:last-child { border-bottom: none; }
+.aangifte__regels small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); }
+
+.aangifte__bedrag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-right: -8px;
+  border: none;
+  border-radius: var(--hoek);
+  background: none;
+  color: var(--kl-tekst);
+  font: inherit;
+  font-weight: var(--gewicht-medium);
+  cursor: pointer;
+}
+.aangifte__bedrag svg { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }
+.aangifte__bedrag:hover { background: color-mix(in srgb, var(--kl-accent) 12%, transparent); }
+span.aangifte__bedrag { cursor: default; }
+
+.aangifte__naam {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--r-1) 0;
+  border: none;
+  background: none;
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.aangifte__naam small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.aangifte__details summary { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); cursor: pointer; }
+.aangifte__details[open] summary { margin-bottom: var(--r-1); }
+
+.aangifte__uitleg { margin: 0; color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); }
+.aangifte__let-op { margin: 0; color: var(--kl-amber); font-size: var(--tekst-sm); }
+.aangifte__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--gewicht-vet);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .aangifte { padding: var(--r-4); }
+}

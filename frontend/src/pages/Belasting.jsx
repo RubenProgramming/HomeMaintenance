@@ -7,7 +7,8 @@ import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, overzicht, standaardJaar, voorbereiden } from '../utils/belasting'
+import { ACCEPTEER, BELASTING_SOORTEN, BOX3_TYPES, box3Overzicht, box3Type, giftenOverzicht, metTeken, overzicht, standaardJaar, voorbereiden } from '../utils/belasting'
+import { Box3Kaart, GiftenKaart } from '../ui/AangifteKaarten'
 import Kop from '../ui/Kop'
 import PostPaneel from '../ui/PostPaneel'
 import PostSheet from '../ui/PostSheet'
@@ -90,7 +91,9 @@ function Belasting() {
 
   const { binnen, totaal, verwacht, perSoort } = overzicht(data.posten)
   const paneelPost = paneelId && data.posten.find((p) => p._id === paneelId)
-  const metBedrag = perSoort.filter((g) => g.bedrag > 0)
+  const metBedrag = perSoort.filter((g) => g.bedrag !== 0)
+  const box3 = box3Overzicht(data.posten)
+  const giften = giftenOverzicht(data.posten)
 
   function kiesVoor(post) {
     setUploadVoor(post)
@@ -209,6 +212,9 @@ function Belasting() {
             </section>
           )}
 
+          {giften && <GiftenKaart giften={giften} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
+          {box3 && <Box3Kaart box3={box3} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
+
           <div className="lijst">
             {perSoort.map(({ soort, posten, bedrag }) => {
               const { label, icoon: Icoon } = BELASTING_SOORTEN[soort]
@@ -218,7 +224,7 @@ function Belasting() {
                     <Icoon aria-hidden className="belasting__groep-icoon" />
                     {label}
                     <span className="groep__aantal">{posten.length}</span>
-                    {bedrag > 0 && <span className="groep__rechts cijfers">{euro(bedrag)}</span>}
+                    {bedrag !== 0 && <span className="groep__rechts cijfers">{euro(bedrag)}</span>}
                   </div>
                   {posten.map((p, i) => (
                     <PostRij key={p._id} post={p} index={i} onOpen={() => setPaneelId(p._id)} />
@@ -260,7 +266,8 @@ function Belasting() {
 // Eén post: titel, van wie en hoeveel documenten; rechts het bedrag of de status
 function PostRij({ post, index, onOpen }) {
   const aantal = post.documents.length
-  const meta = [post.counterparty, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
+  const type = post.kind === 'bank' ? BOX3_TYPES[box3Type(post)].label : null
+  const meta = [type, post.counterparty, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
   return (
     <div className="rij-wrap" style={{ '--i': Math.min(index, 12) }}>
       <div className="rij-clip">
@@ -276,7 +283,7 @@ function PostRij({ post, index, onOpen }) {
             </span>
           </span>
           <span className="lasten__bedrag cijfers">
-            {post.amount != null ? euro(post.amount) : post.status === 'received' ? <CheckIcon className="belasting__vink" aria-label="Binnen" /> : ''}
+            {post.amount != null ? euro(metTeken(post)) : post.status === 'received' ? <CheckIcon className="belasting__vink" aria-label="Binnen" /> : ''}
           </span>
         </div>
       </div>

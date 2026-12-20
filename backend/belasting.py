@@ -2,6 +2,7 @@
 
 Rekenregels zonder FastAPI, zodat ze los te testen zijn:
 - terugkerende posten van vorig jaar staan dit jaar vanzelf als "verwacht" klaar
+- de stand op 31 december van een rekening is de stand op 1 januari van het jaar erna
 - de herinnering in februari en maart als er nog stukken ontbreken
 """
 from datetime import date
@@ -12,7 +13,8 @@ from database import contracts_col, tax_items_col
 from lasten import kosten_in_jaar
 
 # Wat er van een post meegaat naar volgend jaar. Bedrag, datum en documenten niet: die zijn per jaar.
-MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes")
+# Van de box 3-cijfers alleen het rekeningnummer; de gegevens van een gift (akte) blijven gelden.
+MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes", "asset", "gift")
 
 # Herinneren in de eerste week van februari (de meeste jaaropgaven zijn dan binnen)
 # en van maart (de aangifte gaat open).
@@ -39,6 +41,7 @@ def zet_klaar(jaar: int, huidig_jaar: int) -> int:
             post.update({
                 "year": j, "amount": None, "date": None, "status": "expected",
                 "documents": [], "sourceId": bron["_id"],
+                "box3": {"accountNumber": bron["box3"].get("accountNumber")} if bron.get("box3") else None,
             })
             try:
                 tax_items_col.insert_one(post)
@@ -46,6 +49,24 @@ def zet_klaar(jaar: int, huidig_jaar: int) -> int:
             except DuplicateKeyError:
                 pass  # tegelijk door een ander verzoek klaargezet
     return nieuw
+
+
+def schuif_door(jaar: int) -> None:
+    """Bezit & schulden: de stand op 31 december (box3.endValue) en die op 1 januari van het jaar
+    erna (amount van de doorgezette post) zijn hetzelfde getal. Wat je als eerste invult, vult het
+    andere aan zolang dat nog leeg is. Kijkt naar `jaar` en het jaar erna (vanuit beide kanten)."""
+    for post in tax_items_col.find({"year": {"$in": [jaar, jaar + 1]}, "kind": "bank", "sourceId": {"$ne": None}}):
+        bron = tax_items_col.find_one({"_id": post["sourceId"]}, {"box3": 1})
+        if not bron:
+            continue
+        eind = (bron.get("box3") or {}).get("endValue")
+        if post.get("amount") is None and eind is not None:
+            tax_items_col.update_one({"_id": post["_id"], "amount": None}, {"$set": {"amount": eind}})
+        elif post.get("amount") is not None and eind is None:
+            tax_items_col.update_one(
+                {"_id": bron["_id"]},
+                {"$set": {"box3": {**(bron.get("box3") or {}), "endValue": post["amount"]}}},
+            )
 
 
 def koppel_contracten(jaar: int, huidig_jaar: int) -> None:

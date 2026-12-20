@@ -3,7 +3,7 @@ import { DocumentArrowUpIcon, SparklesIcon, XMarkIcon } from '@heroicons/react/2
 import { addPostDocument, createPost, leesStuk, updatePost } from '../api'
 import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { naarCenten, naarInvoer } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, voorbereiden } from '../utils/belasting'
+import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, box3Label, voorbereiden } from '../utils/belasting'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './Belasting.css'
@@ -22,11 +22,37 @@ function velden(post, jaar, soort) {
     recurring: post?.recurring ?? BELASTING_SOORTEN[kind].terugkerend,
     periodic: post?.periodic ?? false,
     notes: post?.notes ?? '',
+    // Bezit & schulden (box 3)
+    asset: post?.asset ?? 'bank',
+    accountNumber: post?.box3?.accountNumber ?? '',
+    box3: Object.fromEntries(BOX3_VELDEN.map(({ veld }) => [veld, naarInvoer(post?.box3?.[veld])])),
+    // Giften
+    anbi: post?.gift?.anbi ?? true,
+    rsin: post?.gift?.rsin ?? '',
+    deed: post?.gift?.deed ?? 'private',
+    deedNumber: post?.gift?.deedNumber ?? '',
+    deedStart: naarInputDatum(post?.gift?.deedStart),
+    deedYears: String(post?.gift?.deedYears ?? 5),
+  }
+}
+
+// Cijfers die Claude las (box 3 of gift) over het formulier heen; wat hij niet vond blijft staan
+function cijfersGelezen(uit, g) {
+  if (g.box3) {
+    uit.box3 = { ...uit.box3 }
+    for (const { veld } of BOX3_VELDEN) if (g.box3[veld] != null) uit.box3[veld] = naarInvoer(g.box3[veld])
+    if (g.box3.accountNumber) uit.accountNumber = g.box3.accountNumber
+  }
+  if (g.gift) {
+    if (g.gift.anbi != null) uit.anbi = g.gift.anbi
+    for (const veld of ['rsin', 'deed', 'deedNumber']) if (g.gift[veld]) uit[veld] = g.gift[veld]
+    if (g.gift.deedStart) uit.deedStart = naarInputDatum(g.gift.deedStart)
+    if (g.gift.deedYears) uit.deedYears = String(g.gift.deedYears)
   }
 }
 
 // Wat Claude las over het formulier heen leggen. Nieuw: alles wat hij vond. Bewerken: alleen
-// bedrag, datum en van wie (je eigen titel en soort blijven), notities als die nog leeg zijn.
+// bedragen, datum, van wie en de cijfers (je eigen titel, soort en type blijven), notities als die nog leeg zijn.
 function metGelezen(form, gelezen, nieuw, jaren) {
   const g = Object.fromEntries(Object.entries(gelezen).filter(([, v]) => v != null && v !== ''))
   const uit = { ...form }
@@ -34,7 +60,9 @@ function metGelezen(form, gelezen, nieuw, jaren) {
   if (g.amount != null) uit.bedrag = naarInvoer(g.amount)
   if (g.date) uit.date = naarInputDatum(g.date)
   if (!form.notes && g.notes) uit.notes = g.notes
+  cijfersGelezen(uit, g)
   if (nieuw) {
+    if (g.asset) uit.asset = g.asset
     if (g.kind) {
       uit.kind = g.kind
       uit.recurring = BELASTING_SOORTEN[g.kind].terugkerend
@@ -68,6 +96,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
   const [fout, setFout] = useState(null)
   const kiezer = useRef(null)
   const info = BELASTING_SOORTEN[form.kind]
+  const box3 = form.kind === 'bank' ? BOX3_TYPES[form.asset] : null
 
   function zet(veld, waarde) {
     setForm((f) => ({ ...f, [veld]: waarde }))
@@ -109,7 +138,34 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
     e.preventDefault()
     const amount = naarCenten(form.bedrag)
     if (form.bedrag.trim() && amount === null) return setFout('Vul een geldig bedrag in, bijvoorbeeld 125,50')
+    // Box 3: alleen de cijfers die bij het type horen (ander type gekozen = de rest leeg)
+    let box3 = null
+    if (form.kind === 'bank') {
+      box3 = { accountNumber: form.accountNumber || null }
+      for (const v of BOX3_VELDEN) {
+        const tekst = v.types.includes(form.asset) ? form.box3[v.veld] : ''
+        const centen = naarCenten(tekst)
+        if (tekst.trim() && centen === null) return setFout(`Vul bij "${box3Label(v, form.asset)}" een geldig bedrag in`)
+        box3[v.veld] = centen
+      }
+    }
+    const gift =
+      form.kind === 'gift'
+        ? {
+            anbi: form.anbi,
+            rsin: form.rsin || null,
+            ...(form.periodic && {
+              deed: form.deed,
+              deedNumber: form.deedNumber || null,
+              deedStart: form.deedStart ? vanInputDatum(form.deedStart) : null,
+              deedYears: Number(form.deedYears) || null,
+            }),
+          }
+        : null
     const gegevens = {
+      asset: form.kind === 'bank' ? form.asset : null,
+      box3,
+      gift,
       kind: form.kind,
       title: form.title,
       counterparty: form.counterparty || null,
@@ -217,9 +273,22 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
             </datalist>
           </label>
 
+          {box3 && (
+            <div className="veld">
+              <span className="veld__label" id="post-type">Type</span>
+              <div className="keuzes" role="radiogroup" aria-labelledby="post-type">
+                {Object.entries(BOX3_TYPES).map(([id, { label }]) => (
+                  <button key={id} type="button" role="radio" aria-checked={form.asset === id} className="keuze" onClick={() => zet('asset', id)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="velden__rij">
             <label className="veld">
-              <span className="veld__label">{form.kind === 'gift' ? 'Goed doel' : 'Van wie'} <small>optioneel</small></span>
+              <span className="veld__label">{form.kind === 'gift' ? 'Goed doel' : box3 ? box3.van : 'Van wie'} <small>optioneel</small></span>
               <input className="invoer" value={form.counterparty} onChange={(e) => zet('counterparty', e.target.value)} maxLength={100} />
             </label>
             {nieuw ? (
@@ -238,35 +307,97 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           </div>
 
           <div className="velden__rij">
-            <label className="veld">
-              <span className="veld__label">Bedrag <small>optioneel</small></span>
-              <span className="invoer-groep">
-                <span className="invoer-groep__voor">€</span>
-                <input
-                  className="invoer cijfers"
-                  inputMode="decimal"
-                  value={form.bedrag}
-                  onChange={(e) => zet('bedrag', e.target.value)}
-                  placeholder="0,00"
-                  disabled={gekoppeld}
-                />
-              </span>
-              {gekoppeld && <span className="veld__hint">Rekent mee uit Vaste lasten</span>}
-            </label>
-            <label className="veld">
-              <span className="veld__label">Datum <small>optioneel</small></span>
-              <input className="invoer" type="date" value={form.date} onChange={(e) => zet('date', e.target.value)} />
-            </label>
+            <Geld
+              label={box3 ? `${box3.bedrag} ${form.year}` : 'Bedrag'}
+              optioneel={!box3}
+              waarde={form.bedrag}
+              onChange={(w) => zet('bedrag', w)}
+              disabled={gekoppeld}
+              hint={gekoppeld ? 'Rekent mee uit Vaste lasten' : box3 && form.asset === 'debt' ? 'Telt af van je bezit' : null}
+            />
+            {box3 ? (
+              <label className="veld">
+                <span className="veld__label">{form.asset === 'debt' ? 'Kenmerk' : 'Rekeningnummer'} <small>optioneel</small></span>
+                <input className="invoer cijfers" value={form.accountNumber} onChange={(e) => zet('accountNumber', e.target.value)} maxLength={40} />
+              </label>
+            ) : (
+              <label className="veld">
+                <span className="veld__label">Datum <small>optioneel</small></span>
+                <input className="invoer" type="date" value={form.date} onChange={(e) => zet('date', e.target.value)} />
+              </label>
+            )}
           </div>
 
+          {box3 && (() => {
+            const velden = BOX3_VELDEN.filter((v) => v.types.includes(form.asset))
+            const veld = (v) => (
+              <Geld
+                key={v.veld}
+                label={box3Label(v, form.asset)}
+                hint={v.hint}
+                waarde={form.box3[v.veld]}
+                onChange={(w) => setForm((f) => ({ ...f, box3: { ...f.box3, [v.veld]: w } }))}
+              />
+            )
+            const extra = velden.filter((v) => !v.aangifte)
+            return (
+              <>
+                {velden.some((v) => v.aangifte) && <div className="velden__rij">{velden.filter((v) => v.aangifte).map(veld)}</div>}
+                <details className="post-sheet__extra" open={extra.some((v) => form.box3[v.veld])}>
+                  <summary>Werkelijk rendement <small>optioneel</small></summary>
+                  <p className="veld__hint">
+                    Alleen nodig als je wilt aantonen dat je werkelijke rendement lager was dan waar de Belastingdienst mee rekent.
+                    {form.asset !== 'debt' && ' De stand op 31 december staat volgend jaar vanzelf als stand op 1 januari.'}
+                  </p>
+                  <div className="post-sheet__raster">{extra.map(veld)}</div>
+                </details>
+              </>
+            )
+          })()}
+
           {form.kind === 'gift' && (
-            <label className="vink">
-              <input type="checkbox" checked={form.periodic} onChange={(e) => zet('periodic', e.target.checked)} />
-              <span>
-                Periodieke gift
-                <small>Vastgelegd voor minstens vijf jaar; dan geldt geen drempel.</small>
-              </span>
-            </label>
+            <>
+              <label className="vink">
+                <input type="checkbox" checked={form.anbi} onChange={(e) => zet('anbi', e.target.checked)} />
+                <span>
+                  Het goede doel is een ANBI
+                  <small>Alleen dan telt de gift mee. Je vindt het in het ANBI-register van de Belastingdienst.</small>
+                </span>
+              </label>
+              <label className="veld">
+                <span className="veld__label">RSIN of fiscaal nummer <small>optioneel</small></span>
+                <input className="invoer cijfers" value={form.rsin} onChange={(e) => zet('rsin', e.target.value)} maxLength={20} />
+              </label>
+              <label className="vink">
+                <input type="checkbox" checked={form.periodic} onChange={(e) => zet('periodic', e.target.checked)} />
+                <span>
+                  Periodieke gift
+                  <small>Vastgelegd in een akte voor minstens vijf jaar; dan geldt geen drempel.</small>
+                </span>
+              </label>
+              {form.periodic && (
+                <div className="post-sheet__raster">
+                  <label className="veld">
+                    <span className="veld__label">Vastgelegd in</span>
+                    <select className="invoer" value={form.deed} onChange={(e) => zet('deed', e.target.value)}>
+                      {Object.entries(AKTE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label className="veld">
+                    <span className="veld__label">Transactienummer</span>
+                    <input className="invoer cijfers" value={form.deedNumber} onChange={(e) => zet('deedNumber', e.target.value)} maxLength={40} />
+                  </label>
+                  <label className="veld">
+                    <span className="veld__label">Ingangsdatum</span>
+                    <input className="invoer" type="date" value={form.deedStart} onChange={(e) => zet('deedStart', e.target.value)} />
+                  </label>
+                  <label className="veld">
+                    <span className="veld__label">Looptijd (jaren)</span>
+                    <input className="invoer cijfers" type="number" min={1} max={99} value={form.deedYears} onChange={(e) => zet('deedYears', e.target.value)} />
+                  </label>
+                </div>
+              )}
+            </>
           )}
 
           <label className="vink">
@@ -313,6 +444,20 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
         </form>
       )}
     </Sheet>
+  )
+}
+
+// Bedrag in euro's (als tekst, zoals je het typt)
+function Geld({ label, waarde, onChange, hint = null, disabled = false, optioneel = true }) {
+  return (
+    <label className="veld">
+      <span className="veld__label">{label} {optioneel && <small>optioneel</small>}</span>
+      <span className="invoer-groep">
+        <span className="invoer-groep__voor">€</span>
+        <input className="invoer cijfers" inputMode="decimal" value={waarde} onChange={(e) => onChange(e.target.value)} placeholder="0,00" disabled={disabled} />
+      </span>
+      {hint && <span className="veld__hint">{hint}</span>}
+    </label>
   )
 }
 

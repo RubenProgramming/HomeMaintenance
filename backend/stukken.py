@@ -26,7 +26,24 @@ class StukGegevens(BaseModel):
     date: str | None = Field(description="Datum van de betaling of het stuk als JJJJ-MM-DD, of null")
     year: int | None = Field(description="Het belastingjaar waarover het stuk gaat, of null")
     periodic: bool = Field(description="True als het om een periodieke gift gaat (vastgelegd voor minstens 5 jaar)")
-    notes: str | None = Field(description="Hoogstens 2 korte zinnen die bij de aangifte handig zijn, bijv. een tweede bedrag of de stand op 1 januari")
+    notes: str | None = Field(description="Hoogstens 2 korte zinnen die bij de aangifte handig zijn en nergens anders passen")
+    # Alleen bij kind = bank (bezit en schulden, box 3); bedragen in euro's
+    asset: Literal["bank", "investment", "debt"] | None = Field(description="bank = bank- of spaarrekening, investment = beleggingsrekening, debt = schuld (bijv. studieschuld DUO); null als kind niet bank is")
+    accountNumber: str | None = Field(description="Rekeningnummer (IBAN of rekeningnummer bij de broker), of null")
+    endValue: float | None = Field(description="Saldo, waarde of schuld op 31 december van het belastingjaar, of null")
+    dividendTaxNl: float | None = Field(description="Ingehouden Nederlandse dividendbelasting, of null")
+    foreignTax: float | None = Field(description="Ingehouden buitenlandse bronbelasting op dividend, of null")
+    dividends: float | None = Field(description="Ontvangen dividend (bruto), of null")
+    interest: float | None = Field(description="Ontvangen rente; bij een schuld de betaalde rente; of null")
+    deposits: float | None = Field(description="Totaal gestort in het jaar, of null")
+    withdrawals: float | None = Field(description="Totaal opgenomen in het jaar, of null")
+    # Alleen bij kind = gift
+    anbi: bool | None = Field(description="True als er staat dat de ontvanger een ANBI is, False als er staat dat het geen ANBI is, anders null")
+    rsin: str | None = Field(description="RSIN of fiscaal nummer van de instelling, of null")
+    deed: Literal["notarial", "private"] | None = Field(description="Periodieke gift: notarial = notariële akte, private = onderhandse overeenkomst met de instelling; anders null")
+    deedNumber: str | None = Field(description="Periodieke gift: het transactienummer van de overeenkomst, of null")
+    deedStart: str | None = Field(description="Periodieke gift: eerste jaar of ingangsdatum van de overeenkomst als JJJJ-MM-DD, of null")
+    deedYears: int | None = Field(description="Periodieke gift: looptijd in jaren (meestal 5), of null")
 
 
 INSTRUCTIE = """Je leest een stuk dat een Nederlands huishouden bewaart voor de aangifte \
@@ -36,15 +53,23 @@ Haal de gegevens eruit die nodig zijn om het in een lijst voor de aangifte te ze
 - kind: pension voor lijfrente, pensioenbeleggen, banksparen voor pensioen of een UPO; \
 gift voor een gift of donatie aan een goed doel; care voor zorgkosten (tandarts, hulpmiddelen, \
 medicijnen) die de klant zelf betaalde; home voor hypotheek (jaaropgave) en WOZ-beschikking; \
-bank voor jaaroverzichten van bank-, spaar- en beleggingsrekeningen; other voor de rest.
+bank voor bezit en schulden in box 3: jaaroverzichten van bank-, spaar- en beleggingsrekeningen \
+en van schulden zoals een studieschuld bij DUO; other voor de rest.
 - title: kort en herkenbaar, in het Nederlands, zonder bedrijfsnaam (die gaat in counterparty).
 - amount: het bedrag dat voor de aangifte telt. Lijfrente: de inleg (premie) in dat jaar. \
 Gift: het gegeven bedrag. Zorgkosten: wat de klant zelf betaalde. Hypotheek: de betaalde rente. \
-WOZ: de WOZ-waarde. Bank of beleggen: het saldo of de waarde op 1 januari. Niet duidelijk: null.
+WOZ: de WOZ-waarde. Bank, beleggen of schuld: het saldo, de waarde of de schuld op 1 januari \
+van het belastingjaar (de beginstand). Niet duidelijk: null.
 - date: de datum van de betaling of van het stuk. year: het jaar waarover het stuk gaat \
 (een jaaropgave over 2026 die in februari 2027 is verstuurd, gaat over 2026).
-- notes: hoogstens 2 korte zinnen die later handig zijn, zoals een tweede bedrag (bijv. de \
-stand op 31 december) of dat de ontvanger een ANBI is. Geen gegevens die al in een ander veld staan.
+- Bij kind bank: asset, rekeningnummer, de stand op 31 december (endValue), ingehouden \
+Nederlandse dividendbelasting, buitenlandse bronbelasting, dividend, rente, stortingen en opnames, \
+voor zover ze op het stuk staan. Een jaaroverzicht toont vaak de begin- en eindstand: de \
+beginstand is amount, de eindstand endValue. Bij een ander kind zijn al deze velden null.
+- Bij kind gift: anbi, rsin, en bij een periodieke gift de soort akte, het transactienummer, \
+de ingangsdatum en de looptijd. Bij een ander kind zijn deze velden null.
+- notes: hoogstens 2 korte zinnen die later handig zijn en nergens anders passen. Geen \
+gegevens die al in een ander veld staan.
 
 Verzin niets: wat er niet staat, wordt null."""
 
@@ -73,10 +98,28 @@ def lees_stuk(data: bytes, soort: str) -> dict:
     else:
         inhoud = _als_beeld(data, soort)
 
-    g = vraag_claude(INSTRUCTIE, inhoud, StukGegevens, "dit stuk", max_tokens=2000)
+    g = vraag_claude(INSTRUCTIE, inhoud, StukGegevens, "dit stuk", max_tokens=3000)
 
     def schoon(tekst, lengte):
         return (tekst or "").strip()[:lengte] or None
+
+    def centen(euro):
+        return round(euro * 100) if euro is not None and euro >= 0 else None
+
+    box3 = None
+    if g.kind == "bank":
+        box3 = {
+            "accountNumber": schoon(g.accountNumber, 40),
+            **{v: centen(getattr(g, v)) for v in ("endValue", "dividendTaxNl", "foreignTax", "dividends", "interest", "deposits", "withdrawals")},
+        }
+    gift = None
+    if g.kind == "gift":
+        gift = {"anbi": g.anbi, "rsin": schoon(g.rsin, 20)}
+        if g.periodic:
+            gift.update({
+                "deed": g.deed, "deedNumber": schoon(g.deedNumber, 40), "deedStart": _datum(g.deedStart),
+                "deedYears": g.deedYears if g.deedYears and 1 <= g.deedYears <= 99 else None,
+            })
 
     return {
         "kind": g.kind,
@@ -87,4 +130,7 @@ def lees_stuk(data: bytes, soort: str) -> dict:
         "year": g.year if g.year and 2000 <= g.year <= 2100 else None,
         "periodic": bool(g.periodic and g.kind == "gift"),
         "notes": schoon(g.notes, 400),
+        "asset": (g.asset or "bank") if g.kind == "bank" else None,
+        "box3": box3,
+        "gift": gift,
     }
