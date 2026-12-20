@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { createLog, deleteLog, updateLog } from '../api'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { naarCenten, naarInvoer } from '../utils/geld'
+import { bewaarLogFotos } from '../utils/bestanden'
 import GeldVeld from './GeldVeld'
 import Sheet from './Sheet'
+import FotoKiezer from './FotoKiezer'
 import './Formulier.css'
 
 // Logregel vastleggen of bewerken. Eén sheet voor allebei:
@@ -26,6 +28,10 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
     notes: log?.notes ?? '',
   }
   const [form, setForm] = useState(begin)
+  // Foto's: welke bestaande blijven, en welke nieuwe erbij komen (bewaard bij Opslaan)
+  const [blijven, setBlijven] = useState(log?.attachments ?? [])
+  const [nieuweFotos, setNieuweFotos] = useState([])
+  const [klaar, setKlaar] = useState(false) // opgeslagen, maar een foto lukte niet: knop wordt Sluiten
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
 
@@ -46,6 +52,7 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
 
   async function opslaan(e, sluit) {
     e.preventDefault()
+    if (klaar) return sluit()
     if (form.cost.trim() && naarCenten(form.cost) === null) return setFout('Vul een geldig bedrag in, bijvoorbeeld 42,50.')
     setBezig(true)
     setFout(null)
@@ -53,8 +60,9 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
     if (afvinkLog) delete gegevens.title // afgevinkte taak: titel komt van de taak
 
     try {
+      let logId = log?._id
       if (nieuw) {
-        await createLog(apparaatId, gegevens)
+        logId = (await createLog(apparaatId, gegevens))._id
       } else {
         // Alleen sturen wat echt veranderd is. Belangrijk voor de datum: een snelle afvinking
         // heeft ook een tijd, en die willen we niet zomaar op middernacht zetten
@@ -64,6 +72,17 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
           Object.entries(gegevens).filter(([veld, waarde]) => waarde !== oud[veld]),
         )
         if (Object.keys(wijzigingen).length > 0) await updateLog(log._id, wijzigingen)
+      }
+      try {
+        const weg = (log?.attachments ?? []).filter((id) => !blijven.includes(id))
+        await bewaarLogFotos(logId, { nieuw: nieuweFotos, weg })
+      } catch (err) {
+        // De regel zelf staat er al: niet nog een keer opslaan (dan heb je hem dubbel)
+        onOpgeslagen?.()
+        setFout(`De regel is opgeslagen, maar een foto niet: ${err.message}. Bewerk de regel om het nog eens te proberen.`)
+        setKlaar(true)
+        setBezig(false)
+        return
       }
       onOpgeslagen?.()
       sluit()
@@ -81,7 +100,7 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
         <>
           <button type="button" className="btn" onClick={sluit}>Annuleren</button>
           <button type="submit" form="log-form" className="btn btn--primair" disabled={bezig}>
-            {bezig ? 'Opslaan…' : nieuw ? 'Vastleggen' : 'Opslaan'}
+            {klaar ? 'Sluiten' : bezig ? 'Opslaan…' : nieuw ? 'Vastleggen' : 'Opslaan'}
           </button>
         </>
       )}
@@ -119,6 +138,7 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
             <span className="veld__label">Notitie</span>
             <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} rows={3} />
           </label>
+          <FotoKiezer bestaand={blijven} onBestaand={setBlijven} nieuw={nieuweFotos} onNieuw={setNieuweFotos} />
           {fout && <p className="formfout">{fout}</p>}
         </form>
       )}

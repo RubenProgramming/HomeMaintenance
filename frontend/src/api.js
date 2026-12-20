@@ -60,6 +60,43 @@ export const getAssetOmvang = (id) => verzoek(`/assets/${id}/omvang`)
 export const deleteAssetDefinitief = (id) =>
   verzoek(`/assets/${id}/definitief`, { methode: 'DELETE' })
 
+// ---------- Bestanden en logfoto's (routers/bestanden.py) ----------
+
+// soort: typeplate, warranty, receipt, photo of other (zie utils/bestanden.js). Geeft het apparaat terug.
+export function addAssetBestand(assetId, bestand, soort) {
+  const formulier = new FormData()
+  formulier.append('bestand', bestand)
+  formulier.append('soort', soort)
+  return verzoek(`/assets/${assetId}/bestanden`, { methode: 'POST', body: formulier })
+}
+
+export function updateAssetBestand(assetId, fileId, soort) {
+  const formulier = new FormData()
+  formulier.append('soort', soort)
+  return verzoek(`/assets/${assetId}/bestanden/${fileId}`, { methode: 'PATCH', body: formulier })
+}
+
+export const deleteAssetBestand = (assetId, fileId) =>
+  verzoek(`/assets/${assetId}/bestanden/${fileId}`, { methode: 'DELETE' })
+
+// Foto bij een logregel (na afvinken of vastleggen). Geeft de logregel terug.
+export function addLogFoto(logId, foto) {
+  const formulier = new FormData()
+  formulier.append('bestand', foto)
+  return verzoek(`/logs/${logId}/fotos`, { methode: 'POST', body: formulier })
+}
+
+export const deleteLogFoto = (logId, fileId) =>
+  verzoek(`/logs/${logId}/fotos/${fileId}`, { methode: 'DELETE' })
+
+// Adres van een bestand of logfoto zelf (voor <img> of om te openen; de sleutel zet de proxy erbij)
+export const bestandUrl = (fileId) => `${BASIS}/bestanden/${fileId}`
+export async function getBestandPdf(fileId) {
+  const response = await fetch(bestandUrl(fileId))
+  if (!response.ok) throw new Error(`Server gaf ${response.status}`)
+  return response.arrayBuffer()
+}
+
 // ---------- Handleiding (routers/handleiding.py) ----------
 
 // bron: een File (PDF) of een link (string). Vervangt een eerdere handleiding. Geeft het apparaat terug.

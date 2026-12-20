@@ -12,7 +12,6 @@ import {
   ArrowTopRightOnSquareIcon,
   MapPinIcon,
   PencilSquareIcon,
-  PhotoIcon,
   PlusIcon,
   TagIcon,
   TrashIcon,
@@ -37,6 +36,8 @@ import TaakSheet from '../ui/TaakSheet'
 import LogSheet, { LogVerwijderenSheet } from '../ui/LogSheet'
 import OnderhoudKiezer from '../ui/OnderhoudKiezer'
 import HandleidingKaart from '../ui/HandleidingKaart'
+import ApparaatBestanden from '../ui/ApparaatBestanden'
+import LogFotos from '../ui/LogFotos'
 import DefinitiefVerwijderenSheet from '../ui/DefinitiefVerwijderenSheet'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
@@ -259,6 +260,7 @@ function ApparaatDetail() {
                           {log.performedBy && ` · ${log.performedBy}`}
                         </span>
                         {log.notes && <p className="logboek__notitie">{log.notes}</p>}
+                        {log.attachments?.length > 0 && <LogFotos fotos={log.attachments} />}
                       </div>
                       {log.cost !== null && log.cost !== undefined && <span className="tag logboek__kosten cijfers">{euro(log.cost, { rond: log.cost % 100 === 0 })}</span>}
                       {!gearchiveerd && (
@@ -304,17 +306,7 @@ function ApparaatDetail() {
             )}
           </section>
 
-          {/* Nog niet beschikbaar: op mobiel weglaten, dat scheelt ruis */}
-          <section className="sectie alleen-breed" aria-labelledby="kop-bestanden">
-            <div className="sectie__kop">
-              <h2 id="kop-bestanden">
-                <span className="sectie__icoon"><PhotoIcon aria-hidden /></span>
-                Bestanden
-              </h2>
-              <span className="binnenkort">Binnenkort</span>
-            </div>
-            <p className="sectie__leeg">Foto van het typeplaatje en het garantiebewijs bij elkaar.</p>
-          </section>
+          <ApparaatBestanden apparaat={apparaat} gearchiveerd={gearchiveerd} onGewijzigd={herlaad} />
         </aside>
       </div>
 

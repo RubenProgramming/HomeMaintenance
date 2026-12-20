@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException
 from database import assets_col, logs_col, tasks_col
 from models import Log, LogUpdate, ManualLogCreate
 from helpers import bereken_volgende, parse_object_id, find_or_404
+from routers.bestanden import weg
 
 router = APIRouter(tags=["Logs"])
 
@@ -109,5 +110,7 @@ def delete_log(log_id: str):
     terugzetten = "previousDue" in log and taak_leunt_op(log, task)
 
     logs_col.delete_one({"_id": log_oid})
+    for file_id in log.get("attachments", []):
+        weg(file_id)
     if terugzetten:
         tasks_col.update_one({"_id": task["_id"]}, {"$set": {"nextDue": log["previousDue"]}})

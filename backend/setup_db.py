@@ -53,6 +53,7 @@ ASSETS_SCHEMA = {
          "specs":{ "bsonType": "object" },
          "links": { "bsonType": "array" },
          "manual": { "bsonType": ["object", "null"] },
+         "files": { "bsonType": "array" },
          "archivedAt" : { "bsonType": ["date", "null"]}
         },
     }
