@@ -1,12 +1,15 @@
-import { useState } from 'react'
-import { createContract, createRekening, getContracten, getRekeningen, updateContract } from '../api'
+import { useRef, useState } from 'react'
+import { DocumentArrowUpIcon, SparklesIcon } from '@heroicons/react/20/solid'
+import { addContractDocument, createContract, createRekening, getContracten, getRekeningen, leesPolis, updateContract } from '../api'
 import { useApi } from '../hooks/useApi'
-import { naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
-import { CATEGORIEEN, PER, SOORTEN, naarCenten } from '../utils/geld'
+import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
+import { CATEGORIEEN, PER, SOORTEN, euro, naarCenten, naarInvoer } from '../utils/geld'
 import Sheet from './Sheet'
 import './Formulier.css'
+import './ContractSheet.css'
 
 const NIEUWE_REKENING = '__nieuw'
+const MAX_MB = 30
 
 const LOOPTIJDEN = [
   { waarde: 'monthly', label: 'Per maand opzegbaar' },
@@ -14,17 +17,11 @@ const LOOPTIJDEN = [
   { waarde: 'ends', label: 'Stopt op einddatum' },
 ]
 
-// Contract, verzekering of abonnement toevoegen (contract = null) of bewerken.
-// Verplicht: soort, naam en (bij nieuw) een bedrag. De rest vul je aan wanneer je het weet.
-// Bij bewerken staat het bedrag er niet in: een nieuw bedrag voeg je toe in het contractpaneel,
-// zodat de prijsgeschiedenis bewaard blijft.
-// - voorinvulling: velden alvast ingevuld (bijv. door Claude uit de polis gelezen)
-// - onOpgeslagen(contract)
-function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, onSluit }) {
-  const nieuw = contract === null
-  const bron = { ...(contract ?? {}), ...(voorinvulling ?? {}) }
-  const eerstePrijs = voorinvulling?.prices?.[0]
-  const [form, setForm] = useState({
+// Formuliervelden uit een contract en/of wat Claude uit het document las (dat laatste wint)
+function velden(contract, gelezen) {
+  const bron = { ...(contract ?? {}), ...Object.fromEntries(Object.entries(gelezen ?? {}).filter(([, v]) => v != null)) }
+  const prijs = gelezen?.prices?.[0]
+  return {
     kind: bron.kind ?? 'contract',
     name: bron.name ?? '',
     category: bron.category ?? '',
@@ -32,9 +29,9 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
     reference: bron.reference ?? '',
     accountId: contract?.accountId ?? '',
     nieuweRekening: '',
-    bedrag: eerstePrijs ? String(eerstePrijs.amount / 100).replace('.', ',') : '',
-    per: eerstePrijs?.per ?? 'month',
-    vanaf: naarInputDatum(eerstePrijs?.since) || naarInputDatum(bron.startDate) || vandaagInput(),
+    bedrag: naarInvoer(prijs?.amount),
+    per: prijs?.per ?? 'month',
+    vanaf: naarInputDatum(prijs?.since) || naarInputDatum(bron.startDate) || vandaagInput(),
     startDate: naarInputDatum(bron.startDate),
     endDate: naarInputDatum(bron.endDate),
     renewal: bron.renewal ?? 'monthly',
@@ -43,9 +40,32 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
     noticeEvery: bron.noticeEvery ?? '',
     noticeUnit: bron.noticeUnit ?? 'months',
     notes: bron.notes ?? '',
-  })
+  }
+}
+
+// Contract, verzekering of abonnement toevoegen (contract = null) of bewerken.
+// Verplicht: soort, naam en (bij nieuw) een bedrag. De rest vul je aan wanneer je het weet.
+// - Nieuw: kies bovenaan de polis (PDF), dan vult Claude het formulier in. Het document wordt
+//   bij het opslaan bij het contract bewaard.
+// - Bewerken: het bedrag staat er niet in; een nieuw bedrag voeg je toe in het contractpaneel,
+//   zodat de geschiedenis bewaard blijft. Komt dit formulier van "Gegevens uit document" en staat
+//   daar een ander bedrag in, dan kun je dat hier als nieuw bedrag toevoegen.
+// - voorinvulling: wat Claude uit het bewaarde document las (bij bewerken)
+// - onOpgeslagen(contract)
+function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, onSluit }) {
+  const nieuw = contract === null
+  const [form, setForm] = useState(() => velden(contract, voorinvulling))
+  const [bestand, setBestand] = useState(null) // PDF om na het opslaan te bewaren (alleen bij nieuw)
+  const [lezen, setLezen] = useState(null) // null | 'bezig' | { klaar: true, pagina } | { fout }
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
+  const kiezer = useRef(null)
+
+  // Bij bewerken: staat er in het document een ander bedrag dan nu? Dan aanbieden om het toe te voegen.
+  const docPrijs = !nieuw && voorinvulling?.prices?.[0]
+  const huidig = contract?.currentPrice
+  const anderBedrag = docPrijs && (!huidig || docPrijs.amount !== huidig.amount || docPrijs.per !== huidig.per)
+  const [bedragOvernemen, setBedragOvernemen] = useState(Boolean(anderBedrag))
 
   const { data: lijsten } = useApi(
     () => Promise.all([getRekeningen(), getContracten(true)]).then(([rekeningen, contracten]) => ({ rekeningen, contracten })),
@@ -60,6 +80,23 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
     setForm((f) => ({ ...f, [veld]: waarde }))
   }
   const wijzig = (e) => zet(e.target.name, e.target.value)
+
+  async function kiesPolis(e) {
+    const f = e.target.files?.[0]
+    e.target.value = '' // zelfde bestand nog eens kiezen moet ook kunnen
+    if (!f) return
+    if (f.size > MAX_MB * 1024 * 1024) return setLezen({ fout: `Dit bestand is groter dan ${MAX_MB} MB` })
+    setBestand(f)
+    setLezen('bezig')
+    try {
+      const gelezen = await leesPolis(f)
+      // Rekening en wat je zelf al typte over een rekening blijven staan
+      setForm((oud) => ({ ...velden(null, gelezen), accountId: oud.accountId, nieuweRekening: oud.nieuweRekening }))
+      setLezen({ klaar: true, pagina: gelezen.page })
+    } catch (err) {
+      setLezen({ fout: err.message })
+    }
+  }
 
   async function opslaan(e, sluit) {
     e.preventDefault()
@@ -92,7 +129,19 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
         notes: form.notes.trim() || null,
       }
       if (nieuw) gegevens.prices = [{ amount: centen, per: form.per, since: vanInputDatum(form.vanaf) }]
-      const resultaat = nieuw ? await createContract(gegevens) : await updateContract(contract._id, gegevens)
+      if (!nieuw && anderBedrag && bedragOvernemen) {
+        const since = docPrijs.since ?? `${vandaagInput()}T00:00:00Z`
+        gegevens.prices = [...contract.prices.filter((p) => p.since.slice(0, 10) !== since.slice(0, 10)), { ...docPrijs, since }]
+      }
+      let resultaat = nieuw ? await createContract(gegevens) : await updateContract(contract._id, gegevens)
+      // Het document pas bewaren als het contract er is. Mislukt dat, dan staat het contract er wel.
+      if (nieuw && bestand) {
+        try {
+          resultaat = await addContractDocument(resultaat._id, bestand)
+        } catch {
+          // Het contract is opgeslagen; het document kun je later in het contractpaneel nog toevoegen
+        }
+      }
       onOpgeslagen?.(resultaat)
       sluit()
     } catch (err) {
@@ -105,10 +154,11 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
     <Sheet
       titel={nieuw ? 'Nieuw contract of abonnement' : `${SOORTEN[form.kind].label} bewerken`}
       onSluit={onSluit}
+      focusVeld={!nieuw}
       voet={({ sluit }) => (
         <>
           <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="contract-form" className="btn btn--primair" disabled={bezig}>
+          <button type="submit" form="contract-form" className="btn btn--primair" disabled={bezig || lezen === 'bezig'}>
             {bezig ? 'Opslaan…' : nieuw ? 'Toevoegen' : 'Opslaan'}
           </button>
         </>
@@ -116,6 +166,44 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
     >
       {({ sluit }) => (
         <form id="contract-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
+          {nieuw && (
+            <div className={`polis ${lezen?.fout ? 'polis--fout' : ''}`}>
+              <input ref={kiezer} type="file" accept="application/pdf,.pdf" hidden onChange={kiesPolis} />
+              {lezen === 'bezig' ? (
+                <p className="polis__tekst">
+                  <SparklesIcon aria-hidden className="polis__bezig" />
+                  Claude leest {bestand?.name}… <span className="zwak-tekst">dit duurt zo'n halve minuut</span>
+                </p>
+              ) : lezen?.klaar ? (
+                <p className="polis__tekst">
+                  <SparklesIcon aria-hidden />
+                  <span>
+                    Ingevuld uit <strong>{bestand.name}</strong>{lezen.pagina ? ` (zie pagina ${lezen.pagina})` : ''}. Controleer de gegevens;
+                    het document wordt bij het contract bewaard.
+                  </span>
+                </p>
+              ) : (
+                <>
+                  <p className="polis__tekst">
+                    <DocumentArrowUpIcon aria-hidden />
+                    <span>
+                      {lezen?.fout ? (
+                        <>
+                          {lezen.fout}. {bestand && 'Vul het zelf in; het document wordt wel bij het contract bewaard.'}
+                        </>
+                      ) : (
+                        <>Heb je de polis of het contract als PDF? Dan vult Claude dit formulier voor je in.</>
+                      )}
+                    </span>
+                  </p>
+                  <button type="button" className="btn" onClick={() => kiezer.current?.click()}>
+                    {bestand ? 'Ander document' : 'Kies PDF'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
           <div className="segment" role="radiogroup" aria-label="Soort">
             {Object.entries(SOORTEN).map(([waarde, { label }]) => (
               <button
@@ -173,6 +261,16 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
                 <span className="veld__hint">Gaat het bedrag later omhoog? Dat voeg je daarna toe als nieuw bedrag; de oude blijven bewaard.</span>
               </label>
             </fieldset>
+          )}
+
+          {anderBedrag && (
+            <label className="overnemen">
+              <input type="checkbox" checked={bedragOvernemen} onChange={(e) => setBedragOvernemen(e.target.checked)} />
+              <span>
+                Bedrag uit het document toevoegen: <strong className="cijfers">{euro(docPrijs.amount)} {PER[docPrijs.per].label}</strong>
+                {docPrijs.since && ` vanaf ${formatDatum(docPrijs.since)}`}. Nu: {huidig ? `${euro(huidig.amount)} ${PER[huidig.per].label}` : 'geen'}.
+              </span>
+            </label>
           )}
 
           <fieldset className="veldgroep">

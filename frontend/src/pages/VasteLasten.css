@@ -115,4 +115,35 @@
   .lasten__totaal strong { font-size: var(--tekst-2xl); }
   /* Op mobiel zit toevoegen in de "+" onderin */
   .lasten__nieuw-knop { display: none; }
+  /* Drie keuzes naast elkaar: zonder icoontjes past het op één regel */
+  .lasten__weergave .segment__optie svg { display: none; }
+}
+
+/* Per jaar: tabel met categorieën en drie jaren */
+.jaar { overflow-x: auto; }
+.jaar__tabel { width: 100%; border-collapse: collapse; font-size: var(--tekst-sm); }
+.jaar__tabel th, .jaar__tabel td { padding: var(--r-3) var(--r-4); border-bottom: var(--rand); text-align: right; white-space: nowrap; }
+.jaar__tabel th:first-child { position: relative; width: 100%; text-align: left; font-weight: var(--gewicht-medium); white-space: normal; }
+.jaar__tabel thead th { color: var(--kl-tekst-gedempt); font-size: var(--tekst-xs); font-weight: var(--gewicht-vet); }
+.jaar__tabel thead small, .jaar__tabel tfoot small { display: block; font-weight: var(--gewicht-normaal); }
+.jaar__tabel thead small { color: var(--kl-tekst-zwak); }
+.jaar__tabel td { color: var(--kl-tekst-gedempt); }
+.jaar__tabel tbody td:nth-child(3) { color: var(--kl-tekst); font-weight: var(--gewicht-medium); } /* dit jaar */
+.jaar__tabel tfoot th, .jaar__tabel tfoot td { border-bottom: none; color: var(--kl-tekst); font-weight: var(--gewicht-vet); }
+.jaar__op { color: var(--kl-rood); }
+.jaar__neer { color: var(--kl-groen); }
+/* Balkje onder de categorienaam: aandeel dit jaar */
+.jaar__balk {
+  display: block;
+  width: calc(var(--deel) * 100%);
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--kl-accent);
+  opacity: 0.7;
+}
+@media (max-width: 767px) {
+  .jaar__tabel th, .jaar__tabel td { padding: var(--r-3) var(--r-2); }
+  .jaar__tabel th:first-child { padding-left: var(--r-4); }
+  .jaar__tabel td:last-child, .jaar__tabel th:last-child { padding-right: var(--r-4); }
 }

@@ -137,8 +137,10 @@ De eerste keer na een tijdje stilte duurt het een paar seconden (Cloud Run start
 Tip: "Zet op beginscherm" in je browser, dan opent hij als een app.
 
 ## 7. Pushmeldingen op je telefoon
-Elke ochtend om 08:00 een melding als er die dag iets moet of iets te laat is
-(`backend/routers/push.py`). Het sleutelpaar voor pushmeldingen maakt de backend zelf aan en
+Elke ochtend om 08:00 een melding als er die dag iets moet of iets te laat is, en een aparte
+melding twee weken voor de opzegdeadline van een contract en op de einddatum
+(`backend/routers/push.py`, rekenregels in `backend/lasten.py`). Wat er die ochtend verstuurd is,
+staat in de logs van Cloud Run (zoek op `Dagelijkse melding`). Het sleutelpaar voor pushmeldingen maakt de backend zelf aan en
 bewaart het in Atlas (collectie `instellingen`); daar hoef je niets voor in te stellen.
 
 ### 7a. Dagelijkse trigger: Cloud Scheduler
@@ -175,6 +177,8 @@ gewoon opnieuw om de code uit je mail; de meldingen blijven intussen doorkomen.
 De app kan een handleiding (PDF) bewaren en tonen; dat werkt zonder extra instellingen.
 Voor **Onderhoud voorstellen** (Claude haalt onderhoud, merk, model en specificaties uit de PDF)
 is een API-sleutel van Anthropic nodig. Die staat los van een Claude Pro-abonnement.
+Dezelfde sleutel gebruikt **Uit polis invullen** bij Vaste lasten: Claude leest een polis of
+contract (PDF) en vult het formulier in. Het document zelf bewaren werkt ook zonder sleutel.
 
 1. Ga naar **console.anthropic.com**, maak een account en zet onder **Billing** wat tegoed
    (een paar euro is genoeg: één handleiding kost met Sonnet ongeveer € 0,05–0,10).

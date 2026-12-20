@@ -1,0 +1,32 @@
+/* "Uit polis invullen": bovenaan het formulier voor een nieuw contract */
+.polis {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  padding: var(--r-3) var(--r-4);
+  border: 1px dashed var(--kl-rand-sterk);
+  border-radius: var(--hoek);
+  background: var(--kl-accent-zacht);
+}
+.polis--fout { background: var(--kl-amber-zacht); }
+.polis__tekst {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-2);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--tekst-sm);
+}
+.polis__tekst svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--kl-accent); }
+.polis__tekst strong { overflow-wrap: anywhere; }
+.polis .btn { flex: none; }
+
+/* Claude is aan het lezen: het icoon pulseert rustig */
+.polis__bezig { animation: polis-adem 1.4s ease-in-out infinite; }
+@keyframes polis-adem { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .polis__bezig { animation: none; } }
+
+/* Bedrag uit document overnemen (bij bewerken) */
+label.overnemen { cursor: pointer; }
+label.overnemen input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--kl-accent); }

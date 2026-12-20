@@ -14,8 +14,9 @@ const TAAL = { nl: 'Nederlands deel', en: 'Engels deel' }
 // De handleiding lezen in de app, ook op je telefoon (daar kan de browser zelf vaak geen PDF tonen).
 // pdf.js tekent alleen de pagina's die in beeld (bijna) komen, zodat ook 200 pagina's vlot gaan.
 // Props: assetId, pagina (waar beginnen), handleiding (apparaat.manual, voor de knop naar het eigen
-// taaldeel; optioneel), onSluit
-function HandleidingLezer({ assetId, pagina = 1, handleiding, onSluit }) {
+// taaldeel; optioneel), onSluit.
+// Ook voor andere PDF's (bijv. de polis bij een contract): bron = { sleutel, laad: () => ArrayBuffer }, titel.
+function HandleidingLezer({ assetId, bron, titel = 'Handleiding', pagina = 1, handleiding, onSluit }) {
   const [pdf, setPdf] = useState(null)
   const [maten, setMaten] = useState([]) // verhouding hoogte/breedte per pagina
   const [fout, setFout] = useState(null)
@@ -26,7 +27,7 @@ function HandleidingLezer({ assetId, pagina = 1, handleiding, onSluit }) {
   useEffect(() => {
     let weg = false
     let taak
-    getHandleidingPdf(assetId)
+    ;(bron ? bron.laad() : getHandleidingPdf(assetId))
       .then((data) => {
         taak = pdfjs.getDocument({ data })
         return taak.promise
@@ -42,12 +43,13 @@ function HandleidingLezer({ assetId, pagina = 1, handleiding, onSluit }) {
         setMaten(verhoudingen)
         setPdf(doc)
       })
-      .catch((err) => !weg && setFout(err.message || 'Kon de handleiding niet openen'))
+      .catch((err) => !weg && setFout(err.message || 'Kon het document niet openen'))
     return () => {
       weg = true
       taak?.destroy()
     }
-  }, [assetId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bron.laad is elke keer een nieuwe functie; de sleutel zegt of het een ander document is
+  }, [assetId, bron?.sleutel])
 
   // Na het laden meteen naar de gevraagde pagina
   useEffect(() => {
@@ -82,7 +84,7 @@ function HandleidingLezer({ assetId, pagina = 1, handleiding, onSluit }) {
   const eigenDeel = handleiding?.language && handleiding.firstPage > 1
 
   return (
-    <Sheet titel="Handleiding" vol breed focusVeld={false} onSluit={onSluit}>
+    <Sheet titel={titel} vol breed focusVeld={false} onSluit={onSluit}>
       <div className="lezer">
         <div className="lezer__balk">
           <span className="lezer__teller cijfers" aria-live="polite">

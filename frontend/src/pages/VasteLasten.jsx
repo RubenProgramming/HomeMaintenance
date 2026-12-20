@@ -1,13 +1,13 @@
 import { useContext, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { BanknotesIcon, ExclamationTriangleIcon, PlusIcon, Squares2X2Icon, WalletIcon } from '@heroicons/react/24/outline'
+import { BanknotesIcon, ChartBarIcon, ExclamationTriangleIcon, PlusIcon, Squares2X2Icon, WalletIcon } from '@heroicons/react/24/outline'
 import { ChevronRightIcon } from '@heroicons/react/20/solid'
 import { getContracten, getRekeningen } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { formatDatum } from '../utils/datum'
-import { PER, SOORTEN, aandacht, euro } from '../utils/geld'
+import { PER, SOORTEN, aandacht, euro, groepVan, jaaroverzicht } from '../utils/geld'
 import Kop from '../ui/Kop'
 import ContractPaneel from '../ui/ContractPaneel'
 import ContractSheet from '../ui/ContractSheet'
@@ -18,7 +18,8 @@ import './VasteLasten.css'
 
 const WEERGAVEN = [
   { id: 'overzicht', label: 'Overzicht', icoon: Squares2X2Icon },
-  { id: 'rekeningen', label: 'Per rekening', icoon: WalletIcon },
+  { id: 'rekeningen', label: 'Rekeningen', icoon: WalletIcon },
+  { id: 'jaar', label: 'Per jaar', icoon: ChartBarIcon },
 ]
 
 const som = (contracten) => contracten.reduce((t, c) => t + c.monthly, 0)
@@ -34,7 +35,7 @@ function VasteLasten() {
   const [params, setParams] = useSearchParams()
   const weergave = WEERGAVEN.some((w) => w.id === params.get('weergave')) ? params.get('weergave') : 'overzicht'
   const [paneelId, setPaneelId] = useState(null)
-  const [formulier, setFormulier] = useState(null) // null | 'nieuw' | contract (bewerken)
+  const [formulier, setFormulier] = useState(null) // null | 'nieuw' | { contract, voorinvulling } (bewerken)
   const [toonBeeindigd, setToonBeeindigd] = useState(false)
 
   const { data, traag, fout, herlaad } = useApi(
@@ -53,7 +54,8 @@ function VasteLasten() {
   )
   const formulierSheet = formulier && (
     <ContractSheet
-      contract={formulier === 'nieuw' ? null : formulier}
+      contract={formulier === 'nieuw' ? null : formulier.contract}
+      voorinvulling={formulier === 'nieuw' ? null : formulier.voorinvulling}
       onOpgeslagen={(c) => {
         herlaad()
         ververs()
@@ -159,7 +161,9 @@ function VasteLasten() {
             ))}
           </div>
 
-          {lopend.length === 0 ? (
+          {weergave === 'jaar' ? (
+            <Jaaroverzicht contracten={data.contracten} />
+          ) : lopend.length === 0 ? (
             <p className="lasten__leeg">Geen lopende contracten.</p>
           ) : (
             <div className="lijst">
@@ -210,9 +214,7 @@ function VasteLasten() {
           key={paneelContract._id}
           contract={paneelContract}
           rekening={rekeningPerId[paneelContract.accountId] ?? null}
-          onBewerk={() => {
-            setFormulier(paneelContract)
-          }}
+          onBewerk={(voorinvulling) => setFormulier({ contract: paneelContract, voorinvulling: voorinvulling ?? null })}
           onGewijzigd={(tekst) => {
             herlaad()
             if (tekst) toon({ tekst })
@@ -260,10 +262,73 @@ function ContractRij({ contract, rekening, toonRekening, index, onOpen }) {
   )
 }
 
+// Per jaar: vorig jaar, dit jaar en volgend jaar, per categorie, met het verschil per jaar.
+// Telt ook beëindigde contracten mee (die kostten toen wel geld).
+function Jaaroverzicht({ contracten }) {
+  const nu = new Date().getFullYear()
+  const jaren = [nu - 1, nu, nu + 1]
+  const { groepen, totaal } = jaaroverzicht(contracten, jaren)
+  const max = Math.max(1, ...groepen.map((g) => g.perJaar[nu]))
+  const verschil = (j) => (totaal[j - 1] > 0 ? totaal[j] / totaal[j - 1] - 1 : null)
+
+  if (groepen.length === 0) return <p className="lasten__leeg">Nog geen bedragen om te tonen.</p>
+
+  return (
+    <div className="lijst jaar">
+      <table className="jaar__tabel">
+        <thead>
+          <tr>
+            <th scope="col">Categorie</th>
+            {jaren.map((j) => (
+              <th key={j} scope="col" className="cijfers">
+                {j}
+                {j > nu && <small>verwacht</small>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {groepen.map((g) => (
+            <tr key={g.titel}>
+              <th scope="row">
+                {g.titel}
+                {/* Balkje: aandeel van dit jaar, zodat je in één oogopslag ziet waar het geld heen gaat */}
+                <span className="jaar__balk" style={{ '--deel': g.perJaar[nu] / max }} aria-hidden />
+              </th>
+              {jaren.map((j) => (
+                <td key={j} className="cijfers">{g.perJaar[j] ? euro(g.perJaar[j], { rond: true }) : '–'}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Totaal</th>
+            {jaren.map((j) => {
+              const v = verschil(j)
+              return (
+                <td key={j} className="cijfers">
+                  {euro(totaal[j], { rond: true })}
+                  {v != null && Math.abs(v) >= 0.005 && (
+                    <small className={v > 0 ? 'jaar__op' : 'jaar__neer'}>
+                      {v > 0 ? '+' : ''}
+                      {(v * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}%
+                    </small>
+                  )}
+                </td>
+              )
+            })}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  )
+}
+
 function perCategorie(contracten) {
   const groepen = {}
   for (const c of contracten) {
-    const titel = c.category || SOORTEN[c.kind].meervoud
+    const titel = groepVan(c)
     ;(groepen[titel] ??= { sleutel: titel, titel, contracten: [] }).contracten.push(c)
   }
   return Object.values(groepen)

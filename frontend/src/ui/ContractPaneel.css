@@ -66,3 +66,30 @@
 @media (max-width: 767px) {
   .contract__gegevens > div { grid-template-columns: 120px minmax(0, 1fr); }
 }
+
+/* Document (polis of contract) */
+.contract__document { display: flex; align-items: center; gap: var(--r-2); }
+.contract__document-naam {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  flex: 1;
+  min-width: 0;
+  padding: var(--r-2) var(--r-3);
+  border: var(--rand);
+  border-radius: var(--hoek);
+  background: var(--kl-vlak);
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.contract__document-naam:hover { background: var(--kl-vlak-hover); }
+.contract__document-naam > svg { width: 22px; height: 22px; flex: none; color: var(--kl-accent); }
+.contract__document-naam > span { display: flex; flex-direction: column; min-width: 0; font-size: var(--tekst-sm); }
+.contract__document-naam strong { overflow: hidden; font-weight: var(--gewicht-medium); text-overflow: ellipsis; white-space: nowrap; }
+.contract__document-nieuw { align-self: flex-start; }
+@media (max-width: 767px) {
+  .contract__document { flex-wrap: wrap; }
+  .contract__document-naam { flex-basis: 100%; }
+}

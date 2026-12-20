@@ -1,9 +1,12 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
+from gridfs.errors import NoFile
 
-from database import accounts_col, contracts_col, NAAM_COLLATIE
-from handleiding import verwijder_bestand
+from database import accounts_col, contracts_col, documenten, NAAM_COLLATIE
+from handleiding import MAX_BYTES, lees_pdf
+from polis import lees_polis
 from helpers import find_or_404, parse_object_id
 from lasten import verrijk
 from models import Account, AccountUpdate, AccountWrite, Contract, ContractUpdate, ContractWrite
@@ -137,5 +140,97 @@ def contract_verwijderen(contract_id: str):
     oid = parse_object_id(contract_id, "id")
     huidig = find_or_404(contracts_col, {"_id": oid, "archivedAt": {"$ne": None}}, "Beëindig het contract eerst")
     if huidig.get("document"):
-        verwijder_bestand(huidig["document"]["fileId"])
+        _weg(huidig["document"]["fileId"])
     contracts_col.delete_one({"_id": oid})
+
+
+# ---------- Document: polis of contract (PDF) ----------
+
+def _weg(file_id):
+    try:
+        documenten.delete(file_id)
+    except NoFile:
+        pass
+
+
+def _lees_upload(bestand: UploadFile) -> bytes:
+    data = bestand.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Dit bestand is groter dan 30 MB")
+    if not data.startswith(b"%PDF"):
+        raise HTTPException(status_code=422, detail="Dit is geen PDF")
+    return data
+
+
+@router.post("/contracts/lezen")
+def polis_lezen(bestand: UploadFile = File()):
+    """Claude leest een polis of contract en geeft de gegevens voor het formulier terug.
+    Er wordt niets opgeslagen; dat gebeurt pas als je het contract opslaat."""
+    return lees_polis(_lees_upload(bestand))
+
+
+@router.post("/contracts/{contract_id}/document", response_model=Contract)
+def document_toevoegen(contract_id: str, bestand: UploadFile = File()):
+    """PDF bij een contract bewaren. Vervangt een eerder document."""
+    oid = parse_object_id(contract_id, "id")
+    huidig = find_or_404(contracts_col, {"_id": oid}, "Contract niet gevonden")
+    data = _lees_upload(bestand)
+    naam = (bestand.filename or "document.pdf")[:200]
+    file_id = documenten.upload_from_stream(naam, data, metadata={"contractId": oid, "contentType": "application/pdf"})
+    document = {
+        "fileId": file_id,
+        "filename": naam,
+        "size": len(data),
+        "pages": len(lees_pdf(data)),
+        "uploadedAt": datetime.now(timezone.utc),
+        "suggestions": None,
+    }
+    contracts_col.update_one({"_id": oid}, {"$set": {"document": document}})
+    # Pas na het opslaan van het nieuwe het oude weggooien
+    if huidig.get("document"):
+        _weg(huidig["document"]["fileId"])
+    return verrijk(contracts_col.find_one({"_id": oid}))
+
+
+@router.get("/contracts/{contract_id}/document")
+def document_lezen(contract_id: str):
+    oid = parse_object_id(contract_id, "id")
+    document = (find_or_404(contracts_col, {"_id": oid}, "Contract niet gevonden").get("document")) or None
+    if not document:
+        raise HTTPException(status_code=404, detail="Geen document bij dit contract")
+    stroom = documenten.open_download_stream(document["fileId"])
+    return StreamingResponse(
+        iter(lambda: stroom.read(256 * 1024), b""),
+        media_type="application/pdf",
+        headers={
+            "Content-Length": str(stroom.length),
+            "Content-Disposition": 'inline; filename="document.pdf"',
+            "ETag": f'"{document["fileId"]}"',
+            "Cache-Control": "private, max-age=604800",
+        },
+    )
+
+
+@router.delete("/contracts/{contract_id}/document", response_model=Contract)
+def document_verwijderen(contract_id: str):
+    oid = parse_object_id(contract_id, "id")
+    huidig = find_or_404(contracts_col, {"_id": oid}, "Contract niet gevonden")
+    if not huidig.get("document"):
+        raise HTTPException(status_code=404, detail="Geen document bij dit contract")
+    contracts_col.update_one({"_id": oid}, {"$set": {"document": None}})
+    _weg(huidig["document"]["fileId"])
+    return verrijk(contracts_col.find_one({"_id": oid}))
+
+
+@router.post("/contracts/{contract_id}/document/lezen")
+def document_uitlezen(contract_id: str, opnieuw: bool = False):
+    """Claude leest het bewaarde document. Bewaard: nog een keer opvragen kost niets, tenzij opnieuw=true."""
+    oid = parse_object_id(contract_id, "id")
+    document = find_or_404(contracts_col, {"_id": oid}, "Contract niet gevonden").get("document")
+    if not document:
+        raise HTTPException(status_code=404, detail="Voeg eerst een document toe")
+    if document.get("suggestions") and not opnieuw:
+        return document["suggestions"]
+    gegevens = lees_polis(documenten.open_download_stream(document["fileId"]).read())
+    contracts_col.update_one({"_id": oid, "document.fileId": document["fileId"]}, {"$set": {"document.suggestions": gegevens}})
+    return gegevens

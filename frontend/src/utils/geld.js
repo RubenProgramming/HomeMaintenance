@@ -88,3 +88,56 @@ export function aandacht(contract) {
   const tekst = opzeg === 0 ? 'Vandaag opzeggen' : opzeg === 1 ? 'Morgen opzeggen' : `Opzeggen binnen ${opzeg} dagen`
   return { toon: opzeg <= 14 ? 'rood' : 'amber', tekst, datum: contract.cancelBy }
 }
+
+// ---------- Jaaroverzicht ----------
+// Wat je per jaar kwijt bent (of verwacht kwijt te zijn), per categorie.
+// Per contract, per maand: liep het toen, en welk bedrag gold er op de eerste van die maand?
+// - loopt vanaf de startdatum (of het eerste bedrag), tot het beëindigd is, of tot de
+//   einddatum als het daar stopt
+// - een bedrag per kwartaal of jaar telt als een twaalfde/derde deel per maand
+// Volgend jaar is een verwachting met de bedragen die je nu kent.
+
+const maandBegin = (jaar, maand) => Date.UTC(jaar, maand, 1)
+const tijd = (iso) => (iso ? new Date(iso).getTime() : null)
+
+export function groepVan(contract) {
+  return contract.category || SOORTEN[contract.kind].meervoud
+}
+
+function kostenInJaar(contract, jaar) {
+  const prijzen = [...contract.prices].sort((a, b) => tijd(a.since) - tijd(b.since))
+  if (prijzen.length === 0) return 0
+  const begin = tijd(contract.startDate) ?? tijd(prijzen[0].since)
+  const einde = tijd(contract.archivedAt) ?? (contract.renewal === 'ends' ? tijd(contract.endDate) : null)
+  let totaal = 0
+  for (let maand = 0; maand < 12; maand++) {
+    const t = maandBegin(jaar, maand)
+    if (t < begin || (einde != null && t >= einde)) continue
+    const prijs = prijzen.filter((p) => tijd(p.since) <= t).at(-1) ?? null
+    if (prijs) totaal += prijs.amount / PER[prijs.per].maanden
+  }
+  return Math.round(totaal)
+}
+
+// → { jaren: [2025, 2026, 2027], groepen: [{ titel, perJaar: { 2025: centen, ... } }], totaal: { 2025: centen } }
+export function jaaroverzicht(contracten, jaren) {
+  const groepen = {}
+  const totaal = Object.fromEntries(jaren.map((j) => [j, 0]))
+  for (const c of contracten) {
+    const titel = groepVan(c)
+    const groep = (groepen[titel] ??= { titel, perJaar: Object.fromEntries(jaren.map((j) => [j, 0])) })
+    for (const j of jaren) {
+      const kosten = kostenInJaar(c, j)
+      groep.perJaar[j] += kosten
+      totaal[j] += kosten
+    }
+  }
+  const huidig = new Date().getFullYear()
+  return {
+    jaren,
+    groepen: Object.values(groepen)
+      .filter((g) => jaren.some((j) => g.perJaar[j] > 0))
+      .sort((a, b) => (b.perJaar[huidig] ?? 0) - (a.perJaar[huidig] ?? 0)),
+    totaal,
+  }
+}

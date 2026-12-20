@@ -176,3 +176,28 @@ export const updateContract = (id, wijzigingen) => verzoek(`/contracts/${id}`, {
 export const beeindigContract = (id) => verzoek(`/contracts/${id}`, { methode: 'DELETE' })
 export const herstelContract = (id) => verzoek(`/contracts/${id}/restore`, { methode: 'POST' })
 export const deleteContractDefinitief = (id) => verzoek(`/contracts/${id}/definitief`, { methode: 'DELETE' })
+
+// Polis of contract (PDF). Claude leest de gegevens voor het formulier, er wordt niets opgeslagen.
+// → { kind, name, provider, reference, category, prices, startDate, endDate, renewal, ..., notes, page }
+export function leesPolis(bestand) {
+  const formulier = new FormData()
+  formulier.append('bestand', bestand)
+  return verzoek('/contracts/lezen', { methode: 'POST', body: formulier })
+}
+
+// Document bij een contract bewaren (vervangt een eerder document). Geeft het contract terug.
+export function addContractDocument(id, bestand) {
+  const formulier = new FormData()
+  formulier.append('bestand', bestand)
+  return verzoek(`/contracts/${id}/document`, { methode: 'POST', body: formulier })
+}
+export const deleteContractDocument = (id) => verzoek(`/contracts/${id}/document`, { methode: 'DELETE' })
+// Claude leest het bewaarde document (wordt bewaard; opnieuw = nog een keer laten lezen)
+export const leesContractDocument = (id, opnieuw = false) =>
+  verzoek(`/contracts/${id}/document/lezen?opnieuw=${opnieuw}`, { methode: 'POST' })
+
+export async function getContractDocumentPdf(id) {
+  const response = await fetch(`${BASIS}/contracts/${id}/document`)
+  if (!response.ok) throw new Error(response.status === 404 ? 'Geen document bij dit contract' : `Server gaf ${response.status}`)
+  return response.arrayBuffer()
+}

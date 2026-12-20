@@ -253,14 +253,52 @@ Haal ook de gegevens van het apparaat zelf eruit, alleen als ze in de handleidin
 - specs: de belangrijkste technische gegevens die handig zijn voor onderhoud of onderdelen, hoogstens 12, met een korte Nederlandse naam en de waarde met eenheid (bijv. "Vermogen": "250 W", "Inhoud waterreservoir": "4 l", "Koudemiddel": "R290, 55 g"). Geen veiligheidsnormen, certificaten of adressen."""
 
 
-def stel_voor(apparaat: dict, paginas: list[str], deel: tuple[int, int], pdf: bytes | None) -> dict:
-    """Vraag Claude om onderhoudstaken. pdf: alleen bij een gescande handleiding (dan leest Claude de beelden)."""
+def vraag_claude(instructie: str, inhoud, uitvoer: type[BaseModel], wat: str, max_tokens: int = 16000):
+    """Eén vraag aan Claude met een vast antwoordformaat (uitvoer). Fouten worden nette meldingen
+    voor de app. wat: waar het over gaat, voor in de foutmelding ("deze handleiding")."""
     sleutel = os.environ.get("ANTHROPIC_API_KEY")
     if not sleutel:
         raise HTTPException(status_code=503, detail="AI staat nog niet aan: ANTHROPIC_API_KEY ontbreekt op de server")
 
     import anthropic  # pas hier: de rest van de app werkt ook zonder
 
+    client = anthropic.Anthropic(api_key=sleutel, max_retries=2)
+    try:
+        antwoord = client.beta.messages.parse(
+            model=MODEL,
+            max_tokens=max_tokens,
+            system=instructie,
+            messages=[{"role": "user", "content": inhoud}],
+            output_format=uitvoer,
+            output_config={"effort": "medium"},
+            # Weigert het model onterecht (komt zelden voor), dan neemt een ander model het over
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+    except anthropic.AuthenticationError:
+        raise HTTPException(status_code=503, detail="De API-sleutel voor Claude klopt niet")
+    except anthropic.PermissionDeniedError:
+        raise HTTPException(status_code=503, detail="Geen toegang tot Claude met deze API-sleutel (tegoed op?)")
+    except anthropic.RateLimitError:
+        raise HTTPException(status_code=429, detail="Even te druk bij Claude, probeer het zo nog eens")
+    except anthropic.BadRequestError as fout:
+        if "credit" in str(fout).lower():
+            raise HTTPException(status_code=503, detail="Het tegoed voor Claude is op (Claude Console → Billing)")
+        raise HTTPException(status_code=502, detail=f"Claude kon {wat} niet verwerken")
+    except anthropic.APIConnectionError:
+        raise HTTPException(status_code=502, detail="Claude is niet bereikbaar")
+    except anthropic.APIStatusError:
+        raise HTTPException(status_code=502, detail="Claude gaf een fout, probeer het later nog eens")
+
+    if antwoord.stop_reason == "refusal":
+        raise HTTPException(status_code=502, detail=f"Claude wilde {wat} niet verwerken")
+    if antwoord.stop_reason == "max_tokens" or antwoord.parsed_output is None:
+        raise HTTPException(status_code=502, detail="Het antwoord van Claude was onvolledig, probeer het nog eens")
+    return antwoord.parsed_output
+
+
+def stel_voor(apparaat: dict, paginas: list[str], deel: tuple[int, int], pdf: bytes | None) -> dict:
+    """Vraag Claude om onderhoudstaken. pdf: alleen bij een gescande handleiding (dan leest Claude de beelden)."""
     over = " ".join(filter(None, [apparaat.get("name"), apparaat.get("brand"), apparaat.get("model")]))
     if pdf is not None:
         inhoud = [
@@ -274,41 +312,7 @@ def stel_voor(apparaat: dict, paginas: list[str], deel: tuple[int, int], pdf: by
         tekst = "\n\n".join(f"=== PDF-pagina {n} ===\n{paginas[n - 1]}" for n in range(eerste, laatste + 1))
         inhoud = f"Apparaat: {over}\n\n<handleiding>\n{tekst}\n</handleiding>"
 
-    client = anthropic.Anthropic(api_key=sleutel, max_retries=2)
-    try:
-        antwoord = client.beta.messages.parse(
-            model=MODEL,
-            max_tokens=16000,
-            system=INSTRUCTIE,
-            messages=[{"role": "user", "content": inhoud}],
-            output_format=Voorstellen,
-            output_config={"effort": "medium"},
-            # Weigert het model onterecht (komt zelden voor), dan neemt een ander model het over
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
-    except anthropic.AuthenticationError:
-        raise HTTPException(status_code=503, detail="De API-sleutel voor Claude klopt niet")
-    except anthropic.PermissionDeniedError:
-        raise HTTPException(status_code=503, detail="Geen toegang tot Claude met deze API-sleutel (tegoed op?)")
-    except anthropic.RateLimitError:
-        raise HTTPException(status_code=429, detail="Even te druk bij Claude, probeer het zo nog eens")
-    except anthropic.BadRequestError as fout:
-        tekst = str(fout)
-        if "credit" in tekst.lower():
-            raise HTTPException(status_code=503, detail="Het tegoed voor Claude is op (Claude Console → Billing)")
-        raise HTTPException(status_code=502, detail="Claude kon deze handleiding niet verwerken")
-    except anthropic.APIConnectionError:
-        raise HTTPException(status_code=502, detail="Claude is niet bereikbaar")
-    except anthropic.APIStatusError:
-        raise HTTPException(status_code=502, detail="Claude gaf een fout, probeer het later nog eens")
-
-    if antwoord.stop_reason == "refusal":
-        raise HTTPException(status_code=502, detail="Claude wilde deze handleiding niet verwerken")
-    if antwoord.stop_reason == "max_tokens" or antwoord.parsed_output is None:
-        raise HTTPException(status_code=502, detail="Het antwoord van Claude was onvolledig, probeer het nog eens")
-
-    resultaat = antwoord.parsed_output
+    resultaat = vraag_claude(INSTRUCTIE, inhoud, Voorstellen, "deze handleiding")
     totaal = len(paginas)
     uit = []
     for t in resultaat.tasks:

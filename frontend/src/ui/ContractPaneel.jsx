@@ -1,18 +1,37 @@
-import { useState } from 'react'
-import { ArchiveBoxIcon, ArrowUturnLeftIcon, PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
-import { beeindigContract, deleteContractDefinitief, herstelContract, updateContract } from '../api'
+import { lazy, Suspense, useRef, useState } from 'react'
+import { ArchiveBoxIcon, ArrowUturnLeftIcon, DocumentArrowUpIcon, DocumentTextIcon, PencilSquareIcon, PlusIcon, SparklesIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
+import {
+  addContractDocument,
+  beeindigContract,
+  deleteContractDefinitief,
+  deleteContractDocument,
+  getContractDocumentPdf,
+  herstelContract,
+  leesContractDocument,
+  updateContract,
+} from '../api'
 import { formatDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { PER, SOORTEN, aandacht, euro, looptijdTekst, naarCenten, termijn } from '../utils/geld'
 import Sheet from './Sheet'
+import Popmenu from './Popmenu'
 import './Formulier.css'
 import './ContractPaneel.css'
+import './ContractSheet.css' // polis__bezig
 
-// Wat je ziet als je op een contract tikt: het bedrag, wanneer je moet opzeggen, de gegevens
-// en hoe het bedrag door de tijd veranderde.
-// Props: contract, rekening (of null), onBewerk, onGewijzigd(tekst?), onSluit
+// pdf.js is groot: pas laden als je een document opent (zelfde lezer als bij handleidingen)
+const DocumentLezer = lazy(() => import('./HandleidingLezer'))
+const MAX_MB = 30
+
+// Wat je ziet als je op een contract tikt: het bedrag, wanneer je moet opzeggen, de gegevens,
+// hoe het bedrag door de tijd veranderde en het document (polis of contract).
+// Props: contract, rekening (of null), onBewerk(voorinvulling?), onGewijzigd(tekst?), onSluit
 function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) {
   const [nieuwBedrag, setNieuwBedrag] = useState(false)
   const [fout, setFout] = useState(null)
+  const [lezer, setLezer] = useState(null) // null of paginanummer
+  const [docBezig, setDocBezig] = useState(null) // null | 'upload' | 'lezen'
+  const kiezer = useRef(null)
+  const doc = contract.document
   const prijs = contract.currentPrice
   const let_op = aandacht(contract)
   const beeindigd = Boolean(contract.archivedAt)
@@ -27,6 +46,29 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
     } catch (err) {
       setFout(err.message)
     }
+  }
+
+  async function kiesDocument(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    if (f.size > MAX_MB * 1024 * 1024) return setFout(`Dit bestand is groter dan ${MAX_MB} MB`)
+    setDocBezig('upload')
+    await doe(() => addContractDocument(contract._id, f), 'Document bewaard')
+    setDocBezig(null)
+  }
+
+  // Claude leest het document; daarna opent het formulier met de gelezen gegevens ingevuld
+  async function uitlezen() {
+    setFout(null)
+    setDocBezig('lezen')
+    try {
+      const gelezen = await leesContractDocument(contract._id)
+      onBewerk(gelezen)
+    } catch (err) {
+      setFout(err.message)
+    }
+    setDocBezig(null)
   }
 
   // Een bedrag uit de geschiedenis weghalen (een tikfout); het laatste blijft altijd staan
@@ -123,6 +165,46 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
               </ul>
             </section>
 
+            <section aria-labelledby="kop-document">
+              <h3 id="kop-document" className="contract__kop">Document</h3>
+              <input ref={kiezer} type="file" accept="application/pdf,.pdf" hidden onChange={kiesDocument} />
+              {doc ? (
+                <div className="contract__document">
+                  <button type="button" className="contract__document-naam" onClick={() => setLezer(suggestiePagina(doc) ?? 1)}>
+                    <DocumentTextIcon aria-hidden />
+                    <span>
+                      <strong>{doc.filename}</strong>
+                      <span className="zwak-tekst cijfers">
+                        {doc.pages} {doc.pages === 1 ? 'pagina' : "pagina's"} · {formatDatum(doc.uploadedAt)}
+                      </span>
+                    </span>
+                  </button>
+                  {!beeindigd && (
+                    <button type="button" className="btn" onClick={uitlezen} disabled={docBezig !== null}>
+                      <SparklesIcon aria-hidden className={docBezig === 'lezen' ? 'polis__bezig' : undefined} />
+                      {docBezig === 'lezen' ? 'Claude leest…' : 'Gegevens uitlezen'}
+                    </button>
+                  )}
+                  <Popmenu
+                    label="Acties voor het document"
+                    items={[
+                      { label: 'Vervangen', icoon: DocumentArrowUpIcon, onKies: () => kiezer.current?.click() },
+                      {
+                        label: 'Verwijderen',
+                        icoon: TrashIcon,
+                        onKies: () => window.confirm(`${doc.filename} verwijderen?`) && doe(() => deleteContractDocument(contract._id), 'Document verwijderd'),
+                      },
+                    ]}
+                  />
+                </div>
+              ) : (
+                <button type="button" className="btn contract__document-nieuw" onClick={() => kiezer.current?.click()} disabled={docBezig !== null}>
+                  <DocumentArrowUpIcon aria-hidden />
+                  {docBezig === 'upload' ? 'Bewaren…' : 'Polis of contract toevoegen (PDF)'}
+                </button>
+              )}
+            </section>
+
             {contract.notes && (
               <section>
                 <h3 className="contract__kop">Notities</h3>
@@ -154,7 +236,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
                 </>
               ) : (
                 <>
-                  <button type="button" className="btn" onClick={onBewerk}>
+                  <button type="button" className="btn" onClick={() => onBewerk()}>
                     <PencilSquareIcon aria-hidden />
                     Bewerken
                   </button>
@@ -169,6 +251,17 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
         )}
       </Sheet>
 
+      {lezer && (
+        <Suspense fallback={null}>
+          <DocumentLezer
+            bron={{ sleutel: `contract-${doc?.fileId}`, laad: () => getContractDocumentPdf(contract._id) }}
+            titel={contract.name}
+            pagina={lezer}
+            onSluit={() => setLezer(null)}
+          />
+        </Suspense>
+      )}
+
       {nieuwBedrag && (
         <PrijsSheet
           contract={contract}
@@ -178,6 +271,11 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
       )}
     </>
   )
+}
+
+// Waar het bedrag of de looptijd staat (als Claude het document al las)
+function suggestiePagina(doc) {
+  return doc?.suggestions?.page ?? null
 }
 
 // Nieuw bedrag vanaf een datum (premie omhoog, nieuw tarief). Het oude blijft in de geschiedenis.

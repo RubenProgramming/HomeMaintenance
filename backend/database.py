@@ -19,6 +19,8 @@ accounts_col = db["accounts"]     # rekeningen (vaste lasten)
 contracts_col = db["contracts"]   # contracten, verzekeringen en abonnementen
 # Geüploade handleidingen (PDF). GridFS knipt grote bestanden in stukken, zodat ze in MongoDB passen.
 handleidingen = GridFSBucket(db, bucket_name="handleidingen")
+# Polissen en contracten bij vaste lasten (PDF)
+documenten = GridFSBucket(db, bucket_name="documenten")
 
 # Namen van ruimtes en categorieën vergelijken we zonder op hoofdletters te letten:
 # "keuken" en "Keuken" zijn dezelfde ruimte. strength=2 = hoofdletterongevoelig.
