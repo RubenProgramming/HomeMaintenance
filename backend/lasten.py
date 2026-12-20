@@ -37,6 +37,21 @@ def als_datetime(dag: date | None) -> datetime | None:
     return datetime.combine(dag, time(), tzinfo=timezone.utc) if dag else None
 
 
+def loopt_nog(contract: dict) -> bool:
+    """Telt dit contract nu mee? Niet beëindigd, of opgezegd per een datum die nog moet komen."""
+    einde = contract.get("archivedAt")
+    if einde is None:
+        return True
+    if einde.tzinfo is None:
+        einde = einde.replace(tzinfo=timezone.utc)
+    return einde > datetime.now(timezone.utc)
+
+
+def lopend_filter() -> dict:
+    """MongoDB-query voor contracten die nu meetellen (zelfde regel als loopt_nog)."""
+    return {"$or": [{"archivedAt": None}, {"archivedAt": {"$gt": datetime.now(timezone.utc)}}]}
+
+
 def huidige_prijs(prijzen: list[dict], op: date | None = None) -> dict | None:
     """Het bedrag dat nu geldt: de laatste regel die al ingegaan is.
     Gaan ze allemaal pas later in (net afgesloten), dan de eerste."""
@@ -114,7 +129,7 @@ def verrijk(contract: dict) -> dict:
     """Voeg de uitgerekende velden toe voor de app (zie models.Contract)."""
     prijs = huidige_prijs(contract.get("prices", []))
     contract["currentPrice"] = prijs
-    contract["monthly"] = per_maand(prijs) if contract.get("archivedAt") is None else 0
+    contract["monthly"] = per_maand(prijs) if loopt_nog(contract) else 0
     contract["nextEnd"] = als_datetime(volgende_einde(contract))
     contract["cancelBy"] = als_datetime(opzeggen_voor(contract))
     return contract
@@ -137,6 +152,7 @@ def meldingen_voor(contract: dict, op: date | None = None) -> list[tuple[str, st
     melding maar één keer komt. Een gemiste ochtend (server stuk) halen we zo ook nog in.
     """
     op = op or vandaag()
+    # Beëindigd, of al opgezegd per een latere datum: dan valt er niets meer te melden
     if contract.get("archivedAt") is not None:
         return []
     gehad = set(contract.get("notified") or [])

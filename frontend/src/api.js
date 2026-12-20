@@ -172,8 +172,9 @@ export const getContracten = (inclusiefBeeindigd = false) => verzoek(`/contracts
 export const getContract = (id) => verzoek(`/contracts/${id}`)
 export const createContract = (contract) => verzoek('/contracts', { methode: 'POST', body: contract })
 export const updateContract = (id, wijzigingen) => verzoek(`/contracts/${id}`, { methode: 'PATCH', body: wijzigingen })
-// Opgezegd of afgelopen: telt niet meer mee, blijft bewaard
-export const beeindigContract = (id) => verzoek(`/contracts/${id}`, { methode: 'DELETE' })
+// Opgezegd of afgelopen per een datum (ISO, zonder = nu). Tot die datum telt het nog mee; blijft bewaard.
+export const beeindigContract = (id, per = null) =>
+  verzoek(`/contracts/${id}${per ? `?per=${encodeURIComponent(per)}` : ''}`, { methode: 'DELETE' })
 export const herstelContract = (id) => verzoek(`/contracts/${id}/restore`, { methode: 'POST' })
 export const deleteContractDefinitief = (id) => verzoek(`/contracts/${id}/definitief`, { methode: 'DELETE' })
 

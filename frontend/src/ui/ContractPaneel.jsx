@@ -11,7 +11,7 @@ import {
   updateContract,
 } from '../api'
 import { formatDatum, vandaagInput, vanInputDatum } from '../utils/datum'
-import { PER, SOORTEN, aandacht, euro, looptijdTekst, naarCenten, termijn } from '../utils/geld'
+import { PER, SOORTEN, aandacht, euro, loopt, looptijdTekst, naarCenten, opgezegdPer, termijn } from '../utils/geld'
 import Sheet from './Sheet'
 import Popmenu from './Popmenu'
 import './Formulier.css'
@@ -34,7 +34,9 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
   const doc = contract.document
   const prijs = contract.currentPrice
   const let_op = aandacht(contract)
-  const beeindigd = Boolean(contract.archivedAt)
+  const beeindigd = !loopt(contract)
+  const opgezegd = opgezegdPer(contract) // opgezegd, maar loopt nog tot die datum
+  const [beeindigen, setBeeindigen] = useState(false)
   const meta = [SOORTEN[contract.kind].label, contract.provider, contract.category].filter(Boolean).join(' · ')
 
   async function doe(actie, tekst, sluit) {
@@ -82,9 +84,14 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
     ['Nummer', contract.reference],
     ['Looptijd', looptijdTekst(contract)],
     ['Begonnen', contract.startDate && formatDatum(contract.startDate)],
-    [contract.renewal === 'renews' ? 'Volgende verlenging' : 'Einddatum', contract.nextEnd && formatDatum(contract.nextEnd)],
-    ['Opzegtermijn', termijn(contract.noticeEvery, contract.noticeUnit)],
-    ['Uiterlijk opzeggen', contract.cancelBy && contract.renewal !== 'monthly' && formatDatum(contract.cancelBy)],
+    // Opgezegd of beëindigd: verlengen en opzeggen speelt niet meer
+    ...(contract.archivedAt
+      ? [[beeindigd ? 'Beëindigd per' : 'Opgezegd per', formatDatum(contract.archivedAt)]]
+      : [
+          [contract.renewal === 'renews' ? 'Volgende verlenging' : 'Einddatum', contract.nextEnd && formatDatum(contract.nextEnd)],
+          ['Opzegtermijn', termijn(contract.noticeEvery, contract.noticeUnit)],
+          ['Uiterlijk opzeggen', contract.cancelBy && contract.renewal !== 'monthly' && formatDatum(contract.cancelBy)],
+        ]),
   ].filter(([, waarde]) => waarde)
 
   // Welke regel nu geldt (de backend kiest hem, zie lasten.huidige_prijs)
@@ -114,7 +121,12 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
               )}
             </section>
 
-            {beeindigd && <p className="contract__let-op contract__let-op--stil">Beëindigd op {formatDatum(contract.archivedAt)}. Telt niet meer mee in je vaste lasten.</p>}
+            {beeindigd && <p className="contract__let-op contract__let-op--stil">Beëindigd per {formatDatum(contract.archivedAt)}. Telt niet meer mee in je vaste lasten.</p>}
+            {opgezegd && (
+              <p className="contract__let-op contract__let-op--stil">
+                <strong>Opgezegd per {formatDatum(opgezegd)}.</strong> Tot dan telt het nog mee; daarna staat het bij beëindigd.
+              </p>
+            )}
             {let_op && (
               <p className={`contract__let-op contract__let-op--${let_op.toon}`}>
                 <strong>{let_op.tekst}</strong>
@@ -240,10 +252,16 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
                     <PencilSquareIcon aria-hidden />
                     Bewerken
                   </button>
-                  <button type="button" className="btn btn--stil" onClick={() => doe(() => beeindigContract(contract._id), `${contract.name} beëindigd`, sluit)}>
+                  <button type="button" className="btn btn--stil" onClick={() => setBeeindigen(true)}>
                     <ArchiveBoxIcon aria-hidden />
-                    Opgezegd of beëindigd
+                    {opgezegd ? 'Datum aanpassen' : 'Opgezegd of beëindigd'}
                   </button>
+                  {opgezegd && (
+                    <button type="button" className="btn btn--stil" onClick={() => doe(() => herstelContract(contract._id), `${contract.name} loopt weer door`)}>
+                      <ArrowUturnLeftIcon aria-hidden />
+                      Toch niet opgezegd
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -262,6 +280,14 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
         </Suspense>
       )}
 
+      {beeindigen && (
+        <BeeindigSheet
+          contract={contract}
+          onBeeindigd={(tekst) => onGewijzigd(tekst)}
+          onSluit={() => setBeeindigen(false)}
+        />
+      )}
+
       {nieuwBedrag && (
         <PrijsSheet
           contract={contract}
@@ -270,6 +296,70 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
         />
       )}
     </>
+  )
+}
+
+// Opgezegd of beëindigd: per welke datum? Voorstellen: vandaag, of de einddatum als die nog komt.
+// Een latere datum mag: tot dan telt het contract nog mee (december betaal je nog).
+function BeeindigSheet({ contract, onBeeindigd, onSluit }) {
+  const einde = contract.nextEnd && contract.nextEnd.slice(0, 10) > vandaagInput() ? contract.nextEnd.slice(0, 10) : null
+  const [per, setPer] = useState(opgezegdPer(contract)?.slice(0, 10) ?? einde ?? vandaagInput())
+  const [fout, setFout] = useState(null)
+  const [bezig, setBezig] = useState(false)
+  const inToekomst = per > vandaagInput()
+
+  async function opslaan(e, sluit) {
+    e.preventDefault()
+    setBezig(true)
+    try {
+      await beeindigContract(contract._id, vanInputDatum(per))
+      onBeeindigd(inToekomst ? `${contract.name} opgezegd per ${formatDatum(vanInputDatum(per))}` : `${contract.name} beëindigd`)
+      sluit()
+    } catch (err) {
+      setFout(err.message)
+      setBezig(false)
+    }
+  }
+
+  return (
+    <Sheet
+      titel="Opgezegd of beëindigd"
+      onSluit={onSluit}
+      focusVeld={false}
+      voet={({ sluit }) => (
+        <>
+          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
+          <button type="submit" form="beeindig-form" className="btn btn--primair" disabled={bezig || !per}>
+            {inToekomst ? 'Opgezegd' : 'Beëindigen'}
+          </button>
+        </>
+      )}
+    >
+      {({ sluit }) => (
+        <form id="beeindig-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
+          <div className="keuzes">
+            <button type="button" className="keuze" aria-pressed={per === vandaagInput()} onClick={() => setPer(vandaagInput())}>
+              Vandaag
+            </button>
+            {einde && (
+              <button type="button" className="keuze" aria-pressed={per === einde} onClick={() => setPer(einde)}>
+                Op de einddatum ({formatDatum(einde)})
+              </button>
+            )}
+          </div>
+          <label className="veld">
+            <span className="veld__label">Beëindigd per</span>
+            <input className="invoer" type="date" value={per} onChange={(e) => setPer(e.target.value)} required />
+            <span className="veld__hint">
+              {inToekomst
+                ? 'Tot deze datum telt het contract nog mee in je vaste lasten. Een opzegmelding krijg je niet meer.'
+                : 'Vanaf deze datum telt het niet meer mee. In het jaaroverzicht blijven de kosten van daarvoor staan.'}
+            </span>
+          </label>
+          {fout && <p className="formfout">{fout}</p>}
+        </form>
+      )}
+    </Sheet>
   )
 }
 

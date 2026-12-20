@@ -65,6 +65,17 @@ export function looptijdTekst(contract) {
   return 'Stopt op de einddatum'
 }
 
+// Telt dit contract nu mee? Niet beëindigd, of opgezegd per een datum die nog moet komen
+// (zelfde regel als lasten.loopt_nog in de backend).
+export function loopt(contract) {
+  return !contract.archivedAt || new Date(contract.archivedAt) > new Date()
+}
+
+// Opgezegd, maar het loopt nog tot een latere datum? → die datum, anders null
+export function opgezegdPer(contract) {
+  return contract.archivedAt && loopt(contract) ? contract.archivedAt : null
+}
+
 // Hoeveel dagen tot een datum (negatief = voorbij), op kalenderdagen
 export function dagenTot(iso) {
   if (!iso) return null

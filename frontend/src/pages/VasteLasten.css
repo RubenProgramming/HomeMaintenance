@@ -90,6 +90,7 @@
 }
 .lasten__label--amber { background: var(--kl-amber-zacht); color: var(--kl-amber); }
 .lasten__label--rood { background: var(--kl-rood-zacht); color: var(--kl-rood); }
+.lasten__label--stil { background: var(--kl-vlak-diep); color: var(--kl-tekst-gedempt); font-weight: var(--gewicht-medium); }
 
 .lasten__beeindigd { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); margin-top: var(--r-6); }
 .lasten__beeindigd .lijst { align-self: stretch; }

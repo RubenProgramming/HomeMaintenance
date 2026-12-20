@@ -7,7 +7,7 @@ import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { formatDatum } from '../utils/datum'
-import { PER, SOORTEN, aandacht, euro, groepVan, jaaroverzicht } from '../utils/geld'
+import { PER, SOORTEN, aandacht, euro, groepVan, jaaroverzicht, loopt, opgezegdPer } from '../utils/geld'
 import Kop from '../ui/Kop'
 import ContractPaneel from '../ui/ContractPaneel'
 import ContractSheet from '../ui/ContractSheet'
@@ -69,8 +69,9 @@ function VasteLasten() {
   if (!data) return <>{kop()}{traag && <LijstLaden rijen={5} />}{formulierSheet}</>
 
   const rekeningPerId = Object.fromEntries(data.rekeningen.map((r) => [r._id, r]))
-  const lopend = data.contracten.filter((c) => !c.archivedAt)
-  const beeindigd = data.contracten.filter((c) => c.archivedAt)
+  // Opgezegd per een latere datum telt tot die dag nog mee
+  const lopend = data.contracten.filter(loopt)
+  const beeindigd = data.contracten.filter((c) => !loopt(c))
   const perMaand = som(lopend)
   const letOp = lopend
     .map((c) => ({ contract: c, aandacht: aandacht(c) }))
@@ -232,6 +233,7 @@ function VasteLasten() {
 function ContractRij({ contract, rekening, toonRekening, index, onOpen }) {
   const prijs = contract.currentPrice
   const a = aandacht(contract)
+  const per = opgezegdPer(contract)
   const meta = [contract.provider, toonRekening && rekening?.name].filter(Boolean).join(' · ')
   return (
     <div className="rij-wrap" style={{ '--i': Math.min(index, 12) }}>
@@ -244,10 +246,11 @@ function ContractRij({ contract, rekening, toonRekening, index, onOpen }) {
             <span className="rij__meta">
               {meta || SOORTEN[contract.kind].label}
               {a && <span className={`lasten__label lasten__label--${a.toon}`}>{a.tekst}</span>}
+              {per && <span className="lasten__label lasten__label--stil">Opgezegd per {formatDatum(per)}</span>}
             </span>
           </span>
           <span className="lasten__bedrag cijfers">
-            {contract.archivedAt ? (
+            {!loopt(contract) ? (
               <span className="zwak-tekst">beëindigd</span>
             ) : (
               <>

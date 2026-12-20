@@ -8,7 +8,7 @@ from database import accounts_col, contracts_col, documenten, NAAM_COLLATIE
 from handleiding import MAX_BYTES, lees_pdf
 from polis import lees_polis
 from helpers import find_or_404, parse_object_id
-from lasten import verrijk
+from lasten import lopend_filter, verrijk
 from models import Account, AccountUpdate, AccountWrite, Contract, ContractUpdate, ContractWrite
 
 router = APIRouter(tags=["Vaste lasten"])
@@ -20,7 +20,7 @@ router = APIRouter(tags=["Vaste lasten"])
 # ---------- Rekeningen ----------
 
 def met_aantal(rekening: dict) -> dict:
-    rekening["contractCount"] = contracts_col.count_documents({"accountId": rekening["_id"], "archivedAt": None})
+    rekening["contractCount"] = contracts_col.count_documents({"accountId": rekening["_id"], **lopend_filter()})
     return rekening
 
 
@@ -84,7 +84,7 @@ def controleer(doc: dict):
 
 @router.get("/contracts", response_model=list[Contract])
 def contracten(include_archived: bool = False):
-    query = {} if include_archived else {"archivedAt": None}
+    query = {} if include_archived else lopend_filter()
     return [verrijk(c) for c in contracts_col.find(query).sort("name", 1).collation(NAAM_COLLATIE)]
 
 
@@ -119,11 +119,18 @@ def contract_wijzigen(contract_id: str, wijziging: ContractUpdate):
 
 
 @router.delete("/contracts/{contract_id}", status_code=204)
-def contract_beeindigen(contract_id: str):
-    """Opgezegd of afgelopen: telt niet meer mee, maar blijft bewaard (met de bedragen)."""
+def contract_beeindigen(contract_id: str, per: datetime | None = None):
+    """Opgezegd of afgelopen, per een datum (zonder datum: nu).
+
+    Tot die datum telt het contract gewoon mee (opgezegd per 1 januari = december betaal je nog),
+    daarna niet meer. Het blijft bewaard, met de bedragen, voor het jaaroverzicht.
+    Nog een keer beëindigen met een andere datum mag ook (de datum aanpassen).
+    """
     oid = parse_object_id(contract_id, "id")
-    find_or_404(contracts_col, {"_id": oid, "archivedAt": None}, "Contract niet gevonden")
-    contracts_col.update_one({"_id": oid}, {"$set": {"archivedAt": datetime.now(timezone.utc)}})
+    find_or_404(contracts_col, {"_id": oid}, "Contract niet gevonden")
+    if per is not None and per.tzinfo is None:
+        per = per.replace(tzinfo=timezone.utc)
+    contracts_col.update_one({"_id": oid}, {"$set": {"archivedAt": per or datetime.now(timezone.utc)}})
 
 
 @router.post("/contracts/{contract_id}/restore", response_model=Contract)
