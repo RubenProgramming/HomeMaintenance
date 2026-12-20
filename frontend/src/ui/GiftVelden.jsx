@@ -1,4 +1,5 @@
 import { AKTE } from '../utils/belasting'
+import Info from './Info'
 import './Belasting.css'
 
 // Wat de aangifte bij een gift vraagt: ANBI, RSIN en bij een periodieke gift de akte.
@@ -12,19 +13,17 @@ function GiftVelden({ waarden, zet }) {
       <label className="vink">
         <input type="checkbox" checked={waarden.anbi} onChange={(e) => zet('anbi', e.target.checked)} />
         <span>
-          Het goede doel is een ANBI
-          <small>Alleen dan telt de gift mee. Je vindt het in het ANBI-register van de Belastingdienst.</small>
+          ANBI <Info>Alleen dan telt de gift mee. Je vindt het in het ANBI-register van de Belastingdienst.</Info>
         </span>
       </label>
       <label className="veld">
-        <span className="veld__label">RSIN of fiscaal nummer <small>optioneel</small></span>
+        <span className="veld__label">RSIN</span>
         <input className="invoer cijfers" value={waarden.rsin} onChange={(e) => zet('rsin', e.target.value)} maxLength={20} />
       </label>
       <label className="vink">
         <input type="checkbox" checked={waarden.periodic} onChange={(e) => zet('periodic', e.target.checked)} />
         <span>
-          Periodieke gift
-          <small>Vastgelegd in een akte voor minstens vijf jaar; dan geldt geen drempel.</small>
+          Periodieke gift <Info>Vastgelegd voor minstens vijf jaar; dan geldt geen drempel.</Info>
         </span>
       </label>
       {waarden.periodic && (

@@ -4,6 +4,7 @@ import { addPostDocument, createPost, leesStuk, updatePost } from '../api'
 import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { euro, naarCenten, naarInvoer } from '../utils/geld'
 import GiftVelden from './GiftVelden'
+import Info from './Info'
 import { ACCEPTEER, BELASTING_SOORTEN, giftNaarForm, giftUitForm, BOX3_TYPES, BOX3_VELDEN, box3Label, INKOMEN_TYPES, ZZP_VORM, zzpStukken, voorbereiden } from '../utils/belasting'
 import Sheet from './Sheet'
 import './Formulier.css'
@@ -206,7 +207,8 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
     }
     // Status: met een document of "al binnen" aangevinkt = binnen. "Dit jaar niet nodig" blijft staan.
     const binnen = form.binnen || bestanden.length > 0
-    if (nieuw || post.status !== 'skipped') gegevens.status = binnen ? 'received' : 'expected'
+    // Een eigen onderneming: de backend bepaalt het (binnen als cijfers en stukken compleet zijn)
+    if (!zzp && (nieuw || post.status !== 'skipped')) gegevens.status = binnen ? 'received' : 'expected'
 
     setBezig(true)
     setFout(null)
@@ -274,7 +276,9 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           )}
 
           <div className="veld">
-            <span className="veld__label" id="post-soort">Soort</span>
+            <span className="veld__label" id="post-soort">
+              Soort <Info label="Uitleg over deze soort">{info.hint}</Info>
+            </span>
             <div className="keuzes" role="radiogroup" aria-labelledby="post-soort">
               {Object.entries(BELASTING_SOORTEN).map(([id, { label, icoon: Icoon }]) => (
                 <button key={id} type="button" role="radio" aria-checked={form.kind === id} className="keuze keuze--icoon" onClick={() => kiesSoort(id)}>
@@ -283,7 +287,6 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                 </button>
               ))}
             </div>
-            <span className="veld__hint">{info.hint}</span>
           </div>
 
           <label className="veld">
@@ -330,7 +333,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
 
           <div className="velden__rij">
             <label className="veld">
-              <span className="veld__label">{form.kind === 'gift' ? 'Goed doel' : box3 ? box3.van : inkomen ? inkomen.van : 'Van wie'} <small>optioneel</small></span>
+              <span className="veld__label">{form.kind === 'gift' ? 'Goed doel' : box3 ? box3.van : inkomen ? inkomen.van : 'Van wie'}</span>
               <input className="invoer" value={form.counterparty} onChange={(e) => zet('counterparty', e.target.value)} maxLength={100} />
             </label>
             {nieuw ? (
@@ -357,10 +360,11 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
               <p className="post-sheet__winst">
                 <span>{winst !== null && winst < 0 ? 'Verlies' : 'Winst'}</span>
                 <strong className="cijfers">{winst === null ? '–' : euro(Math.abs(winst))}</strong>
-                <small>In Moneybird: Rapporten → Resultatenrekening, het nettoresultaat.</small>
               </p>
               <div className="veld">
-                <span className="veld__label" id="post-vorm">Opgeven als</span>
+                <span className="veld__label" id="post-vorm">
+                  Opgeven als <Info>{ZZP_VORM[form.vorm].hint}</Info>
+                </span>
                 <div className="keuzes" role="radiogroup" aria-labelledby="post-vorm">
                   {Object.entries(ZZP_VORM).map(([id, { label }]) => (
                     <button key={id} type="button" role="radio" aria-checked={form.vorm === id} className="keuze" onClick={() => zet('vorm', id)}>
@@ -368,23 +372,24 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                     </button>
                   ))}
                 </div>
-                <span className="veld__hint">{ZZP_VORM[form.vorm].hint}</span>
               </div>
               <div className="velden__rij">
                 <label className="veld">
-                  <span className="veld__label">KvK-nummer <small>optioneel</small></span>
+                  <span className="veld__label">KvK-nummer</span>
                   <input className="invoer cijfers" value={form.kvk} onChange={(e) => zet('kvk', e.target.value)} maxLength={20} inputMode="numeric" />
                 </label>
                 <label className="vink post-sheet__kor">
                   <input type="checkbox" checked={form.kor} onChange={(e) => zet('kor', e.target.checked)} />
                   <span>
-                    Kleineondernemersregeling (KOR)
-                    <small>Dan doe je geen btw-aangiftes.</small>
+                    KOR <Info>Kleineondernemersregeling: dan doe je geen btw-aangiftes.</Info>
                   </span>
                 </label>
               </div>
               <fieldset className="veld post-sheet__stukken">
-                <legend className="veld__label">Stukken die je al hebt</legend>
+                <legend className="veld__label">
+                  Stukken die je al hebt
+                  <Info>Is alles aangevinkt en staan omzet en kosten erin, dan staat de post op binnen.</Info>
+                </legend>
                 {zzpStukken({ form: form.vorm, kor: form.kor }).map(({ id, label }) => (
                   <label key={id} className="vink vink--klein">
                     <input
@@ -403,7 +408,6 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
             <div className="velden__rij">
               <Geld
                 label={box3 ? `${box3.bedrag} ${form.year}` : inkomen ? 'Fiscaal loon' : 'Bedrag'}
-                optioneel={!box3}
                 waarde={form.bedrag}
                 onChange={(w) => zet('bedrag', w)}
                 hint={
@@ -420,12 +424,12 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                 <Geld label="Ingehouden loonheffing" waarde={form.wageTax} onChange={(w) => zet('wageTax', w)} hint="Staat ook op de jaaropgave" />
               ) : box3 ? (
                 <label className="veld">
-                  <span className="veld__label">{form.asset === 'debt' ? 'Kenmerk' : 'Rekeningnummer'} <small>optioneel</small></span>
+                  <span className="veld__label">{form.asset === 'debt' ? 'Kenmerk' : 'Rekeningnummer'}</span>
                   <input className="invoer cijfers" value={form.accountNumber} onChange={(e) => zet('accountNumber', e.target.value)} maxLength={40} />
                 </label>
               ) : (
                 <label className="veld">
-                  <span className="veld__label">Datum <small>optioneel</small></span>
+                  <span className="veld__label">Datum</span>
                   <input className="invoer" type="date" value={form.date} onChange={(e) => zet('date', e.target.value)} />
                 </label>
               )}
@@ -434,7 +438,9 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
 
           {inkomen && !zzp && (
             <div className="veld">
-              <span className="veld__label" id="post-korting">Loonheffingskorting toegepast</span>
+              <span className="veld__label" id="post-korting">
+                Loonheffingskorting <Info>Staat op de jaaropgave. Mag maar bij één werkgever of uitkering tegelijk.</Info>
+              </span>
               <div className="keuzes" role="radiogroup" aria-labelledby="post-korting">
                 {[[true, 'Ja'], [false, 'Nee'], [null, 'Weet ik niet']].map(([waarde, label]) => (
                   <button key={label} type="button" role="radio" aria-checked={form.taxCredit === waarde} className="keuze" onClick={() => zet('taxCredit', waarde)}>
@@ -442,7 +448,6 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                   </button>
                 ))}
               </div>
-              <span className="veld__hint">Staat op de jaaropgave. Mag maar bij één werkgever of uitkering tegelijk.</span>
             </div>
           )}
 
@@ -462,11 +467,13 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
               <>
                 {velden.some((v) => v.aangifte) && <div className="velden__rij">{velden.filter((v) => v.aangifte).map(veld)}</div>}
                 <details className="post-sheet__extra" open={extra.some((v) => form.box3[v.veld])}>
-                  <summary>Werkelijk rendement <small>optioneel</small></summary>
-                  <p className="veld__hint">
-                    Alleen nodig als je wilt aantonen dat je werkelijke rendement lager was dan waar de Belastingdienst mee rekent.
-                    {form.asset !== 'debt' && ' De stand op 31 december staat volgend jaar vanzelf als stand op 1 januari.'}
-                  </p>
+                  <summary>
+                    Werkelijk rendement
+                    <Info>
+                      Alleen nodig als je wilt aantonen dat je werkelijke rendement lager was dan waar de Belastingdienst mee rekent.
+                      {form.asset !== 'debt' && ' De stand op 31 december staat volgend jaar vanzelf als stand op 1 januari.'}
+                    </Info>
+                  </summary>
                   <div className="post-sheet__raster">{extra.map(veld)}</div>
                 </details>
               </>
@@ -482,10 +489,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
 
           <label className="vink">
             <input type="checkbox" checked={form.recurring} onChange={(e) => zet('recurring', e.target.checked)} />
-            <span>
-              Komt elk jaar terug
-              <small>Staat volgend jaar vanzelf als verwacht op je lijst.</small>
-            </span>
+            <span>Komt elk jaar terug</span>
           </label>
 
           <div className="veld">
@@ -507,7 +511,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
               <DocumentArrowUpIcon aria-hidden />
               {nieuw ? 'Bestanden kiezen' : 'Bestanden toevoegen'}
             </button>
-            {bestanden.length === 0 && (nieuw || post.status !== 'skipped') && (
+            {bestanden.length === 0 && !zzp && (nieuw || post.status !== 'skipped') && (
               <label className="vink vink--klein">
                 <input type="checkbox" checked={form.binnen} onChange={(e) => zet('binnen', e.target.checked)} />
                 <span>Al binnen, zonder document (bijvoorbeeld in je bankapp)</span>
@@ -516,7 +520,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           </div>
 
           <label className="veld">
-            <span className="veld__label">Notities <small>optioneel</small></span>
+            <span className="veld__label">Notities</span>
             <textarea className="invoer" rows={3} value={form.notes} onChange={(e) => zet('notes', e.target.value)} maxLength={4000} />
           </label>
 
@@ -528,15 +532,16 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
 }
 
 // Bedrag in euro's (als tekst, zoals je het typt)
-function Geld({ label, waarde, onChange, hint = null, optioneel = true }) {
+function Geld({ label, waarde, onChange, hint = null }) {
   return (
     <label className="veld">
-      <span className="veld__label">{label} {optioneel && <small>optioneel</small>}</span>
+      <span className="veld__label">
+        {label} {hint && <Info>{hint}</Info>}
+      </span>
       <span className="invoer-groep">
         <span className="invoer-groep__voor">€</span>
         <input className="invoer cijfers" inputMode="decimal" value={waarde} onChange={(e) => onChange(e.target.value)} placeholder="0,00" />
       </span>
-      {hint && <span className="veld__hint">{hint}</span>}
     </label>
   )
 }

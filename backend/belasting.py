@@ -18,6 +18,33 @@ from lasten import kosten_in_jaar
 MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes", "asset", "gift", "income")
 ZZP_VAST = ("form", "kvk", "kor")
 
+def zzp_stukken(business: dict) -> list[str]:
+    """Welke stukken een onderneming per jaar nodig heeft (zelfde lijst als zzpStukken in de frontend).
+    Balans alleen bij "onderneming"; geen btw-aangiftes in de KOR."""
+    stukken = ["results"]
+    if business.get("form") == "enterprise":
+        stukken.append("balance")
+    if not business.get("kor"):
+        stukken += ["vat1", "vat2", "vat3", "vat4"]
+    return stukken
+
+
+def zzp_status(post: dict) -> str | None:
+    """Een eigen onderneming is pas binnen als omzet, kosten en alle stukken er zijn; een document
+    of een vinkje alleen is niet genoeg. None voor andere posten, en als hij "niet nodig" is."""
+    business = post.get("business")
+    if post.get("kind") != "income" or post.get("income") != "business" or not business:
+        return None
+    if post.get("status") == "skipped":
+        return None
+    compleet = (
+        business.get("revenue") is not None
+        and business.get("costs") is not None
+        and set(zzp_stukken(business)) <= set(business.get("received") or [])
+    )
+    return "received" if compleet else "expected"
+
+
 # Herinneren in de eerste week van februari (de meeste jaaropgaven zijn dan binnen)
 # en van maart (de aangifte gaat open).
 HERINNER_MAANDEN = {2: "februari", 3: "maart"}

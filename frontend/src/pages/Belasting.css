@@ -45,7 +45,6 @@
   background: var(--kl-accent);
   transition: width 0.4s ease;
 }
-.belasting__verzamelen { margin: 0 0 var(--r-4); font-size: var(--tekst-sm); }
 .belasting__paneel { margin-top: var(--r-4); }
 .belasting__filter { margin-bottom: var(--r-3); }
 .belasting__filter .cijfers { margin-left: var(--r-1); color: var(--kl-tekst-zwak); }

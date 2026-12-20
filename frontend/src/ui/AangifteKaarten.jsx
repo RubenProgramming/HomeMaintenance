@@ -1,6 +1,7 @@
 import { DocumentDuplicateIcon } from '@heroicons/react/20/solid'
 import { euro, naarInvoer } from '../utils/geld'
 import { BOX3_TYPES, ZZP_VORM } from '../utils/belasting'
+import Info from './Info'
 import './AangifteKaarten.css'
 
 // De getallen zoals je ze in de aangifte overneemt: inkomen (loon en eigen onderneming),
@@ -9,7 +10,7 @@ import './AangifteKaarten.css'
 
 // Tik op een bedrag: het getal (zonder € en punten) staat op het klembord
 function Kopieer({ centen, wat, toon }) {
-  if (centen == null) return <span className="aangifte__bedrag zwak-tekst">nog invullen</span>
+  if (centen == null) return <span className="aangifte__bedrag zwak-tekst" aria-label="Nog niet ingevuld">–</span>
   async function kopieer() {
     try {
       await navigator.clipboard.writeText(naarInvoer(centen))
@@ -40,8 +41,10 @@ export function Box3Kaart({ box3, jaar, toon }) {
   return (
     <section className="aangifte" aria-labelledby="kop-box3">
       <div className="aangifte__kop">
-        <h2 id="kop-box3">Box 3 · stand op 1 januari {jaar}</h2>
-        <span>Zo vul je het in bij de aangifte. Tik op een bedrag om het te kopiëren.</span>
+        <h2 id="kop-box3">
+          Box 3 · 1 januari {jaar}
+          <Info>De stand op 1 januari, zoals je hem in de aangifte invult. Tik op een bedrag om het te kopiëren.</Info>
+        </h2>
       </div>
       <ul className="aangifte__regels">
         {regels.map((r) => (
@@ -55,11 +58,6 @@ export function Box3Kaart({ box3, jaar, toon }) {
           </li>
         ))}
       </ul>
-      {box3.zonderBedrag > 0 && (
-        <p className="aangifte__let-op">
-          Bij {box3.zonderBedrag} {box3.zonderBedrag === 1 ? 'post' : 'posten'} staat de stand op 1 januari nog niet ingevuld.
-        </p>
-      )}
     </section>
   )
 }
@@ -69,8 +67,13 @@ export function GiftenKaart({ giften, jaar, onOpen, toon }) {
   return (
     <section className="aangifte" aria-labelledby="kop-giften">
       <div className="aangifte__kop">
-        <h2 id="kop-giften">Giften {jaar}</h2>
-        <span>Alleen giften aan een ANBI.</span>
+        <h2 id="kop-giften">
+          Giften {jaar}
+          <Info>
+            Alleen giften aan een ANBI tellen. Voor gewone giften geldt een drempel (1% van je inkomen, minstens € 60), die de aangifte
+            zelf aftrekt. Periodieke giften tellen zonder drempel.
+          </Info>
+        </h2>
       </div>
       <ul className="aangifte__regels">
         {gewoon.aantal > 0 && (
@@ -86,12 +89,6 @@ export function GiftenKaart({ giften, jaar, onOpen, toon }) {
           </li>
         )}
       </ul>
-      {gewoon.aantal > 0 && (
-        <p className="aangifte__uitleg">
-          Voor gewone giften geldt een drempel (1% van je inkomen, minstens € 60); die rekent de aangifte zelf uit.
-          {periodiek.aantal > 0 && ' Periodieke giften tellen zonder drempel.'}
-        </p>
-      )}
       {[
         [geenAnbi, 'Geen ANBI, telt niet mee'],
         [zonderAkte, 'Periodiek, transactienummer ontbreekt'],
@@ -117,8 +114,13 @@ export function InkomenKaart({ inkomen, jaar, onOpen, toon }) {
   return (
     <section className="aangifte" aria-labelledby="kop-inkomen">
       <div className="aangifte__kop">
-        <h2 id="kop-inkomen">Inkomen {jaar}</h2>
-        <span>Loon staat meestal al in de aangifte: controleer het hiermee. Tik op een bedrag om het te kopiëren.</span>
+        <h2 id="kop-inkomen">
+          Inkomen {jaar}
+          <Info>
+            Loon staat meestal al in de aangifte: controleer het met het fiscaal loon van je jaaropgave. Bij een eigen onderneming vul je
+            omzet en kosten zonder btw in. Tik op een bedrag om het te kopiëren.
+          </Info>
+        </h2>
       </div>
       {loon.posten.length > 0 && (
         <ul className="aangifte__regels">
@@ -126,9 +128,7 @@ export function InkomenKaart({ inkomen, jaar, onOpen, toon }) {
             <li key={p._id}>
               <button type="button" className="aangifte__naam" onClick={() => onOpen(p._id)}>
                 {p.counterparty || p.title}
-                <small>
-                  {p.wage?.wageTax != null ? `fiscaal loon · loonheffing ${euro(p.wage.wageTax)}` : 'fiscaal loon'}
-                </small>
+                {p.wage?.wageTax != null && <small>loonheffing {euro(p.wage.wageTax)}</small>}
               </button>
               <Kopieer centen={p.amount} wat={`Loon ${p.counterparty || p.title}`} toon={toon} />
             </li>
@@ -143,14 +143,14 @@ export function InkomenKaart({ inkomen, jaar, onOpen, toon }) {
       )}
       {loon.kortingVaker && (
         <p className="aangifte__let-op">
-          De loonheffingskorting is bij meer dan één werkgever of uitkering toegepast. Reken erop dat je moet bijbetalen.
+          Loonheffingskorting bij meer dan één werkgever: reken op bijbetalen.
         </p>
       )}
-      {zzp.map(({ post, omzet, kosten, winst, ontbreekt }) => (
+      {zzp.map(({ post, omzet, kosten, winst }) => (
         <div key={post._id} className="aangifte__blok">
           <button type="button" className="aangifte__naam" onClick={() => onOpen(post._id)}>
             {post.counterparty || post.title}
-            <small>{ZZP_VORM[post.business?.form ?? 'other'].label} · zonder btw</small>
+            <small>{ZZP_VORM[post.business?.form ?? 'other'].label}</small>
           </button>
           <ul className="aangifte__regels">
             <li>
@@ -166,16 +166,8 @@ export function InkomenKaart({ inkomen, jaar, onOpen, toon }) {
               <Kopieer centen={winst == null ? null : Math.abs(winst)} wat={winst != null && winst < 0 ? 'Verlies' : 'Winst'} toon={toon} />
             </li>
           </ul>
-          {post.status !== 'skipped' && ontbreekt.length > 0 && (
-            <p className="aangifte__let-op">Nog nodig: {ontbreekt.map((s) => s.label.toLowerCase()).join(', ')}.</p>
-          )}
         </div>
       ))}
-      {loon.zonderBedrag > 0 && (
-        <p className="aangifte__let-op">
-          Bij {loon.zonderBedrag} {loon.zonderBedrag === 1 ? 'jaaropgave' : 'jaaropgaven'} staat het fiscaal loon nog niet ingevuld.
-        </p>
-      )}
     </section>
   )
 }

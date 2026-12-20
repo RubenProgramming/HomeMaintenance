@@ -12,6 +12,7 @@ import { Box3Kaart, GiftenKaart, InkomenKaart } from '../ui/AangifteKaarten'
 import Kop from '../ui/Kop'
 import PostPaneel from '../ui/PostPaneel'
 import PostSheet from '../ui/PostSheet'
+import Info from '../ui/Info'
 import Melding from '../ui/Melding'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
@@ -181,11 +182,6 @@ function Belasting() {
               </button>
             ))}
           </div>
-          {verzamelen && (
-            <p className="belasting__verzamelen zwak-tekst">
-              {jaar} loopt nog. De meeste jaaropgaven en jaaroverzichten komen in januari en februari; giften en zorgkosten kun je nu al bewaren.
-            </p>
-          )}
 
           <section id="belasting-deel" role="tabpanel" aria-labelledby={`tab-${deel.id}`} className="belasting__paneel">
             {deel.id === 'inkomen' && inkomen && <InkomenKaart inkomen={inkomen} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
@@ -250,7 +246,7 @@ function Belasting() {
               <ArrowDownTrayIcon aria-hidden />
               Alles van {jaar} downloaden (ZIP)
             </a>
-            <span className="zwak-tekst">Per soort een map met de documenten, en een overzicht dat je in Excel opent.</span>
+            <Info>Per soort een map met de documenten, en een overzicht dat je in Excel opent.</Info>
           </div>
         </>
       )}
@@ -295,11 +291,13 @@ function groepen(deel, alleenNodig) {
 }
 
 // Eén post: titel, van wie en hoeveel documenten; rechts het bedrag of de status.
-// Nog niet binnen: een knop om het document meteen toe te voegen. In het lopende jaar is dat
-// gewoon (nog niet binnen), daarna oranje (verwacht).
+// Nog niet binnen: een knop om het document meteen toe te voegen. Na het belastingjaar komt er
+// een oranje "Verwacht" bij; in het lopende jaar is nog niet binnen gewoon (geen label).
 function PostRij({ post, index, verzamelen, bezig, onOpen, onUpload }) {
   const aantal = post.documents.length
-  const meta = [post.counterparty, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
+  // Van wie alleen als het iets toevoegt (niet "Armoedefonds · Armoedefonds")
+  const van = post.counterparty && post.counterparty !== post.title ? post.counterparty : null
+  const meta = [van, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
   const verwacht = post.status === 'expected'
   return (
     <div className="rij-wrap" style={{ '--i': Math.min(index, 12) }}>
@@ -311,7 +309,7 @@ function PostRij({ post, index, verzamelen, bezig, onOpen, onUpload }) {
             </button>
             <span className="rij__meta">
               {meta || (post.recurring ? 'Elk jaar' : '\u00a0')}
-              {verwacht && <span className={`lasten__label ${verzamelen ? 'lasten__label--stil' : 'lasten__label--amber'}`}>{verzamelen ? 'Nog niet binnen' : 'Verwacht'}</span>}
+              {verwacht && !verzamelen && <span className="lasten__label lasten__label--amber">Verwacht</span>}
               {post.status === 'skipped' && <span className="lasten__label lasten__label--stil">Niet nodig</span>}
             </span>
           </span>

@@ -120,7 +120,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
               </span>
               <span className="contract__bedrag-per">
                 {zzp
-                  ? winst == null ? 'winst: vul omzet en kosten in' : winst < 0 ? `verlies ${post.year}` : `winst ${post.year}`
+                  ? winst == null ? 'omzet en kosten nog invullen' : winst < 0 ? `verlies ${post.year}` : `winst ${post.year}`
                   : <>
                       {type ? `${BOX3_TYPES[type].bedrag.toLowerCase()} ${post.year}` : loon ? `fiscaal loon ${post.year}` : ''}
                       {post.amount == null && `${type || loon ? ': ' : ''}nog niet ingevuld`}
@@ -173,7 +173,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
             )}
             {zzp && post.status !== 'skipped' && ontbreekt.length > 0 && (
               <p className="contract__let-op contract__let-op--stil">
-                <strong>Nog nodig:</strong> {ontbreekt.map((s) => s.label.toLowerCase()).join(', ')}. Vink ze aan via Bewerken zodra je ze hebt.
+                <strong>Nog nodig:</strong> {ontbreekt.map((s) => s.label.toLowerCase()).join(', ')}.
               </p>
             )}
             {post.status === 'skipped' && (

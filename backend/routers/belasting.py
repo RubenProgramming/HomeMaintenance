@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from belasting import koppel_contracten, schuif_door, zet_klaar, zzp_winst
+from belasting import koppel_contracten, schuif_door, zet_klaar, zzp_status, zzp_winst
 from database import contracts_col, documenten, tax_items_col
 from handleiding import MAX_BYTES, lees_pdf
 from helpers import find_or_404, parse_object_id
@@ -77,6 +77,8 @@ def post_toevoegen(post: TaxItemWrite):
     doc.update({"documents": [], "sourceId": None})
     if (winst := zzp_winst(doc)) is not None:
         doc["amount"] = winst
+    if status := zzp_status(doc):
+        doc["status"] = status
     doc["_id"] = tax_items_col.insert_one(doc).inserted_id
     return doc
 
@@ -98,8 +100,11 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
         if velden["amount"] is None:
             velden["amount"] = berekend
         velden["amountOverride"] = velden["amount"] != berekend
-    if (winst := zzp_winst({**huidig, **velden})) is not None:
-        velden["amount"] = winst  # ZZP: de winst volgt uit omzet en kosten
+    nieuw = {**huidig, **velden}
+    if nieuw.get("kind") == "income" and nieuw.get("income") == "business":
+        velden["amount"] = zzp_winst(nieuw)  # ZZP: de winst volgt uit omzet en kosten (leeg = leeg)
+    if status := zzp_status({**huidig, **velden}):
+        velden["status"] = status  # ZZP: binnen als alles er is
     tax_items_col.update_one({"_id": oid}, {"$set": velden})
     return _post(oid)
 
@@ -124,7 +129,8 @@ def post_verwijderen(item_id: str):
 
 @router.post("/tax/items/{item_id}/documents", response_model=TaxItem)
 def document_toevoegen(item_id: str, bestand: UploadFile = File()):
-    """Bewaart het bestand. Een verwachte post is daarmee binnen."""
+    """Bewaart het bestand. Een verwachte post is daarmee binnen (behalve een eigen onderneming:
+    die is pas binnen als alle cijfers en stukken er zijn)."""
     oid = parse_object_id(item_id, "id")
     huidig = _post(oid)
     if len(huidig.get("documents", [])) >= 20:
@@ -138,7 +144,7 @@ def document_toevoegen(item_id: str, bestand: UploadFile = File()):
         "pages": pages, "uploadedAt": datetime.now(timezone.utc),
     }
     wijziging = {"$push": {"documents": document}}
-    if huidig["status"] == "expected":
+    if huidig["status"] == "expected" and zzp_status(huidig) is None:
         wijziging["$set"] = {"status": "received"}
     tax_items_col.update_one({"_id": oid}, wijziging)
     return _post(oid)
