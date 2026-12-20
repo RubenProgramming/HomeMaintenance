@@ -11,14 +11,15 @@ import './Lijst.css'
 import './Formulier.css'
 import './LabelBeheer.css'
 
-// Beheer van een lijst namen: ruimtes of categorieën.
-// - soort: 'rooms' | 'categories' (het API-pad)
+// Beheer van een lijst namen: ruimtes of categorieën (van apparaten of van vaste lasten).
+// - soort: 'rooms' | 'categories' | 'contract-categories' (het API-pad)
 // - enkelvoud: 'ruimte' | 'categorie' (voor de teksten)
 // - verplaatsenVerplicht: bij verwijderen moeten apparaten ergens heen (ruimte),
 //   anders mogen ze ook "zonder" (categorie)
 // - metIcoon: per naam een icoon kunnen kiezen (categorieën: de tegel bij apparaten)
+// - item: wat ernaar verwijst, enkelvoud en meervoud (apparaten of contracten)
 // - toon: melding onderin tonen (de pagina heeft er één voor alle lijsten)
-function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false, toon }) {
+function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false, item = ['apparaat', 'apparaten'], toon }) {
   const { ververs } = useContext(AppContext)
   const { data: labels, traag, fout, herlaad } = useApi(() => getLabels(soort), soort, { bewaar: `labels:${soort}` })
   const [bewerkId, setBewerkId] = useState(null)
@@ -101,7 +102,7 @@ function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false,
                   </button>
                 )}
                 <span className="rij__meta cijfers">
-                  {label.assetCount === 0 ? 'leeg' : `${label.assetCount} ${label.assetCount === 1 ? 'apparaat' : 'apparaten'}`}
+                  {label.assetCount === 0 ? 'leeg' : `${label.assetCount} ${label.assetCount === 1 ? item[0] : item[1]}`}
                 </span>
                 <Popmenu
                   label={`Acties voor ${label.name}`}
@@ -143,6 +144,7 @@ function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false,
           anderen={labels.filter((l) => l._id !== verwijder._id)}
           enkelvoud={enkelvoud}
           verplaatsenVerplicht={verplaatsenVerplicht}
+          item={item}
           onVerwijder={(naarId) => verwijderNu(verwijder, naarId)}
           onSluit={() => setVerwijder(null)}
         />
@@ -175,8 +177,8 @@ function NaamInvoer({ begin, onOpslaan, onAnnuleer }) {
   )
 }
 
-// Verwijderen terwijl er apparaten in staan: eerst kiezen waar ze heen gaan
-function VerplaatsSheet({ label, anderen, enkelvoud, verplaatsenVerplicht, onVerwijder, onSluit }) {
+// Verwijderen terwijl er apparaten (of contracten) in staan: eerst kiezen waar ze heen gaan
+function VerplaatsSheet({ label, anderen, enkelvoud, verplaatsenVerplicht, item, onVerwijder, onSluit }) {
   const [naar, setNaar] = useState(verplaatsenVerplicht ? (anderen[0]?._id ?? '') : '')
   const [bezig, setBezig] = useState(false)
   const n = label.totalCount // inclusief gearchiveerd: die moeten ook ergens heen
@@ -209,8 +211,8 @@ function VerplaatsSheet({ label, anderen, enkelvoud, verplaatsenVerplicht, onVer
       {({ sluit }) => (
         <form id="verplaats-form" className="velden" onSubmit={(e) => bevestig(e, sluit)}>
           <p>
-            In <strong>{label.name}</strong> {n === 1 ? 'staat nog 1 apparaat' : `staan nog ${n} apparaten`}
-            {n > label.assetCount && ` (waarvan ${n - label.assetCount} gearchiveerd)`}. Waar{' '}
+            In <strong>{label.name}</strong> {n === 1 ? `staat nog 1 ${item[0]}` : `staan nog ${n} ${item[1]}`}
+            {n > label.assetCount && ` (waarvan ${n - label.assetCount} ${item[0] === 'contract' ? 'beëindigd' : 'gearchiveerd'})`}. Waar{' '}
             {n === 1 ? 'moet het' : 'moeten ze'} heen?
           </p>
           <label className="veld">

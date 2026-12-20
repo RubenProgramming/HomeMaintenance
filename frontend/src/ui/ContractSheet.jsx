@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { DocumentArrowUpIcon, SparklesIcon } from '@heroicons/react/20/solid'
-import { addContractDocument, createContract, createRekening, getContracten, getRekeningen, leesPolis, updateContract } from '../api'
+import { addContractDocument, createContract, createRekening, getLabels, getRekeningen, leesPolis, updateContract } from '../api'
 import { useApi } from '../hooks/useApi'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
-import { CATEGORIEEN, PER, SOORTEN, euro, naarCenten, naarInvoer } from '../utils/geld'
+import { PER, SOORTEN, euro, naarCenten, naarInvoer } from '../utils/geld'
 import { BELASTING_SOORTEN, giftNaarForm, giftUitForm } from '../utils/belasting'
 import GiftVelden from './GiftVelden'
 import Sheet from './Sheet'
@@ -72,13 +72,13 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
   const [bedragOvernemen, setBedragOvernemen] = useState(Boolean(anderBedrag))
 
   const { data: lijsten } = useApi(
-    () => Promise.all([getRekeningen(), getContracten(true)]).then(([rekeningen, contracten]) => ({ rekeningen, contracten })),
+    () => Promise.all([getRekeningen(), getLabels('contract-categories')]).then(([rekeningen, categorieen]) => ({ rekeningen, categorieen })),
     null,
-    { bewaar: 'contract-formulier' },
+    { bewaar: 'contract-formulier:categorieen' },
   )
   const rekeningen = lijsten?.rekeningen ?? []
-  // Categorieën: de standaardlijst plus wat je zelf al gebruikt
-  const categorieen = [...new Set([...CATEGORIEEN, ...(lijsten?.contracten ?? []).map((c) => c.category).filter(Boolean)])]
+  // Categorieën zoals je ze in Instellingen beheert (een nieuwe naam typen mag ook: die komt erbij)
+  const categorieen = (lijsten?.categorieen ?? []).map((c) => c.name)
 
   function zet(veld, waarde) {
     setForm((f) => ({ ...f, [veld]: waarde }))

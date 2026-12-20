@@ -71,6 +71,14 @@ function Instellingen() {
         <LabelBeheer soort="categories" enkelvoud="categorie" verplaatsenVerplicht={false} metIcoon toon={toon} />
       </section>
 
+      <section className="instelling" aria-labelledby="kop-lasten-categorieen">
+        <div className="instelling__uitleg">
+          <h2 id="kop-lasten-categorieen"><TagIcon aria-hidden />Categorieën vaste lasten</h2>
+          <p>Om je vaste lasten te groeperen. Hernoemen past alle contracten aan; dezelfde naam als een andere categorie voegt ze samen.</p>
+        </div>
+        <LabelBeheer soort="contract-categories" enkelvoud="categorie" verplaatsenVerplicht={false} item={['contract', 'contracten']} toon={toon} />
+      </section>
+
       <section className="instelling" aria-labelledby="kop-rekeningen">
         <div className="instelling__uitleg">
           <h2 id="kop-rekeningen"><WalletIcon aria-hidden />Rekeningen</h2>

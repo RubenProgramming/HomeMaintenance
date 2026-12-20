@@ -15,6 +15,7 @@ tasks_col = db["tasks"]
 logs_col = db["logs"]
 rooms_col = db["rooms"]
 categories_col = db["categories"]
+contract_categories_col = db["contract_categories"]  # categorieën van vaste lasten (los van die van apparaten)
 accounts_col = db["accounts"]     # rekeningen (vaste lasten)
 contracts_col = db["contracts"]   # contracten, verzekeringen en abonnementen
 tax_items_col = db["tax_items"]   # stukken voor de belastingaangifte, per jaar

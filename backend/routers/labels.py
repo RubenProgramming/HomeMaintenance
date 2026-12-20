@@ -1,12 +1,13 @@
 from fastapi import APIRouter, HTTPException
 
-from database import assets_col, rooms_col, categories_col, NAAM_COLLATIE
+from database import assets_col, contracts_col, rooms_col, categories_col, contract_categories_col, NAAM_COLLATIE
 from models import Label, LabelUpdate, LabelWrite
 from helpers import parse_object_id, find_or_404
 
 # Ruimtes en categorieën werken bijna hetzelfde: een lijst met namen,
 # en een apparaat verwijst ernaar met de naam (asset.locations / asset.category).
-# Daarom maakt maak_router() voor allebei dezelfde endpoints.
+# Daarom maakt maak_router() voor allebei dezelfde endpoints. De categorieën van vaste lasten
+# ook: daar verwijst een contract ernaar (contract.category).
 # Verschil: een apparaat heeft één categorie, maar kan in meerdere ruimtes staan (een lijst).
 #
 # - hernoemen past ook de apparaten aan; hernoemen naar een bestaande naam = samenvoegen
@@ -39,13 +40,16 @@ HERSTEL_RUIMTES = [
 ]
 
 
-def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=False):
+def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=False,
+                doel_col=assets_col, item=("apparaat", "apparaten")):
+    """doel_col: wat naar de namen verwijst (apparaten of contracten); item: hoe je dat noemt."""
     router = APIRouter(tags=[tag])
+    een, meer = item
 
     def vervang(oud, nieuw):
-        """Alle apparaten met naam 'oud' krijgen 'nieuw' (None = weghalen)."""
+        """Alles met naam 'oud' krijgt 'nieuw' (None = weghalen)."""
         if not is_lijst:
-            assets_col.update_many({veld: oud}, {"$set": {veld: nieuw}}, collation=NAAM_COLLATIE)
+            doel_col.update_many({veld: oud}, {"$set": {veld: nieuw}}, collation=NAAM_COLLATIE)
             return
         ids = [a["_id"] for a in assets_col.find({veld: oud}, {"_id": 1}, collation=NAAM_COLLATIE)]
         if not ids:
@@ -62,7 +66,7 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=
     def aantal(naam, alleen_actief=False):
         # Standaard tellen gearchiveerde apparaten mee: die verhuizen bij hernoemen gewoon mee
         query = {veld: naam, "archivedAt": None} if alleen_actief else {veld: naam}
-        return assets_col.count_documents(query, collation=NAAM_COLLATIE)
+        return doel_col.count_documents(query, collation=NAAM_COLLATIE)
 
     def met_aantallen(label):
         label["assetCount"] = aantal(label["name"], alleen_actief=True)
@@ -135,7 +139,7 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=
             elif verplaatsen_verplicht:
                 raise HTTPException(
                     status_code=409,
-                    detail=f"Er {'staat' if n == 1 else 'staan'} nog {n} {'apparaat' if n == 1 else 'apparaten'} "
+                    detail=f"Er {'staat' if n == 1 else 'staan'} nog {n} {een if n == 1 else meer} "
                     f"in '{huidig['name']}'. Kies waar {'het' if n == 1 else 'ze'} heen moet{'' if n == 1 else 'en'}.",
                 )
             else:
@@ -149,3 +153,7 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=
 
 rooms_router = maak_router("rooms", rooms_col, "locations", "Ruimtes", True, "Ruimte", is_lijst=True)
 categories_router = maak_router("categories", categories_col, "category", "Categorieën", False, "Categorie")
+contract_categories_router = maak_router(
+    "contract-categories", contract_categories_col, "category", "Vaste lasten", False, "Categorie",
+    doel_col=contracts_col, item=("contract", "contracten"),
+)

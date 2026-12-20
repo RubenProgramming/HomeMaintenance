@@ -4,12 +4,13 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from database import accounts_col, contracts_col, documenten, NAAM_COLLATIE
+from database import accounts_col, contract_categories_col, contracts_col, documenten, NAAM_COLLATIE
 from handleiding import MAX_BYTES, lees_pdf
 from polis import lees_polis
 from helpers import find_or_404, parse_object_id
 from lasten import lopend_filter, verrijk
 from models import Account, AccountUpdate, AccountWrite, Contract, ContractUpdate, ContractWrite
+from routers.labels import zorg_voor_label
 
 router = APIRouter(tags=["Vaste lasten"])
 
@@ -98,6 +99,7 @@ def contract(contract_id: str):
 def contract_toevoegen(contract: ContractWrite):
     doc = controleer(contract.model_dump())
     doc.update({"document": None, "archivedAt": None, "notified": []})
+    zorg_voor_label(contract_categories_col, doc.get("category"))  # nieuw ingetypt: komt in de lijst
     doc["_id"] = contracts_col.insert_one(doc).inserted_id
     return verrijk(doc)
 
@@ -114,6 +116,7 @@ def contract_wijzigen(contract_id: str, wijziging: ContractUpdate):
     opslaan = {veld: geheel[veld] for veld in velden}
     if geheel.get("renewal") == "renews":
         opslaan["renewEvery"], opslaan["renewUnit"] = geheel["renewEvery"], geheel["renewUnit"]
+    zorg_voor_label(contract_categories_col, opslaan.get("category"))
     contracts_col.update_one({"_id": oid}, {"$set": opslaan})
     return verrijk(contracts_col.find_one({"_id": oid}))
 

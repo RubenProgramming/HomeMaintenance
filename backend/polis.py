@@ -11,6 +11,7 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
+from database import contract_categories_col
 from handleiding import MAX_SCAN_PAGINAS, is_scan, lees_pdf, vraag_claude
 
 MAX_PAGINAS = 40          # polisblad en voorwaarden: de gegevens staan vrijwel altijd vooraan
@@ -28,7 +29,7 @@ class PolisGegevens(BaseModel):
     name: str = Field(description="Korte Nederlandse naam voor in een overzicht, bijv. 'Inboedelverzekering' of 'Energiecontract'")
     provider: str | None = Field(description="Naam van het bedrijf, bijv. 'Centraal Beheer', of null")
     reference: str | None = Field(description="Polis-, klant- of contractnummer, of null")
-    category: Literal["Wonen", "Energie", "Water", "Internet & telefoon", "Verzekeringen", "Zorg", "Vervoer", "Abonnementen", "Overig"]
+    category: str | None = Field(description="Precies een naam uit de lijst met categorieën in de instructie, of null")
     price: PolisBedrag | None = Field(description="Wat de klant betaalt (premie, termijnbedrag of voorschot), of null")
     startDate: str | None = Field(description="Ingangsdatum als JJJJ-MM-DD, of null")
     endDate: str | None = Field(description="Einddatum of eerstvolgende verlengdatum als JJJJ-MM-DD, of null")
@@ -47,8 +48,10 @@ Haal de gegevens eruit die nodig zijn om de vaste lasten bij te houden.
 - kind: insurance voor een verzekering (ook zorgverzekering), subscription voor een abonnement \
 (streaming, sportschool, krant, software), contract voor de rest (energie, water, internet, huur, lease).
 - name: kort en herkenbaar, in het Nederlands. Niet de bedrijfsnaam, die gaat in provider.
-- category: kies de best passende uit de lijst. Zorgverzekering = Zorg; inboedel-, opstal-, \
-aansprakelijkheids- en reisverzekering = Verzekeringen; autoverzekering = Vervoer.
+- category: kies de best passende uit deze lijst (de categorieën van de klant): {categorieen}. \
+Neem de naam precies over. Bijvoorbeeld, als ze in de lijst staan: zorgverzekering = Zorg; \
+inboedel-, opstal-, aansprakelijkheids- en reisverzekering = Verzekeringen; autoverzekering = Vervoer. \
+Past er geen: null.
 - price: het bedrag dat de klant betaalt, inclusief btw en kortingen, met hoe vaak (per maand, \
 kwartaal of jaar). Bij energie het termijnbedrag of voorschot. Staan er meerdere bedragen \
 (per dekking), neem dan het totaal. Geen bedrag gevonden: null.
@@ -88,7 +91,12 @@ def lees_polis(data: bytes) -> dict:
         tekst = "\n\n".join(f"=== PDF-pagina {n} ===\n{p}" for n, p in enumerate(paginas[:MAX_PAGINAS], start=1))
         inhoud = f"<document>\n{tekst[:MAX_TEKENS]}\n</document>"
 
-    g = vraag_claude(INSTRUCTIE, inhoud, PolisGegevens, "dit document", max_tokens=4000)
+    # De categorieën zoals je ze in Instellingen beheert (hernoemd of eigen namen tellen mee)
+    namen = [c["name"] for c in contract_categories_col.find().sort("order", 1)]
+    instructie = INSTRUCTIE.replace("{categorieen}", "; ".join(namen) or "(geen)")
+    g = vraag_claude(instructie, inhoud, PolisGegevens, "dit document", max_tokens=4000)
+    # Alleen een bestaande categorie, in de schrijfwijze van de lijst
+    categorie = next((n for n in namen if g.category and n.lower() == g.category.strip().lower()), None)
 
     def schoon(tekst, lengte):
         return (tekst or "").strip()[:lengte] or None
@@ -105,7 +113,7 @@ def lees_polis(data: bytes) -> dict:
         "name": schoon(g.name, 80) or "Contract",
         "provider": schoon(g.provider, 80),
         "reference": schoon(g.reference, 80),
-        "category": g.category,
+        "category": categorie,
         "prices": [prijs] if prijs else [],
         "startDate": _datum(g.startDate),
         "endDate": eind,

@@ -1,6 +1,6 @@
 from pymongo.errors import OperationFailure
 
-from database import db, tasks_col, logs_col, assets_col, rooms_col, categories_col, accounts_col, contracts_col, tax_items_col, NAAM_COLLATIE
+from database import db, tasks_col, logs_col, assets_col, rooms_col, categories_col, contract_categories_col, accounts_col, contracts_col, tax_items_col, NAAM_COLLATIE
 
 TASKS_SCHEMA = {
     "$jsonSchema": {
@@ -156,6 +156,11 @@ TAX_ITEMS_SCHEMA = {
     }
 }
 
+# Waarmee de categorieën van vaste lasten beginnen. Daarna beheer je ze zelf via Instellingen.
+STANDAARD_CATEGORIEEN_LASTEN = [
+    "Wonen", "Energie", "Water", "Internet & telefoon", "Verzekeringen", "Zorg", "Vervoer", "Abonnementen", "Overig",
+]
+
 # Waarmee de ruimtelijst begint. Daarna beheer je hem zelf via Instellingen.
 STANDAARD_RUIMTES = [
     "Keuken", "Woonkamer", "Badkamer", "Toilet", "Slaapkamer", "Hal",
@@ -197,6 +202,7 @@ def init_db():
     apply_schema("logs", LOGS_SCHEMA)
     apply_schema("rooms", LABEL_SCHEMA)
     apply_schema("categories", LABEL_SCHEMA)
+    apply_schema("contract_categories", LABEL_SCHEMA)
     apply_schema("accounts", ACCOUNTS_SCHEMA)
     apply_schema("contracts", CONTRACTS_SCHEMA)
     apply_schema("tax_items", TAX_ITEMS_SCHEMA)
@@ -204,6 +210,7 @@ def init_db():
     # Uniek, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet
     rooms_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
     categories_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
+    contract_categories_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
     accounts_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
 
     # Meerdere ruimtes per apparaat: oudere apparaten hebben alleen "location" (eenmalig omzetten)
@@ -212,6 +219,7 @@ def init_db():
     # Eerste keer: standaardruimtes + alles wat bestaande apparaten al gebruiken
     vul_eenmalig(rooms_col, STANDAARD_RUIMTES + assets_col.distinct("location"))
     vul_eenmalig(categories_col, assets_col.distinct("category"))
+    vul_eenmalig(contract_categories_col, STANDAARD_CATEGORIEEN_LASTEN + contracts_col.distinct("category"))
 
     tasks_col.create_index([("archivedAt", 1), ("nextDue", 1)])
     logs_col.create_index([("assetId", 1), ("doneAt", -1)])

@@ -44,9 +44,6 @@ export const SOORTEN = {
   subscription: { label: 'Abonnement', meervoud: 'Abonnementen' },
 }
 
-// Suggesties bij het invullen; je kunt ook zelf iets typen
-export const CATEGORIEEN = ['Wonen', 'Energie', 'Water', 'Internet & telefoon', 'Verzekeringen', 'Zorg', 'Vervoer', 'Abonnementen', 'Overig']
-
 const EENHEID = {
   days: ['dag', 'dagen'],
   weeks: ['week', 'weken'],
