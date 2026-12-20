@@ -23,6 +23,9 @@ tax_items_col = db["tax_items"]   # stukken voor de belastingaangifte, per jaar
 handleidingen = GridFSBucket(db, bucket_name="handleidingen")
 # Polissen en contracten bij vaste lasten (PDF)
 documenten = GridFSBucket(db, bucket_name="documenten")
+# Bestanden bij apparaten (typeplaatje, garantiebewijs) en foto's bij het logboek (PDF of foto).
+# metadata.assetId staat er altijd bij, zodat definitief verwijderen alles van een apparaat vindt.
+bestanden = GridFSBucket(db, bucket_name="bestanden")
 
 # Namen van ruimtes en categorieën vergelijken we zonder op hoofdletters te letten:
 # "keuken" en "Keuken" zijn dezelfde ruimte. strength=2 = hoofdletterongevoelig.

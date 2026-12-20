@@ -1,14 +1,19 @@
 import { useState } from 'react'
 import { vandaagInput, vanInputDatum } from '../utils/datum'
+import { naarCenten } from '../utils/geld'
+import GeldVeld from './GeldVeld'
 import Sheet from './Sheet'
+import FotoKiezer from './FotoKiezer'
 import './Formulier.css'
 
-// "Afronden met details": datum, wie, kosten en notitie.
+// "Afronden met details": datum, wie, kosten, notitie en foto's.
 // Voor de snelle weg is er het vinkje; dit is voor klussen die je wilt vastleggen
 // (monteur geweest, onderdeel gekocht). Opslaan gaat via afvinken uit useAfvinken.
 function AfrondenSheet({ taak, onAfvinken, onSluit }) {
   const [form, setForm] = useState({ doneAt: vandaagInput(), performedBy: '', cost: '', notes: '' })
+  const [fotos, setFotos] = useState([])
   const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState(null)
 
   function wijzig(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -16,14 +21,16 @@ function AfrondenSheet({ taak, onAfvinken, onSluit }) {
 
   async function opslaan(e, sluit) {
     e.preventDefault()
+    if (form.cost.trim() && naarCenten(form.cost) === null) return setFout('Vul een geldig bedrag in, bijvoorbeeld 42,50.')
+    setFout(null)
     setBezig(true)
     // Lege velden als null, zodat ze in MongoDB netjes leeg zijn
     const gelukt = await onAfvinken(taak, {
       doneAt: vanInputDatum(form.doneAt),
       performedBy: form.performedBy.trim() || null,
-      cost: form.cost === '' ? null : Number(form.cost),
+      cost: naarCenten(form.cost),
       notes: form.notes.trim() || null,
-    })
+    }, fotos)
     if (gelukt) sluit()
     else setBezig(false) // de fout staat in de melding onderin
   }
@@ -49,13 +56,7 @@ function AfrondenSheet({ taak, onAfvinken, onSluit }) {
               <span className="veld__label">Uitgevoerd op</span>
               <input className="invoer" type="date" name="doneAt" value={form.doneAt} onChange={wijzig} required />
             </label>
-            <label className="veld">
-              <span className="veld__label">Kosten <small>hele euro's</small></span>
-              <span className="invoer-groep">
-                <span className="invoer-groep__voor" aria-hidden>€</span>
-                <input className="invoer cijfers" type="number" inputMode="numeric" min="0" step="1" name="cost" value={form.cost} onChange={wijzig} />
-              </span>
-            </label>
+            <GeldVeld label="Kosten" waarde={form.cost} onChange={(cost) => setForm({ ...form, cost })} />
           </div>
           <label className="veld">
             <span className="veld__label">Door wie</span>
@@ -65,9 +66,8 @@ function AfrondenSheet({ taak, onAfvinken, onSluit }) {
             <span className="veld__label">Notitie</span>
             <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} rows={3} />
           </label>
-          <button type="button" className="btn" disabled>
-            Foto toevoegen <span className="binnenkort">Binnenkort</span>
-          </button>
+          <FotoKiezer nieuw={fotos} onNieuw={setFotos} />
+          {fout && <p className="formfout">{fout}</p>}
         </form>
       )}
     </Sheet>

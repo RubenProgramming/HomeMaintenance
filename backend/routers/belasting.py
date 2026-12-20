@@ -13,7 +13,7 @@ from gridfs.errors import NoFile
 from belasting import koppel_contracten, schuif_door, zet_klaar, zzp_status, zzp_winst
 from database import contracts_col, documenten, tax_items_col
 from handleiding import MAX_BYTES, lees_pdf
-from helpers import find_or_404, parse_object_id
+from helpers import find_or_404, parse_object_id, soort_bestand
 from lasten import vandaag
 from models import TaxItem, TaxItemUpdate, TaxItemWrite
 from stukken import lees_stuk
@@ -23,22 +23,6 @@ router = APIRouter(tags=["Belasting"])
 # Belasting: per belastingjaar de stukken die je nodig hebt voor de aangifte (jaaropgave
 # pensioen, giften, zorgkosten, ...). Een post kan verwacht zijn (nog niet binnen), binnen,
 # of dit jaar niet nodig. Terugkerende posten staan volgend jaar vanzelf klaar (belasting.py).
-
-# Wat je kunt bewaren: PDF, of een foto/schermafbeelding (herkend aan de eerste bytes)
-SOORTEN_BESTAND = [
-    (b"%PDF", "application/pdf"),
-    (b"\xff\xd8\xff", "image/jpeg"),
-    (b"\x89PNG\r\n\x1a\n", "image/png"),
-]
-
-
-def _soort_bestand(data: bytes) -> str:
-    for begin, soort in SOORTEN_BESTAND:
-        if data.startswith(begin):
-            return soort
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    raise HTTPException(status_code=422, detail="Kies een PDF of een foto (JPG, PNG of WebP)")
 
 
 def _weg(file_id):
@@ -154,7 +138,7 @@ def _lees_upload(bestand: UploadFile) -> tuple[bytes, str]:
     data = bestand.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(status_code=413, detail="Dit bestand is groter dan 30 MB")
-    return data, _soort_bestand(data)
+    return data, soort_bestand(data)
 
 
 @router.post("/tax/lezen")

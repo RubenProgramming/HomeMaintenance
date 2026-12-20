@@ -49,7 +49,7 @@ Uitkomst van de grill-me sessie (2026-10-25).
 ## Buiten scope
 - Herinneringen (iCal / mail / push) — later, maar zeer waarschijnlijk nodig.
 - Sjablonen per categorie, OCR van typeplaatje.
-- Foto-/documentupload (blijft "binnenkort").
+- ~~Foto-/documentupload~~: gebouwd (bestanden bij een apparaat, foto's in het logboek; routers/bestanden.py).
 - Jaarplanning / MJOP, uitstellen/snooze, meerdere gebruikers, offline gebruik.
 
 ## Aannames

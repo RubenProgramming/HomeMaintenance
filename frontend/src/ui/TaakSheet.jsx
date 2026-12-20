@@ -3,11 +3,13 @@ import { createTask, getAssets, getTasks, updateTask } from '../api'
 import { useApi } from '../hooks/useApi'
 import { interval } from '../utils/datum'
 import { eersteKeer, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
+import IntervalVeld from './IntervalVeld'
+import MeerDetails from './MeerDetails'
 import Sheet from './Sheet'
 import LaatstGedaan from './LaatstGedaan'
 import LinksVelden from './LinksVelden'
 import { linksNaarVelden, schoneLinks } from '../utils/links'
-import { SNELKEUZES, voorstellenVoor } from '../utils/sjablonen'
+import { voorstellenVoor } from '../utils/sjablonen'
 import './Formulier.css'
 
 
@@ -172,31 +174,7 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
             </div>
           )}
 
-          <div className="veld">
-            <span className="veld__label">Hoe vaak?</span>
-            <div className="keuzes">
-              {SNELKEUZES.map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  className="keuze"
-                  aria-pressed={Number(taak.every) === s.every && taak.unit === s.unit}
-                  onClick={() => setTaak({ ...taak, every: s.every, unit: s.unit })}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            <div className="interval">
-              <input className="invoer cijfers" type="number" min="1" name="every" value={taak.every} onChange={wijzig} required aria-label="Aantal" />
-              <select className="invoer" name="unit" value={taak.unit} onChange={wijzig} aria-label="Eenheid">
-                <option value="days">dagen</option>
-                <option value="weeks">weken</option>
-                <option value="months">maanden</option>
-                <option value="years">jaar</option>
-              </select>
-            </div>
-          </div>
+          <IntervalVeld every={taak.every} unit={taak.unit} onChange={(every, unit) => setTaak({ ...taak, every, unit })} />
 
           {bewerken ? (
             <label className="veld">
@@ -207,8 +185,7 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
             <LaatstGedaan waarde={laatst} onChange={setLaatst} volgende={eersteKeer(laatst, taak.every, taak.unit)} />
           )}
 
-          <fieldset className="veldgroep">
-            <legend className="veldgroep__titel">Uitleg en links <small className="zwak-tekst">optioneel</small></legend>
+          <MeerDetails titel="Uitleg en links" samenvatting="stappenplan, handleiding" open={Boolean(taak.notes.trim() || taak.links.length)}>
             <label className="veld">
               <span className="veld__label">
                 Wat moet er precies gebeuren? <small>elke stap op een eigen regel</small>
@@ -223,7 +200,7 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
               />
             </label>
             <LinksVelden links={taak.links} onChange={(links) => setTaak({ ...taak, links })} />
-          </fieldset>
+          </MeerDetails>
 
           {fout && <p className="formfout">{fout}</p>}
         </form>

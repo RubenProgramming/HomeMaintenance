@@ -1,0 +1,28 @@
+/* Foto's bij een logregel: kleine vierkantjes naast elkaar, de knop erachter */
+.fotokiezer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--r-2); }
+.fotokiezer__foto { position: relative; width: 64px; height: 64px; }
+.fotokiezer__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: var(--rand);
+  border-radius: var(--hoek);
+}
+.fotokiezer__weg {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: var(--rand);
+  border-radius: 50%;
+  background: var(--kl-vlak);
+  color: var(--kl-tekst);
+  cursor: pointer;
+}
+.fotokiezer__weg:hover { background: var(--kl-vlak-hover); }
+.fotokiezer__weg svg { width: 14px; height: 14px; }
+.fotokiezer__knop { align-self: center; }

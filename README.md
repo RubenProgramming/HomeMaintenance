@@ -36,6 +36,20 @@ frontend/src/
 Ontwerpkeuzes staan in `docs/ui-design.md`. Onderdelen met het label "Binnenkort"
 wachten nog op backend-functionaliteit (zoek in de code op `binnenkort`).
 
+## Tests
+De rekenregels voor vaste lasten en belasting hebben tests (zonder database: de backend-tests
+gebruiken mongomock, een MongoDB in het geheugen).
+```powershell
+.venv\Scripts\Activate.ps1
+pip install -r backend/requirements-dev.txt
+cd backend
+pytest
+```
+```powershell
+cd frontend
+npm test
+```
+Ze draaien ook bij elke push en pull request (`.github/workflows/tests.yml`).
 
 ## Database bekijken
 ```powershell

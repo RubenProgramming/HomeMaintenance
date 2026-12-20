@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { CheckIcon, PlusIcon } from '@heroicons/react/20/solid'
 import { createTask } from '../api'
 import { eersteKeer, interval, vandaagInput, vanInputDatum } from '../utils/datum'
-import { SNELKEUZES, voorstellenVoor } from '../utils/sjablonen'
+import { voorstellenVoor } from '../utils/sjablonen'
+import IntervalVeld from './IntervalVeld'
 import LaatstGedaan from './LaatstGedaan'
 import './Formulier.css'
 import './OnderhoudKiezer.css'
@@ -91,19 +92,7 @@ function OnderhoudKiezer({ apparaat, onKlaar, onOverslaan }) {
               placeholder="Bijv. Filter vervangen"
             />
           </label>
-          <div className="keuzes" role="group" aria-label="Hoe vaak">
-            {SNELKEUZES.map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                className="keuze"
-                aria-pressed={eigen.every === s.every && eigen.unit === s.unit}
-                onClick={() => setEigen({ ...eigen, every: s.every, unit: s.unit })}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <IntervalVeld label="" every={eigen.every} unit={eigen.unit} onChange={(every, unit) => setEigen({ ...eigen, every, unit })} />
         </div>
       ) : (
         <button type="button" className="btn btn--stil kiezer__toevoegen" onClick={() => setEigen({ title: '', every: 1, unit: 'years' })}>
