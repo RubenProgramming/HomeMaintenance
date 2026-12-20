@@ -30,3 +30,6 @@
 /* Bedrag uit document overnemen (bij bewerken) */
 label.overnemen { cursor: pointer; }
 label.overnemen input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--kl-accent); }
+
+/* Bedrag en "per maand" naast elkaar, ook op mobiel */
+.bedrag-rij { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: var(--r-2); align-items: end; }

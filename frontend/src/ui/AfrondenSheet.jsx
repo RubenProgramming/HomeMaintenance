@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { vandaagInput, vanInputDatum } from '../utils/datum'
 import { naarCenten } from '../utils/geld'
+import DatumVeld from './DatumVeld'
+import DoorWieVeld from './DoorWieVeld'
 import GeldVeld from './GeldVeld'
 import Sheet from './Sheet'
 import FotoKiezer from './FotoKiezer'
@@ -52,16 +54,10 @@ function AfrondenSheet({ taak, onAfvinken, onSluit }) {
         <form id="afronden-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
           <p className="afronden__taak">{taak.title}</p>
           <div className="velden__rij">
-            <label className="veld">
-              <span className="veld__label">Uitgevoerd op</span>
-              <input className="invoer" type="date" name="doneAt" value={form.doneAt} onChange={wijzig} required />
-            </label>
+            <DatumVeld label="Uitgevoerd op" waarde={form.doneAt} onChange={(doneAt) => setForm({ ...form, doneAt })} max={vandaagInput()} />
             <GeldVeld label="Kosten" waarde={form.cost} onChange={(cost) => setForm({ ...form, cost })} />
           </div>
-          <label className="veld">
-            <span className="veld__label">Door wie</span>
-            <input className="invoer" name="performedBy" value={form.performedBy} onChange={wijzig} placeholder="Zelf, monteur, …" />
-          </label>
+          <DoorWieVeld waarde={form.performedBy} onChange={(performedBy) => setForm({ ...form, performedBy })} />
           <label className="veld">
             <span className="veld__label">Notitie</span>
             <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} rows={3} />

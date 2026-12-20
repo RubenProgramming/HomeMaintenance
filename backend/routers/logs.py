@@ -37,6 +37,26 @@ def taak_leunt_op(log, task):
     return task.get("nextDue") == bereken_volgende(log["doneAt"], task["every"], task["unit"])
 
 
+def uitvoerders(col, max_aantal=8):
+    """Wie er eerder onderhoud deed ("Zelf", "Installateur Jansen"), vaakst gebruikt eerst.
+    Hoofdletters en spaties eromheen tellen niet mee; de nieuwste schrijfwijze wint."""
+    per_naam = {}  # kleine letters -> [schrijfwijze, aantal]
+    for log in col.find({"performedBy": {"$type": "string"}}, {"performedBy": 1}).sort("doneAt", -1):
+        naam = log["performedBy"].strip()
+        if not naam:
+            continue
+        rij = per_naam.setdefault(naam.lower(), [naam, 0])
+        rij[1] += 1
+    volgorde = sorted(per_naam.values(), key=lambda r: (-r[1], r[0].lower()))
+    return [naam for naam, _ in volgorde[:max_aantal]]
+
+
+@router.get("/logs/uitvoerders", response_model=list[str])
+def get_uitvoerders():
+    """Voorstellen voor "Door wie" bij afronden en logregels."""
+    return uitvoerders(logs_col)
+
+
 @router.get("/assets/{asset_id}/logs", response_model=list[Log])
 def get_logs(asset_id: str):
     asset_oid = parse_object_id(asset_id, "assetId")

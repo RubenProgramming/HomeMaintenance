@@ -149,6 +149,9 @@ export const restoreTask = (taakId) =>
 
 export const getLogs = (assetId) => verzoek(`/assets/${assetId}/logs`)
 
+// Wie er eerder onderhoud deed, vaakst gebruikt eerst (voorstellen bij "Door wie")
+export const getUitvoerders = () => verzoek('/logs/uitvoerders')
+
 // Los onderhoud vastleggen (reparatie, storing): log = { title, doneAt, performedBy, cost, notes }
 export const createLog = (assetId, log) =>
   verzoek(`/assets/${assetId}/logs`, { methode: 'POST', body: log })
