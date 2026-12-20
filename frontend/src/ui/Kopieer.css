@@ -1,0 +1,20 @@
+/* Bedrag om te kopiëren (ui/Kopieer.jsx) */
+.kopieer {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-right: -8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--hoek);
+  background: none;
+  color: var(--kl-tekst);
+  font: inherit;
+  font-weight: var(--gewicht-vet);
+  cursor: pointer;
+}
+.kopieer svg { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }
+.kopieer:hover { background: color-mix(in srgb, var(--kl-accent) 12%, transparent); }
+.kopieer:hover svg { color: var(--kl-accent); }
+span.kopieer { cursor: default; }

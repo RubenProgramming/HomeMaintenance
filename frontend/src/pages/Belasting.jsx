@@ -7,8 +7,8 @@ import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, BOX3_TYPES, box3Overzicht, box3Type, delenOverzicht, giftenOverzicht, INKOMEN_TYPES, inkomenOverzicht, inkomenType, metTeken, standaardJaar, telt, verzamelJaar, voorbereiden } from '../utils/belasting'
-import { Box3Kaart, GiftenKaart, InkomenKaart } from '../ui/AangifteKaarten'
+import { ACCEPTEER, aangifteGroepen, delenOverzicht, metTeken, standaardJaar, verzamelJaar, voorbereiden } from '../utils/belasting'
+import Kopieer from '../ui/Kopieer'
 import Kop from '../ui/Kop'
 import PostPaneel from '../ui/PostPaneel'
 import PostSheet from '../ui/PostSheet'
@@ -97,9 +97,6 @@ function Belasting() {
   // Gekozen tab (in de adresbalk); anders het eerste onderdeel waar nog iets ontbreekt
   const deel = delen.find((d) => d.id === params.get('deel')) ?? delen.find((d) => d.nodig > 0) ?? delen[0]
   const verzamelen = verzamelJaar(jaar)
-  const box3 = box3Overzicht(data.posten)
-  const giften = giftenOverzicht(data.posten)
-  const inkomen = inkomenOverzicht(data.posten)
 
   function kiesVoor(post) {
     setUploadVoor(post)
@@ -184,10 +181,6 @@ function Belasting() {
           </div>
 
           <section id="belasting-deel" role="tabpanel" aria-labelledby={`tab-${deel.id}`} className="belasting__paneel">
-            {deel.id === 'inkomen' && inkomen && <InkomenKaart inkomen={inkomen} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
-            {deel.id === 'aftrek' && giften && <GiftenKaart giften={giften} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
-            {deel.id === 'box3' && box3 && <Box3Kaart box3={box3} jaar={jaar} toon={toon} />}
-
             {deel.posten.length === 0 ? (
               <div className="belasting__leeg">
                 <p>{deel.leeg}</p>
@@ -213,13 +206,19 @@ function Belasting() {
                   </p>
                 ) : (
                   <div className="lijst">
-                    {groepen(deel, alleenNodig).map(({ sleutel, label, icoon: Icoon, posten, bedrag }) => (
+                    {aangifteGroepen(deel, alleenNodig).map(({ sleutel, label, icoon: Icoon, info, posten, totaal, voet, letOp }) => (
                       <div key={sleutel} className="groep">
-                        <div className="groep__kop">
+                        {/* Het totaal staat bij wat het optelt: in de kop van de groep */}
+                        <div className="groep__kop belasting__groep-kop">
                           {Icoon && <Icoon aria-hidden className="belasting__groep-icoon" />}
-                          {label}
+                          <span className="belasting__groep-naam">{label}</span>
                           <span className="groep__aantal">{posten.length}</span>
-                          {bedrag !== 0 && <span className="groep__rechts cijfers">{euro(bedrag)}</span>}
+                          {info && <Info>{deel.id === 'box3' ? `Stand op 1 januari ${jaar}. ${info}` : info}</Info>}
+                          {totaal && (
+                            <span className="groep__rechts">
+                              <Kopieer centen={totaal.centen} wat={totaal.wat} aftrek={totaal.aftrek} toon={toon} />
+                            </span>
+                          )}
                         </div>
                         {posten.map((p, i) => (
                           <PostRij
@@ -232,6 +231,18 @@ function Belasting() {
                             onUpload={() => kiesVoor(p)}
                           />
                         ))}
+                        {/* Wat de aangifte apart vraagt: gewone en periodieke giften, omzet en kosten, ... */}
+                        {voet.length > 0 && (
+                          <ul className="belasting__voet">
+                            {voet.map((r) => (
+                              <li key={r.label}>
+                                <span>{r.label}</span>
+                                <Kopieer centen={r.centen} wat={r.wat} toon={toon} />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {letOp && <p className="belasting__let-op">{letOp}</p>}
                       </div>
                     ))}
                   </div>
@@ -269,27 +280,6 @@ function Belasting() {
   )
 }
 
-// De posten van een tab in groepen: box 3 per type (bank, beleggingen, schulden), inkomen per
-// type (loon, onderneming), de rest per soort. Het bedrag telt "niet nodig" niet mee.
-function groepen(deel, alleenNodig) {
-  const lijst = alleenNodig ? deel.posten.filter((p) => p.status === 'expected') : deel.posten
-  const bedrag = (posten) => posten.filter(telt).reduce((t, p) => t + metTeken(p), 0)
-  let indeling
-  if (deel.id === 'box3') {
-    indeling = Object.entries(BOX3_TYPES).map(([type, t]) => ({ sleutel: type, label: t.meervoud, posten: lijst.filter((p) => box3Type(p) === type) }))
-  } else if (deel.id === 'inkomen') {
-    indeling = Object.entries(INKOMEN_TYPES).map(([type, t]) => ({ sleutel: type, label: t.meervoud, posten: lijst.filter((p) => inkomenType(p) === type) }))
-  } else {
-    indeling = deel.soorten.map((soort) => ({
-      sleutel: soort,
-      label: BELASTING_SOORTEN[soort].label,
-      icoon: BELASTING_SOORTEN[soort].icoon,
-      posten: lijst.filter((p) => p.kind === soort),
-    }))
-  }
-  return indeling.filter((g) => g.posten.length > 0).map((g) => ({ ...g, bedrag: bedrag(g.posten) }))
-}
-
 // Eén post: titel, van wie en hoeveel documenten; rechts het bedrag of de status.
 // Nog niet binnen: een knop om het document meteen toe te voegen. Na het belastingjaar komt er
 // een oranje "Verwacht" bij; in het lopende jaar is nog niet binnen gewoon (geen label).
@@ -311,6 +301,10 @@ function PostRij({ post, index, verzamelen, bezig, onOpen, onUpload }) {
               {meta || (post.recurring ? 'Elk jaar' : '\u00a0')}
               {verwacht && !verzamelen && <span className="lasten__label lasten__label--amber">Verwacht</span>}
               {post.status === 'skipped' && <span className="lasten__label lasten__label--stil">Niet nodig</span>}
+              {post.kind === 'gift' && post.gift?.anbi === false && <span className="lasten__label lasten__label--stil">Geen ANBI</span>}
+              {post.kind === 'gift' && post.periodic && post.gift?.anbi !== false && !post.gift?.deedNumber && (
+                <span className="lasten__label lasten__label--amber">Transactienr. ontbreekt</span>
+              )}
             </span>
           </span>
           <span className="lasten__bedrag cijfers">

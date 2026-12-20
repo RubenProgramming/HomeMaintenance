@@ -188,73 +188,97 @@ export function delenOverzicht(posten) {
 // Het lopende jaar (of later): de meeste stukken kunnen er nog niet zijn
 export const verzamelJaar = (jaar, nu = new Date()) => jaar >= nu.getFullYear()
 
-// Box 3 zoals in de aangifte: per type het totaal op 1 januari, en de dividendbelasting.
-// → null als er geen posten zijn, anders { types: [{ type, totaal, posten }], dividendTaxNl, foreignTax, zonderBedrag }
-export function box3Overzicht(posten) {
-  const lijst = posten.filter((p) => p.kind === 'bank' && telt(p))
-  if (lijst.length === 0) return null
-  const som = (veld) => lijst.reduce((t, p) => t + (p.box3?.[veld] ?? 0), 0)
-  return {
-    types: Object.keys(BOX3_TYPES)
-      .map((type) => {
-        const vanType = lijst.filter((p) => box3Type(p) === type)
-        return { type, posten: vanType, totaal: vanType.reduce((t, p) => t + (p.amount ?? 0), 0) }
-      })
-      .filter((t) => t.posten.length > 0),
-    dividendTaxNl: som('dividendTaxNl'),
-    foreignTax: som('foreignTax'),
-    zonderBedrag: lijst.filter((p) => p.amount == null).length,
+// De posten van een tab in groepen, met per groep wat de aangifte vraagt:
+// - box 3 per type (bank, beleggingen, schulden): de stand op 1 januari opgeteld
+// - inkomen per type: het fiscaal loon opgeteld; per onderneming omzet, kosten en winst
+// - aftrekposten per soort; giften gewoon en periodiek apart (voor gewone geldt een drempel)
+// "Niet nodig" en giften die geen ANBI zijn tellen niet mee. Met het filter "nog nodig" alleen de
+// verwachte posten, zonder totalen (die zouden dan maar een deel zijn).
+// → [{ sleutel, label, icoon?, info?, posten, totaal: { centen, wat, aftrek? } | null, voet: [{ label, centen, wat }], letOp? }]
+export function aangifteGroepen(deel, alleenNodig) {
+  let indeling
+  if (deel.id === 'box3') {
+    indeling = Object.entries(BOX3_TYPES).map(([type, t]) => ({ sleutel: type, label: t.meervoud, hoort: (p) => box3Type(p) === type }))
+  } else if (deel.id === 'inkomen') {
+    indeling = Object.entries(INKOMEN_TYPES).map(([type, t]) => ({ sleutel: type, label: t.meervoud, hoort: (p) => inkomenType(p) === type }))
+  } else {
+    indeling = deel.soorten.map((soort) => ({
+      sleutel: soort,
+      label: BELASTING_SOORTEN[soort].label,
+      icoon: BELASTING_SOORTEN[soort].icoon,
+      hoort: (p) => p.kind === soort,
+    }))
   }
+  return indeling
+    .map(({ hoort, ...g }) => {
+      const alle = deel.posten.filter(hoort)
+      const posten = alleenNodig ? alle.filter((p) => p.status === 'expected') : alle
+      return { ...g, posten, ...(alleenNodig ? { totaal: null, voet: [] } : aangifte(g.sleutel, alle.filter(telt))) }
+    })
+    .filter((g) => g.posten.length > 0)
 }
 
-// Giften zoals in de aangifte: gewone en periodieke apart (voor gewone geldt een drempel, die
-// rekent de aangifte zelf uit). Een gift die geen ANBI is telt niet mee.
-// → null of { gewoon: { totaal, aantal }, periodiek: { totaal, aantal }, geenAnbi: [...], zonderAkte: [...] }
-export function giftenOverzicht(posten) {
-  const lijst = posten.filter((p) => p.kind === 'gift' && telt(p))
-  if (lijst.length === 0) return null
-  const tellend = lijst.filter((p) => p.gift?.anbi !== false)
-  const deel = (periodiek) => {
-    const vanDeel = tellend.filter((p) => Boolean(p.periodic) === periodiek)
-    return { aantal: vanDeel.length, totaal: vanDeel.reduce((t, p) => t + (p.amount ?? 0), 0) }
-  }
-  return {
-    gewoon: deel(false),
-    periodiek: deel(true),
-    geenAnbi: lijst.filter((p) => p.gift?.anbi === false),
-    zonderAkte: tellend.filter((p) => p.periodic && !p.gift?.deedNumber),
-  }
+// Optellen; null als nog geen enkele post een bedrag heeft
+const optellen = (posten, bedrag = (p) => p.amount) => {
+  const met = posten.map(bedrag).filter((c) => c != null)
+  return met.length ? met.reduce((t, c) => t + c, 0) : null
 }
 
-// Inkomen zoals in de aangifte: per werkgever of instantie het fiscaal loon en de loonheffing,
-// per onderneming omzet, kosten en winst, met de stukken die nog ontbreken.
-// → null of { loon: { posten, loon, loonheffing, zonderBedrag, kortingVaker }, zzp: [{ post, omzet, kosten, winst, ontbreekt }] }
-export function inkomenOverzicht(posten) {
-  const lijst = posten.filter((p) => p.kind === 'income' && telt(p))
-  if (lijst.length === 0) return null
-  const loon = lijst.filter((p) => inkomenType(p) === 'salary')
-  return {
-    loon: {
-      posten: loon,
-      loon: loon.reduce((t, p) => t + (p.amount ?? 0), 0),
-      loonheffing: loon.reduce((t, p) => t + (p.wage?.wageTax ?? 0), 0),
-      zonderBedrag: loon.filter((p) => p.amount == null).length,
-      // Loonheffingskorting bij twee werkgevers tegelijk: dan moet je vaak bijbetalen
-      kortingVaker: loon.filter((p) => p.wage?.taxCredit === true).length > 1,
-    },
-    zzp: lijst
-      .filter(isZzp)
-      .map((p) => {
-        const b = p.business ?? {}
-        return {
-          post: p,
-          omzet: b.revenue ?? null,
-          kosten: b.costs ?? null,
-          winst: zzpWinst(b),
-          ontbreekt: zzpStukken(b).filter((s) => !(b.received ?? []).includes(s.id)),
-        }
-      }),
+const INFO = {
+  bank: 'Het saldo, zoals je het in de aangifte invult.',
+  investment: 'De waarde, zoals je die in de aangifte invult.',
+  debt: 'Telt af van je bezit (boven een drempel).',
+  salary: 'Staat meestal al in de aangifte: controleer het met het fiscaal loon van je jaaropgave.',
+  business: 'Omzet en kosten zonder btw, over het hele jaar.',
+  gift: 'Alleen giften aan een ANBI tellen. Voor gewone giften geldt een drempel (1% van je inkomen, minstens € 60), die de aangifte zelf aftrekt. Periodieke giften tellen zonder drempel.',
+}
+
+function aangifte(sleutel, posten) {
+  const groep = { info: INFO[sleutel], totaal: null, voet: [] }
+  if (sleutel === 'business') {
+    // Per onderneming omzet, kosten en winst (bij meer dan één met de naam erbij)
+    groep.voet = posten.flatMap((p) => {
+      const b = p.business ?? {}
+      const winst = zzpWinst(b)
+      const naam = posten.length > 1 ? `${p.title}: ` : ''
+      return [
+        { label: `${naam}Omzet`, centen: b.revenue ?? null, wat: 'Omzet' },
+        { label: `${naam}Kosten`, centen: b.costs ?? null, wat: 'Kosten' },
+        { label: `${naam}${winst != null && winst < 0 ? 'Verlies' : 'Winst'}`, centen: winst == null ? null : Math.abs(winst), wat: 'Winst' },
+      ]
+    })
+    return groep
   }
+  if (sleutel === 'gift') {
+    const tellend = posten.filter((p) => p.gift?.anbi !== false)
+    const gewoon = tellend.filter((p) => !p.periodic)
+    const periodiek = tellend.filter((p) => p.periodic)
+    if (periodiek.length === 0) {
+      groep.totaal = { centen: optellen(gewoon), wat: 'Gewone giften' }
+    } else {
+      groep.totaal = { centen: optellen(tellend), wat: 'Giften' }
+      groep.voet = [
+        gewoon.length > 0 && { label: `Gewone giften · ${gewoon.length}`, centen: optellen(gewoon), wat: 'Gewone giften' },
+        { label: `Periodieke giften · ${periodiek.length}`, centen: optellen(periodiek), wat: 'Periodieke giften' },
+      ].filter(Boolean)
+    }
+    return groep
+  }
+  groep.totaal = { centen: optellen(posten), wat: BOX3_TYPES[sleutel]?.meervoud ?? INKOMEN_TYPES[sleutel]?.meervoud ?? BELASTING_SOORTEN[sleutel]?.label, aftrek: sleutel === 'debt' }
+  if (sleutel === 'investment') {
+    const dividend = optellen(posten, (p) => p.box3?.dividendTaxNl || null)
+    const bron = optellen(posten, (p) => p.box3?.foreignTax || null)
+    groep.voet = [
+      dividend && { label: 'Ingehouden dividendbelasting', centen: dividend, wat: 'Dividendbelasting' },
+      bron && { label: 'Buitenlandse bronbelasting', centen: bron, wat: 'Bronbelasting' },
+    ].filter(Boolean)
+  }
+  if (sleutel === 'salary') {
+    if (posten.length > 1) groep.voet = [{ label: 'Ingehouden loonheffing, samen', centen: optellen(posten, (p) => p.wage?.wageTax), wat: 'Loonheffing' }]
+    // Loonheffingskorting bij twee werkgevers tegelijk: dan moet je vaak bijbetalen
+    if (posten.filter((p) => p.wage?.taxCredit === true).length > 1) groep.letOp = 'Loonheffingskorting bij meer dan één werkgever: reken op bijbetalen.'
+  }
+  return groep
 }
 
 export const isAfbeelding = (document) => document.contentType.startsWith('image/')
