@@ -4,7 +4,8 @@ import { addContractDocument, createContract, createRekening, getContracten, get
 import { useApi } from '../hooks/useApi'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { CATEGORIEEN, PER, SOORTEN, euro, naarCenten, naarInvoer } from '../utils/geld'
-import { BELASTING_SOORTEN } from '../utils/belasting'
+import { BELASTING_SOORTEN, giftNaarForm, giftUitForm } from '../utils/belasting'
+import GiftVelden from './GiftVelden'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './ContractSheet.css'
@@ -42,6 +43,7 @@ function velden(contract, gelezen) {
     noticeUnit: bron.noticeUnit ?? 'months',
     notes: bron.notes ?? '',
     taxKind: contract?.taxKind ?? '',
+    ...giftNaarForm(contract?.taxGift, contract?.taxPeriodic), // bij giften
   }
 }
 
@@ -130,6 +132,8 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
         noticeUnit: opzeg ? form.noticeUnit : null,
         notes: form.notes.trim() || null,
         taxKind: form.taxKind || null,
+        taxPeriodic: form.taxKind === 'gift' && form.periodic,
+        taxGift: form.taxKind === 'gift' ? giftUitForm(form) : null,
       }
       if (nieuw) gegevens.prices = [{ amount: centen, per: form.per, since: vanInputDatum(form.vanaf) }]
       if (!nieuw && anderBedrag && bedragOvernemen) {
@@ -309,6 +313,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
               </select>
               {form.taxKind && <span className="veld__hint">Wat je per jaar betaalt, staat vanzelf bij Belasting. Daar voeg je de jaaropgave of het betaalbewijs toe.</span>}
             </label>
+            {form.taxKind === 'gift' && <GiftVelden waarden={form} zet={(veld, waarde) => setForm((f) => ({ ...f, [veld]: waarde }))} />}
           </fieldset>
 
           <fieldset className="veldgroep">

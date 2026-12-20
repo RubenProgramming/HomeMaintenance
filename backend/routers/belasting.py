@@ -82,10 +82,16 @@ def post_toevoegen(post: TaxItemWrite):
 @router.patch("/tax/items/{item_id}", response_model=TaxItem)
 def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
     oid = parse_object_id(item_id, "id")
-    _post(oid)
+    huidig = _post(oid)
     velden = wijziging.model_dump(exclude_unset=True)
     if not velden:
         raise HTTPException(status_code=422, detail="Geen velden om te wijzigen")
+    if huidig.get("linked") and "amount" in velden:
+        # Uit Vaste lasten: een eigen bedrag (van de jaaropgave) gaat voor; leeg = weer het berekende
+        berekend = huidig.get("calculatedAmount")
+        if velden["amount"] is None:
+            velden["amount"] = berekend
+        velden["amountOverride"] = velden["amount"] != berekend
     tax_items_col.update_one({"_id": oid}, {"$set": velden})
     return _post(oid)
 

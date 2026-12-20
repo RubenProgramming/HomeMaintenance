@@ -73,8 +73,10 @@ def koppel_contracten(jaar: int, huidig_jaar: int) -> None:
     """Contracten uit Vaste lasten die meetellen voor de belasting (taxKind) als post in `jaar`.
 
     Het bedrag is wat je dat jaar aan het contract betaalt en rekent steeds opnieuw mee (een
-    nieuw bedrag in Vaste lasten = een nieuw bedrag hier). Titel, status en documenten zijn van
-    jou. Telt een contract niet meer mee, dan verdwijnt de post, tenzij er al documenten bij zitten:
+    nieuw bedrag in Vaste lasten = een nieuw bedrag hier), tot je het bedrag van de jaaropgave
+    invult (amountOverride): dat gaat voor, het berekende blijft bewaard in calculatedAmount.
+    Bij giften komen ANBI, RSIN, periodiek en de akte van het contract (één keer invullen in
+    Vaste lasten, elk jaar goed). Titel, status en documenten zijn van jou. Telt een contract niet meer mee, dan verdwijnt de post, tenzij er al documenten bij zitten:
     dan blijft hij staan en rekent het bedrag niet meer mee (linked = False). Zet je het contract
     later weer aan, dan is het dezelfde post (contractId blijft bewaard).
     """
@@ -86,21 +88,27 @@ def koppel_contracten(jaar: int, huidig_jaar: int) -> None:
         if kosten <= 0:
             continue
         gekoppeld.add(contract["_id"])
+        zet = {"calculatedAmount": kosten, "kind": contract["taxKind"], "linked": True}
+        if contract["taxKind"] == "gift" and (contract.get("taxGift") or contract.get("taxPeriodic")):
+            zet.update({"gift": contract.get("taxGift"), "periodic": bool(contract.get("taxPeriodic"))})
+        nieuw = {
+            "title": contract["name"], "counterparty": contract.get("provider"), "date": None,
+            "status": "expected", "recurring": False, "periodic": False, "notes": None,
+            "documents": [], "sourceId": None, "amount": kosten, "amountOverride": False,
+        }
         try:
             tax_items_col.update_one(
                 {"year": jaar, "contractId": contract["_id"]},
-                {
-                    "$set": {"amount": kosten, "kind": contract["taxKind"], "linked": True},
-                    "$setOnInsert": {
-                        "title": contract["name"], "counterparty": contract.get("provider"), "date": None,
-                        "status": "expected", "recurring": False, "periodic": False, "notes": None,
-                        "documents": [], "sourceId": None,
-                    },
-                },
+                {"$set": zet, "$setOnInsert": {k: v for k, v in nieuw.items() if k not in zet}},
                 upsert=True,
             )
         except DuplicateKeyError:
             pass  # tegelijk door een ander verzoek aangemaakt
+        # Het bedrag volgt het contract, behalve als je het bedrag van de jaaropgave invulde
+        tax_items_col.update_one(
+            {"year": jaar, "contractId": contract["_id"], "amountOverride": {"$ne": True}},
+            {"$set": {"amount": kosten}},
+        )
     for post in tax_items_col.find({"year": jaar, "contractId": {"$ne": None}}):
         if post["contractId"] in gekoppeld:
             continue

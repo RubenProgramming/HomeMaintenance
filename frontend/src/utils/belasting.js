@@ -1,3 +1,4 @@
+import { naarInputDatum, vanInputDatum } from './datum'
 import { ArrowTrendingUpIcon, BuildingLibraryIcon, FolderIcon, GiftIcon, HeartIcon, HomeIcon } from '@heroicons/react/24/outline'
 
 // Soorten posten voor de aangifte. De soort bepaalt de groep, een paar voorbeelden en of
@@ -72,6 +73,34 @@ export const box3Type = (post) => post.asset ?? 'bank'
 const isSchuld = (post) => post.kind === 'bank' && box3Type(post) === 'debt'
 // Bedrag zoals het optelt: een schuld negatief
 export const metTeken = (post) => (isSchuld(post) ? -(post.amount ?? 0) : (post.amount ?? 0))
+
+// Formuliervelden voor een gift (PostSheet en ContractSheet, zie ui/GiftVelden.jsx)
+// gift (zoals opgeslagen) + periodiek → formuliervelden
+export function giftNaarForm(gift, periodic) {
+  return {
+    anbi: gift?.anbi ?? true,
+    rsin: gift?.rsin ?? '',
+    periodic: Boolean(periodic),
+    deed: gift?.deed ?? 'private',
+    deedNumber: gift?.deedNumber ?? '',
+    deedStart: naarInputDatum(gift?.deedStart),
+    deedYears: String(gift?.deedYears ?? 5),
+  }
+}
+
+// formuliervelden → gift om op te slaan (de akte alleen bij een periodieke gift)
+export function giftUitForm(f) {
+  return {
+    anbi: f.anbi,
+    rsin: f.rsin.trim() || null,
+    ...(f.periodic && {
+      deed: f.deed,
+      deedNumber: f.deedNumber.trim() || null,
+      deedStart: f.deedStart ? vanInputDatum(f.deedStart) : null,
+      deedYears: Number(f.deedYears) || null,
+    }),
+  }
+}
 
 export const AKTE = { notarial: 'Notariële akte', private: 'Onderhandse overeenkomst' }
 

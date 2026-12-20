@@ -85,7 +85,15 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
     ['Nummer', contract.reference],
     ['Looptijd', looptijdTekst(contract)],
     ['Begonnen', contract.startDate && formatDatum(contract.startDate)],
-    ['Belasting', contract.taxKind && `Telt mee bij ${BELASTING_SOORTEN[contract.taxKind].label.toLowerCase()}`],
+    [
+      'Belasting',
+      contract.taxKind &&
+        [
+          `Telt mee bij ${BELASTING_SOORTEN[contract.taxKind].label.toLowerCase()}`,
+          contract.taxKind === 'gift' && contract.taxPeriodic && 'periodiek',
+          contract.taxKind === 'gift' && contract.taxGift?.anbi === false && 'geen ANBI',
+        ].filter(Boolean).join(', '),
+    ],
     // Opgezegd of beëindigd: verlengen en opzeggen speelt niet meer
     ...(contract.archivedAt
       ? [[beeindigd ? 'Beëindigd per' : 'Opgezegd per', formatDatum(contract.archivedAt)]]

@@ -115,11 +115,35 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                 <strong>Nog niet binnen.</strong> Voeg het document toe zodra je het hebt. {soort.hint}
               </p>
             )}
-            {post.linked && (
+            {post.linked && !post.amountOverride && (
               <p className="contract__let-op contract__let-op--stil">
                 Uit <Link to="/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
                 {post.year >= new Date().getFullYear() ? ' (verwacht, tot het eind van het jaar)' : ''} en rekent vanzelf mee.
+                Wijkt de jaaropgave af? Vul dat bedrag in via Bewerken.
               </p>
+            )}
+            {post.linked && post.amountOverride && (
+              <div className="contract__let-op contract__let-op--stil post__eigen-bedrag">
+                <p>
+                  Bedrag van de jaaropgave. Volgens <Link to="/lasten">Vaste lasten</Link> is het{' '}
+                  <strong className="cijfers">{euro(post.calculatedAmount)}</strong>
+                  {post.calculatedAmount != null && post.amount != null && (
+                    <>
+                      ; de jaaropgave is{' '}
+                      {post.amount > post.calculatedAmount ? `${euro(post.amount - post.calculatedAmount)} hoger` : `${euro(post.calculatedAmount - post.amount)} lager`}
+                    </>
+                  )}
+                  .
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--stil"
+                  onClick={() => doe(() => updatePost(post._id, { amount: null }), 'Weer het berekende bedrag')}
+                >
+                  <ArrowPathIcon aria-hidden />
+                  Berekend bedrag gebruiken
+                </button>
+              </div>
             )}
             {gift?.anbi === false && (
               <p className="contract__let-op contract__let-op--amber">Geen ANBI: deze gift telt niet mee voor de aftrek.</p>

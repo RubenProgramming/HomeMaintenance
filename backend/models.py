@@ -265,6 +265,17 @@ RenewUnit = Literal["months", "years"]
 NoticeUnit = Literal["days", "weeks", "months"]
 
 
+class GiftGegevens(BaseModel):
+    # Wat de aangifte bij een gift vraagt. Periodiek: vastgelegd in een akte, minstens 5 jaar.
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    anbi: bool | None = None                    # alleen giften aan een ANBI tellen mee
+    rsin: str | None = Field(default=None, max_length=20)  # fiscaal nummer van de instelling
+    deed: Literal["notarial", "private"] | None = None     # notariële of onderhandse akte
+    deedNumber: str | None = Field(default=None, max_length=40)  # transactienummer
+    deedStart: datetime | None = None
+    deedYears: int | None = Field(default=None, ge=1, le=99)
+
+
 class Contract(BaseModel):
     id: pyObjectId = Field(alias="_id")
     kind: Literal["contract", "insurance", "subscription"]
@@ -287,6 +298,8 @@ class Contract(BaseModel):
     links: list[Link] = []
     document: ContractDocument | None = None
     taxKind: TaxKind | None = None     # telt mee voor de belasting (als post bij Belasting)
+    taxPeriodic: bool = False          # bij giften: periodieke gift
+    taxGift: GiftGegevens | None = None  # bij giften: ANBI, RSIN, akte; gaat elk jaar naar de post
     archivedAt: datetime | None = None  # beëindigd
     # Uitgerekend door de backend (lasten.py), niet opgeslagen:
     currentPrice: Price | None = None
@@ -315,6 +328,8 @@ class ContractWrite(BaseModel):
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=[], max_length=20)
     taxKind: TaxKind | None = None
+    taxPeriodic: bool = False
+    taxGift: GiftGegevens | None = None
 
 
 class ContractUpdate(BaseModel):
@@ -336,6 +351,8 @@ class ContractUpdate(BaseModel):
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=None, max_length=20)
     taxKind: TaxKind | None = None
+    taxPeriodic: bool = None
+    taxGift: GiftGegevens | None = None
 
 
 # BELASTING (stukken verzamelen voor de aangifte inkomstenbelasting, zie routers/belasting.py)
@@ -356,17 +373,6 @@ class Box3Cijfers(BaseModel):
     interest: int | None = Field(default=None, ge=0, le=MAX_CENTEN)       # ontvangen rente; bij een schuld de betaalde rente
     deposits: int | None = Field(default=None, ge=0, le=MAX_CENTEN)       # stortingen (werkelijk rendement)
     withdrawals: int | None = Field(default=None, ge=0, le=MAX_CENTEN)    # opnames
-
-
-class GiftGegevens(BaseModel):
-    # Wat de aangifte bij een gift vraagt. Periodiek: vastgelegd in een akte, minstens 5 jaar.
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    anbi: bool | None = None                    # alleen giften aan een ANBI tellen mee
-    rsin: str | None = Field(default=None, max_length=20)  # fiscaal nummer van de instelling
-    deed: Literal["notarial", "private"] | None = None     # notariële of onderhandse akte
-    deedNumber: str | None = Field(default=None, max_length=40)  # transactienummer
-    deedStart: datetime | None = None
-    deedYears: int | None = Field(default=None, ge=1, le=99)
 
 
 class TaxDocument(BaseModel):
@@ -397,6 +403,8 @@ class TaxItem(BaseModel):
     sourceId: pyObjectId | None = None  # klaargezet vanuit deze post van vorig jaar
     contractId: pyObjectId | None = None  # uit Vaste lasten: van dit contract
     linked: bool = False               # het bedrag rekent mee met het contract (telt het nog mee)
+    calculatedAmount: int | None = None  # uit Vaste lasten: wat je dat jaar betaalt volgens het contract
+    amountOverride: bool = False       # uit Vaste lasten, maar je vulde het bedrag van de jaaropgave in
     asset: Box3Soort | None = None     # bij bezit & schulden; leeg = bankrekening
     box3: Box3Cijfers | None = None
     gift: GiftGegevens | None = None
