@@ -6,7 +6,9 @@ import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../uti
 import { PER, SOORTEN, euro, naarCenten, naarInvoer } from '../utils/geld'
 import { BELASTING_SOORTEN, giftNaarForm, giftUitForm } from '../utils/belasting'
 import GiftVelden from './GiftVelden'
+import DatumVeld from './DatumVeld'
 import GeldVeld from './GeldVeld'
+import Info from './Info'
 import KeuzeVeld from './KeuzeVeld'
 import MeerDetails from './MeerDetails'
 import Sheet from './Sheet'
@@ -21,6 +23,25 @@ const LOOPTIJDEN = [
   { waarde: 'renews', label: 'Stilzwijgend verlengd' },
   { waarde: 'ends', label: 'Stopt op einddatum' },
 ]
+
+// Gangbare opzegtermijnen; de rest via "Anders…"
+const OPZEGTERMIJNEN = [
+  { label: '1 maand', every: 1, unit: 'months' },
+  { label: '2 maanden', every: 2, unit: 'months' },
+  { label: '3 maanden', every: 3, unit: 'months' },
+]
+const ANDERS = '__anders'
+
+// 1 → "1 jaar", 6 maanden → "6 maanden"
+const duur = (n, unit) => `${n} ${unit === 'years' ? 'jaar' : n === 1 ? 'maand' : 'maanden'}`
+
+// Categorie → soort, als je de soort nog niet zelf koos ("Verzekeringen" → Verzekering)
+function soortBijCategorie(categorie) {
+  const c = categorie.toLowerCase()
+  if (c.includes('verzeker')) return 'insurance'
+  if (c.includes('abonnement') || c.includes('streaming')) return 'subscription'
+  return null
+}
 
 // Formuliervelden uit een contract en/of wat Claude uit het document las (dat laatste wint)
 function velden(contract, gelezen) {
@@ -67,6 +88,15 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
   const kiezer = useRef(null)
+  // Soort zelf gekozen (of bij bewerken al bekend)? Dan past de categorie hem niet meer aan.
+  const [soortZelf, setSoortZelf] = useState(!nieuw)
+  // Verlenging: standaard "1 jaar" als tekst; een andere waarde toont meteen de velden
+  const [verlengingWijzigen, setVerlengingWijzigen] = useState(
+    () => !(Number(form.renewEvery || 1) === 1 && form.renewUnit === 'years'),
+  )
+  const [opzegAnders, setOpzegAnders] = useState(false)
+  const opzegPreset = OPZEGTERMIJNEN.find((o) => Number(form.noticeEvery) === o.every && form.noticeUnit === o.unit)
+  const opzegKeuze = opzegAnders || (form.noticeEvery && !opzegPreset) ? ANDERS : (opzegPreset?.label ?? '')
 
   // Bij bewerken: staat er in het document een ander bedrag dan nu? Dan aanbieden om het toe te voegen.
   const docPrijs = !nieuw && voorinvulling?.prices?.[0]
@@ -87,6 +117,18 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
     setForm((f) => ({ ...f, [veld]: waarde }))
   }
   const wijzig = (e) => zet(e.target.name, e.target.value)
+
+  function kiesCategorie(category) {
+    const soort = soortBijCategorie(category)
+    setForm((f) => ({ ...f, category, kind: !soortZelf && soort ? soort : f.kind }))
+  }
+
+  function kiesOpzeg(waarde) {
+    setOpzegAnders(waarde === ANDERS)
+    if (waarde === ANDERS) return
+    const o = OPZEGTERMIJNEN.find((x) => x.label === waarde)
+    setForm((f) => ({ ...f, noticeEvery: o ? o.every : '', noticeUnit: o ? o.unit : 'months' }))
+  }
 
   async function kiesPolis(e) {
     const f = e.target.files?.[0]
@@ -214,21 +256,6 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             </div>
           )}
 
-          <div className="segment" role="radiogroup" aria-label="Soort">
-            {Object.entries(SOORTEN).map(([waarde, { label }]) => (
-              <button
-                key={waarde}
-                type="button"
-                role="radio"
-                aria-checked={form.kind === waarde}
-                className="segment__optie"
-                onClick={() => zet('kind', waarde)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
           <label className="veld">
             <span className="veld__label">Naam</span>
             <input className="invoer" name="name" value={form.name} onChange={wijzig} required maxLength={80} placeholder="Bijv. Zorgverzekering" />
@@ -237,26 +264,39 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             <span className="veld__label">Aanbieder</span>
             <input className="invoer" name="provider" value={form.provider} onChange={wijzig} maxLength={80} placeholder="Bijv. Vattenfall" />
           </label>
-          <KeuzeVeld label="Categorie" opties={categorieen} waarde={form.category} onChange={(w) => zet('category', w)} />
+          <div className="velden__rij">
+            <KeuzeVeld label="Categorie" opties={categorieen} waarde={form.category} onChange={kiesCategorie} />
+            <label className="veld">
+              <span className="veld__label">Soort</span>
+              <select
+                className="invoer"
+                value={form.kind}
+                onChange={(e) => {
+                  setSoortZelf(true)
+                  zet('kind', e.target.value)
+                }}
+              >
+                {Object.entries(SOORTEN).map(([waarde, { label }]) => <option key={waarde} value={waarde}>{label}</option>)}
+              </select>
+            </label>
+          </div>
 
           {nieuw && (
-            <fieldset className="veldgroep">
-              <legend className="veldgroep__titel">Bedrag</legend>
-              <div className="velden__rij">
-                <GeldVeld label="Bedrag" waarde={form.bedrag} onChange={(w) => zet('bedrag', w)} required />
-                <label className="veld">
-                  <span className="veld__label">Hoe vaak</span>
-                  <select className="invoer" name="per" value={form.per} onChange={wijzig}>
-                    {Object.entries(PER).map(([waarde, { label }]) => <option key={waarde} value={waarde}>{label}</option>)}
-                  </select>
-                </label>
+            <>
+              <div className="bedrag-rij">
+                <GeldVeld
+                  label="Bedrag"
+                  waarde={form.bedrag}
+                  onChange={(w) => zet('bedrag', w)}
+                  required
+                  hint="Gaat het bedrag later omhoog? Dat voeg je daarna toe als nieuw bedrag; de oude blijven bewaard."
+                />
+                <select className="invoer" name="per" value={form.per} onChange={wijzig} aria-label="Hoe vaak">
+                  {Object.entries(PER).map(([waarde, { label }]) => <option key={waarde} value={waarde}>{label}</option>)}
+                </select>
               </div>
-              <label className="veld">
-                <span className="veld__label">Geldt vanaf</span>
-                <input className="invoer" type="date" name="vanaf" value={form.vanaf} onChange={wijzig} required />
-                <span className="veld__hint">Gaat het bedrag later omhoog? Dat voeg je daarna toe als nieuw bedrag; de oude blijven bewaard.</span>
-              </label>
-            </fieldset>
+              <DatumVeld label="Geldt vanaf" waarde={form.vanaf} onChange={(w) => zet('vanaf', w)} />
+            </>
           )}
 
           {anderBedrag && (
@@ -291,13 +331,12 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
 
           <fieldset className="veldgroep">
             <legend className="veldgroep__titel">Looptijd</legend>
-            <div className="keuzes" role="radiogroup" aria-label="Hoe loopt het af">
-              {LOOPTIJDEN.map(({ waarde, label }) => (
-                <button key={waarde} type="button" className="keuze" aria-pressed={form.renewal === waarde} onClick={() => zet('renewal', waarde)}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <label className="veld">
+              <span className="veld__label">Hoe loopt het af?</span>
+              <select className="invoer" name="renewal" value={form.renewal} onChange={wijzig}>
+                {LOOPTIJDEN.map(({ waarde, label }) => <option key={waarde} value={waarde}>{label}</option>)}
+              </select>
+            </label>
             <div className="velden__rij">
               <label className="veld">
                 <span className="veld__label">Startdatum</span>
@@ -310,30 +349,44 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
                 </label>
               )}
             </div>
-            {form.renewal === 'renews' && (
-              <div className="veld">
-                <span className="veld__label">Verlengd met</span>
-                <div className="interval">
-                  <input className="invoer cijfers" type="number" min="1" max="120" name="renewEvery" value={form.renewEvery} onChange={wijzig} aria-label="Aantal" />
-                  <select className="invoer" name="renewUnit" value={form.renewUnit} onChange={wijzig} aria-label="Eenheid">
-                    <option value="months">maanden</option>
-                    <option value="years">jaar</option>
-                  </select>
+            {form.renewal === 'renews' &&
+              (verlengingWijzigen ? (
+                <div className="veld">
+                  <span className="veld__label">Verlengd met</span>
+                  <div className="interval">
+                    <input className="invoer cijfers" type="number" min="1" max="120" name="renewEvery" value={form.renewEvery} onChange={wijzig} aria-label="Aantal" />
+                    <select className="invoer" name="renewUnit" value={form.renewUnit} onChange={wijzig} aria-label="Eenheid">
+                      <option value="months">maanden</option>
+                      <option value="years">jaar</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <p className="datum-veld">
+                  <span>Wordt steeds met {duur(Number(form.renewEvery) || 1, form.renewUnit)} verlengd</span>
+                  <button type="button" className="link-knop" onClick={() => setVerlengingWijzigen(true)}>wijzig</button>
+                </p>
+              ))}
             {form.renewal !== 'monthly' && (
               <div className="veld">
-                <span className="veld__label">Opzegtermijn</span>
-                <div className="interval">
-                  <input className="invoer cijfers" type="number" min="1" max="365" name="noticeEvery" value={form.noticeEvery} onChange={wijzig} placeholder="–" aria-label="Aantal" />
-                  <select className="invoer" name="noticeUnit" value={form.noticeUnit} onChange={wijzig} aria-label="Eenheid">
-                    <option value="days">dagen</option>
-                    <option value="weeks">weken</option>
-                    <option value="months">maanden</option>
-                  </select>
-                </div>
-                <span className="veld__hint">Twee weken vóór de laatste dag om op te zeggen krijg je een melding.</span>
+                <span className="veld__label">
+                  Opzegtermijn <Info>Twee weken vóór de laatste dag om op te zeggen krijg je een melding.</Info>
+                </span>
+                <select className="invoer" value={opzegKeuze} onChange={(e) => kiesOpzeg(e.target.value)} aria-label="Opzegtermijn">
+                  <option value="">Weet ik niet</option>
+                  {OPZEGTERMIJNEN.map((o) => <option key={o.label} value={o.label}>{o.label}</option>)}
+                  <option value={ANDERS}>Anders…</option>
+                </select>
+                {opzegKeuze === ANDERS && (
+                  <div className="interval">
+                    <input className="invoer cijfers" type="number" min="1" max="365" name="noticeEvery" value={form.noticeEvery} onChange={wijzig} placeholder="–" aria-label="Aantal" />
+                    <select className="invoer" name="noticeUnit" value={form.noticeUnit} onChange={wijzig} aria-label="Eenheid">
+                      <option value="days">dagen</option>
+                      <option value="weeks">weken</option>
+                      <option value="months">maanden</option>
+                    </select>
+                  </div>
+                )}
               </div>
             )}
           </fieldset>

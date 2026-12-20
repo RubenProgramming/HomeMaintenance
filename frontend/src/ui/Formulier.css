@@ -49,11 +49,14 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
 .keuze--plus { display: inline-flex; align-items: center; gap: 4px; padding-left: var(--r-3); }
 .keuze--plus svg { width: 16px; height: 16px; color: var(--kl-accent); }
 
-/* Ruimtes kiezen: knopjes aan/uit, plus zelf een ruimte intypen */
+/* Ruimtes kiezen: gekozen ruimtes als lijst, plus een dropdown om toe te voegen */
 .ruimte-velden { display: flex; flex-direction: column; gap: var(--r-3); }
-.ruimte-velden__nieuw { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--r-2); }
-.keuze--vink { display: inline-flex; align-items: center; gap: 4px; }
-.keuze--vink svg { width: 16px; height: 16px; margin-left: -4px; }
+.ruimte-velden__lijst { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--kl-rand); border-radius: var(--hoek); background: var(--kl-vlak); }
+.ruimte-velden__lijst li { display: flex; align-items: center; justify-content: space-between; gap: var(--r-2); min-height: 44px; padding: 0 var(--r-1) 0 var(--r-4); }
+.ruimte-velden__lijst li + li { border-top: 1px solid var(--kl-rand); }
+
+/* Datum die meestal vandaag is: tekst + "andere dag" */
+.datum-veld { display: flex; align-items: center; gap: var(--r-3); min-height: 44px; }
 
 /* "Overnemen" van een eigen taak bij een ander apparaat */
 .overnemen {

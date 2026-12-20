@@ -1,36 +1,31 @@
 import { useState } from 'react'
 import { SNELKEUZES } from '../utils/sjablonen'
 
-// "Hoe vaak?": de snelkeuzes, en pas na "Anders…" het getal + de eenheid.
-// Een waarde die niet bij een snelkeuze past (bijv. elke 10 weken) opent meteen "Anders".
+const ANDERS = 'anders'
+
+// "Hoe vaak?": een dropdown met de gangbare keuzes, en pas bij "Anders…" het getal + de eenheid.
+// Een waarde die niet bij een keuze past (bijv. elke 10 weken) staat meteen op "Anders".
 // Props: every, unit, onChange(every, unit), label (optioneel)
 function IntervalVeld({ every, unit, onChange, label = 'Hoe vaak?' }) {
   const isSnel = (s) => Number(every) === s.every && unit === s.unit
   const [anders, setAnders] = useState(() => !SNELKEUZES.some(isSnel))
-  const toonAnders = anders || !SNELKEUZES.some(isSnel)
+  const gekozen = anders ? undefined : SNELKEUZES.find(isSnel)
+  const toonAnders = !gekozen
+
+  function kies(waarde) {
+    if (waarde === ANDERS) return setAnders(true)
+    const s = SNELKEUZES.find((x) => x.label === waarde)
+    setAnders(false)
+    onChange(s.every, s.unit)
+  }
 
   return (
     <div className="veld">
       {label && <span className="veld__label">{label}</span>}
-      <div className="keuzes" role="group" aria-label={label || 'Hoe vaak'}>
-        {SNELKEUZES.map((s) => (
-          <button
-            key={s.label}
-            type="button"
-            className="keuze"
-            aria-pressed={!toonAnders && isSnel(s)}
-            onClick={() => {
-              setAnders(false)
-              onChange(s.every, s.unit)
-            }}
-          >
-            {s.label}
-          </button>
-        ))}
-        <button type="button" className="keuze" aria-pressed={toonAnders} onClick={() => setAnders(true)}>
-          Anders…
-        </button>
-      </div>
+      <select className="invoer" value={gekozen?.label ?? ANDERS} onChange={(e) => kies(e.target.value)} aria-label={label || 'Hoe vaak'}>
+        {SNELKEUZES.map((s) => <option key={s.label} value={s.label}>{s.label}</option>)}
+        <option value={ANDERS}>Anders…</option>
+      </select>
       {toonAnders && (
         <div className="interval">
           <input

@@ -1,49 +1,34 @@
 import { useState } from 'react'
-import { PlusIcon } from '@heroicons/react/20/solid'
 
-// Eén waarde kiezen uit een lijst (bijv. categorie), als knopjes in plaats van een verstopt lijstje.
-// Nog eens tikken = niets gekozen. "+ Nieuw" opent een veld om een eigen naam te typen;
-// die komt na opslaan vanzelf in de lijst (zie routers/labels.py).
-// Props: label, opties (namen), waarde ('' = niets), onChange(naam), maxLength
-function KeuzeVeld({ label, opties, waarde, onChange, maxLength = 60 }) {
+const NIEUW = '__nieuw'
+
+// Eén waarde kiezen uit een lijst (bijv. categorie), als dropdown.
+// "+ Nieuwe …" opent een veld om een eigen naam te typen; die komt na opslaan vanzelf
+// in de lijst (zie routers/labels.py).
+// Props: label, opties (namen), waarde ('' = niets), onChange(naam), leeg (tekst voor "niets"), maxLength
+function KeuzeVeld({ label, opties, waarde, onChange, leeg = 'Geen', maxLength = 60 }) {
   const zelfde = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
-  const inLijst = !waarde || opties.some((o) => zelfde(o, waarde))
-  const [typen, setTypen] = useState(false)
-  // Een eigen naam die (nog) niet in de lijst staat, ook als knopje tonen
-  const alle = inLijst || typen ? opties : [...opties, waarde]
+  const inLijst = opties.find((o) => waarde && zelfde(o, waarde))
+  // Typen: na "+ Nieuw", of als de waarde (nog) niet in de lijst staat
+  const [typen, setTypen] = useState(() => Boolean(waarde) && !inLijst)
 
   return (
     <div className="veld">
       <span className="veld__label">{label}</span>
-      <div className="keuzes" role="radiogroup" aria-label={label}>
-        {alle.map((naam) => (
-          <button
-            key={naam}
-            type="button"
-            role="radio"
-            className="keuze"
-            aria-checked={!typen && Boolean(waarde) && zelfde(naam, waarde)}
-            onClick={() => {
-              setTypen(false)
-              onChange(waarde && zelfde(naam, waarde) ? '' : naam)
-            }}
-          >
-            {naam}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="keuze keuze--plus"
-          aria-pressed={typen}
-          onClick={() => {
-            setTypen(true)
-            onChange('')
-          }}
-        >
-          <PlusIcon aria-hidden />
-          Nieuw
-        </button>
-      </div>
+      <select
+        className="invoer"
+        value={typen ? NIEUW : (inLijst ?? '')}
+        aria-label={label}
+        onChange={(e) => {
+          const v = e.target.value
+          setTypen(v === NIEUW)
+          onChange(v === NIEUW ? '' : v)
+        }}
+      >
+        <option value="">{leeg}</option>
+        {opties.map((naam) => <option key={naam} value={naam}>{naam}</option>)}
+        <option value={NIEUW}>+ Nieuwe {label.toLowerCase()}…</option>
+      </select>
       {typen && (
         <input
           className="invoer"
@@ -53,7 +38,7 @@ function KeuzeVeld({ label, opties, waarde, onChange, maxLength = 60 }) {
             if (e.key === 'Enter') e.preventDefault() // niet het hele formulier opslaan
           }}
           maxLength={maxLength}
-          placeholder="Naam van de nieuwe categorie"
+          placeholder={`Naam van de nieuwe ${label.toLowerCase()}`}
           aria-label={`Nieuwe ${label.toLowerCase()}`}
           autoFocus
         />
