@@ -1,0 +1,250 @@
+"""Rekenregels van Belasting (belasting.py): ZZP, doorzetten naar volgend jaar, box 3 en
+de koppeling met Vaste lasten. De database-functies draaien op mongomock (zie conftest.db)."""
+from datetime import date
+
+import pytest
+from bson import ObjectId
+
+from belasting import herinnering, koppel_contracten, schuif_door, zet_klaar, zzp_status, zzp_stukken, zzp_winst
+from conftest import dag
+
+
+# ---------- Eigen onderneming (ZZP) ----------
+
+@pytest.mark.parametrize("business, stukken", [
+    ({"form": "other"}, ["results", "vat1", "vat2", "vat3", "vat4"]),
+    ({"form": "enterprise"}, ["results", "balance", "vat1", "vat2", "vat3", "vat4"]),
+    ({"form": "other", "kor": True}, ["results"]),
+    ({"form": "enterprise", "kor": True}, ["results", "balance"]),
+])
+def test_zzp_stukken(business, stukken):
+    assert zzp_stukken(business) == stukken
+
+
+def zzp(**business):
+    return {"kind": "income", "income": "business", "status": "expected", "business": business}
+
+
+def test_zzp_status_pas_binnen_als_alles_er_is():
+    alles = ["results", "vat1", "vat2", "vat3", "vat4"]
+    assert zzp_status(zzp(form="other", revenue=5000, costs=1000, received=alles)) == "received"
+    assert zzp_status(zzp(form="other", revenue=5000, costs=1000, received=alles[:-1])) == "expected"
+    assert zzp_status(zzp(form="other", revenue=5000, received=alles)) == "expected"  # kosten leeg
+    assert zzp_status(zzp(form="other", revenue=5000, costs=0, kor=True, received=["results"])) == "received"
+
+
+def test_zzp_status_niet_voor_andere_posten_of_niet_nodig():
+    assert zzp_status({"kind": "income", "income": "salary"}) is None
+    assert zzp_status({"kind": "bank"}) is None
+    assert zzp_status({**zzp(form="other"), "status": "skipped"}) is None
+    assert zzp_status({"kind": "income", "income": "business"}) is None
+
+
+def test_zzp_winst():
+    assert zzp_winst(zzp(revenue=10_000, costs=2500)) == 7500
+    assert zzp_winst(zzp(revenue=1000, costs=2500)) == 0  # verlies telt als 0
+    assert zzp_winst(zzp(revenue=1000)) is None
+    assert zzp_winst({"kind": "income", "income": "salary", "business": {"revenue": 1, "costs": 0}}) is None
+
+
+# ---------- Herinnering (zonder database) ----------
+
+@pytest.mark.parametrize("op", [date(2027, 1, 3), date(2027, 2, 8), date(2027, 3, 8), date(2027, 4, 1)])
+def test_herinnering_alleen_eerste_week_van_februari_en_maart(op):
+    assert herinnering(op) is None
+
+
+def test_herinnering_noemt_wat_er_nog_ontbreekt(db):
+    for titel in ["F", "B", "A", "D", "C", "E"]:
+        db.tax_items.insert_one({"year": 2026, "title": titel, "status": "expected", "kind": "other"})
+    db.tax_items.insert_one({"year": 2026, "title": "Al binnen", "status": "received", "kind": "other"})
+    sleutel, titel, tekst = herinnering(date(2027, 2, 1))
+    assert sleutel == "2026:februari"
+    assert titel == "Belasting 2026: nog 6 stukken verwacht"
+    assert tekst == "A, B, C, D en nog 2"
+
+
+def test_herinnering_niets_als_alles_binnen_is(db):
+    db.tax_items.insert_one({"year": 2026, "title": "X", "status": "received", "kind": "other"})
+    assert herinnering(date(2027, 3, 7)) is None
+
+
+# ---------- Terugkerende posten doorzetten ----------
+
+def test_zet_klaar_zonder_posten(db):
+    assert zet_klaar(2026, 2026) == 0
+
+
+def test_zet_klaar_neemt_vaste_gegevens_mee_en_niet_de_cijfers(db):
+    bron = db.tax_items.insert_one({
+        "year": 2025, "kind": "bank", "title": "Spaarrekening", "counterparty": "Bank", "recurring": True,
+        "periodic": False, "notes": "n", "asset": "bank", "amount": 100_000, "date": dag(2025, 1, 1),
+        "status": "received", "documents": [{"id": 1}],
+        "box3": {"accountNumber": "NL01BANK0123456789", "endValue": 120_000, "interest": 500},
+    }).inserted_id
+    db.tax_items.insert_one({"year": 2025, "kind": "care", "title": "Tandarts", "recurring": False})
+
+    assert zet_klaar(2026, 2026) == 1
+    nieuw = db.tax_items.find_one({"year": 2026})
+    assert nieuw["sourceId"] == bron
+    assert (nieuw["title"], nieuw["counterparty"], nieuw["notes"], nieuw["asset"]) == ("Spaarrekening", "Bank", "n", "bank")
+    assert nieuw["recurring"] is True
+    assert (nieuw["amount"], nieuw["date"], nieuw["status"], nieuw["documents"]) == (None, None, "expected", [])
+    assert nieuw["box3"] == {"accountNumber": "NL01BANK0123456789"}
+    assert nieuw["business"] is None
+
+
+def test_zet_klaar_slaat_jaren_niet_over(db):
+    db.tax_items.insert_one({"year": 2024, "kind": "home", "title": "WOZ", "recurring": True})
+    assert zet_klaar(2026, 2026) == 2
+    assert sorted(p["year"] for p in db.tax_items.find()) == [2024, 2025, 2026]
+    # 2026 komt van 2025, niet rechtstreeks van 2024
+    p25 = db.tax_items.find_one({"year": 2025})
+    assert db.tax_items.find_one({"year": 2026})["sourceId"] == p25["_id"]
+
+
+def test_zet_klaar_twee_keer_geeft_geen_dubbele(db):
+    db.tax_items.insert_one({"year": 2025, "kind": "home", "title": "WOZ", "recurring": True})
+    assert zet_klaar(2026, 2026) == 1
+    assert zet_klaar(2026, 2026) == 0
+    assert db.tax_items.count_documents({"year": 2026}) == 1
+
+
+def test_zet_klaar_niet_verder_dan_het_huidige_jaar(db):
+    db.tax_items.insert_one({"year": 2025, "kind": "home", "title": "WOZ", "recurring": True})
+    assert zet_klaar(2028, 2026) == 1
+    assert db.tax_items.count_documents({"year": {"$gt": 2026}}) == 0
+
+
+def test_zet_klaar_onderneming_vaste_gegevens(db):
+    db.tax_items.insert_one({
+        "year": 2025, "kind": "income", "income": "business", "title": "Mijn bedrijf", "recurring": True,
+        "business": {"form": "enterprise", "kvk": "12345678", "kor": None, "revenue": 50_000, "costs": 10_000,
+                     "received": ["results", "balance"]},
+    })
+    zet_klaar(2026, 2026)
+    assert db.tax_items.find_one({"year": 2026})["business"] == {
+        "form": "enterprise", "kvk": "12345678", "kor": False, "received": [],
+    }
+
+
+# ---------- Box 3: stand op 31 december = stand op 1 januari erna ----------
+
+def rekening(db, eind=None, begin_erna=None):
+    bron = db.tax_items.insert_one({"year": 2025, "kind": "bank", "recurring": True,
+                                    "box3": {"accountNumber": "NL01", "endValue": eind}}).inserted_id
+    erna = db.tax_items.insert_one({"year": 2026, "kind": "bank", "sourceId": bron, "amount": begin_erna,
+                                    "box3": {"accountNumber": "NL01"}}).inserted_id
+    return bron, erna
+
+
+def test_schuif_door_eindstand_vult_beginstand_erna(db):
+    bron, erna = rekening(db, eind=120_000)
+    schuif_door(2025)
+    assert db.tax_items.find_one({"_id": erna})["amount"] == 120_000
+
+
+def test_schuif_door_beginstand_vult_eindstand_ervoor(db):
+    bron, erna = rekening(db, begin_erna=130_000)
+    schuif_door(2026)  # vanaf het jaar erna gezien werkt het ook
+    assert db.tax_items.find_one({"_id": bron})["box3"] == {"accountNumber": "NL01", "endValue": 130_000}
+
+
+def test_schuif_door_overschrijft_niets_wat_al_ingevuld_is(db):
+    bron, erna = rekening(db, eind=120_000, begin_erna=119_000)
+    schuif_door(2025)
+    assert db.tax_items.find_one({"_id": erna})["amount"] == 119_000
+    assert db.tax_items.find_one({"_id": bron})["box3"]["endValue"] == 120_000
+
+
+def test_schuif_door_alleen_bezit_en_schulden(db):
+    bron = db.tax_items.insert_one({"year": 2025, "kind": "home", "box3": {"endValue": 5}}).inserted_id
+    erna = db.tax_items.insert_one({"year": 2026, "kind": "home", "sourceId": bron, "amount": None}).inserted_id
+    schuif_door(2025)
+    assert db.tax_items.find_one({"_id": erna})["amount"] is None
+
+
+# ---------- Koppeling met Vaste lasten ----------
+
+def gift_contract(db, **velden):
+    return db.contracts.insert_one({
+        "name": "Goed doel", "provider": "Stichting", "taxKind": "gift",
+        "prices": [{"amount": 1000, "per": "month", "since": dag(2025, 1, 1)}],
+        "taxGift": {"anbi": True, "rsin": "123456789"}, "taxPeriodic": True,
+        **velden,
+    }).inserted_id
+
+
+def test_koppel_contracten_maakt_post_met_jaarbedrag(db):
+    cid = gift_contract(db, archivedAt=dag(2026, 7, 1))
+    koppel_contracten(2026, 2026)
+    post = db.tax_items.find_one({"year": 2026, "contractId": cid})
+    assert post["amount"] == post["calculatedAmount"] == 6000  # januari t/m juni
+    assert (post["kind"], post["title"], post["counterparty"], post["linked"]) == ("gift", "Goed doel", "Stichting", True)
+    assert post["gift"] == {"anbi": True, "rsin": "123456789"} and post["periodic"] is True
+    assert post["status"] == "expected" and post["amountOverride"] is False
+
+
+def test_koppel_contracten_bedrag_volgt_het_contract(db):
+    cid = gift_contract(db)
+    koppel_contracten(2026, 2026)
+    db.contracts.update_one({"_id": cid}, {"$push": {"prices": {"amount": 2000, "per": "month", "since": dag(2026, 7, 1)}}})
+    koppel_contracten(2026, 2026)
+    assert db.tax_items.find_one({"contractId": cid})["amount"] == 6 * 1000 + 6 * 2000
+    assert db.tax_items.count_documents({"contractId": cid}) == 1
+
+
+def test_koppel_contracten_bedrag_van_jaaropgave_gaat_voor(db):
+    cid = gift_contract(db)
+    koppel_contracten(2026, 2026)
+    db.tax_items.update_one({"contractId": cid}, {"$set": {"amount": 11_500, "amountOverride": True, "title": "Eigen titel"}})
+    koppel_contracten(2026, 2026)
+    post = db.tax_items.find_one({"contractId": cid})
+    assert post["amount"] == 11_500
+    assert post["calculatedAmount"] == 12_000
+    assert post["title"] == "Eigen titel"  # titel is van jou
+
+
+def test_koppel_contracten_post_verdwijnt_als_contract_niet_meer_meetelt(db):
+    cid = gift_contract(db)
+    koppel_contracten(2026, 2026)
+    db.contracts.update_one({"_id": cid}, {"$set": {"taxKind": None}})
+    koppel_contracten(2026, 2026)
+    assert db.tax_items.count_documents({}) == 0
+
+
+def test_koppel_contracten_post_met_documenten_blijft_staan(db):
+    cid = gift_contract(db)
+    koppel_contracten(2026, 2026)
+    db.tax_items.update_one({"contractId": cid}, {"$set": {"documents": [{"id": ObjectId()}]}})
+    db.contracts.update_one({"_id": cid}, {"$set": {"taxKind": None}})
+    koppel_contracten(2026, 2026)
+    post = db.tax_items.find_one({"contractId": cid})
+    assert post["linked"] is False and post["amount"] == 12_000
+    # weer aanzetten: dezelfde post
+    db.contracts.update_one({"_id": cid}, {"$set": {"taxKind": "gift"}})
+    koppel_contracten(2026, 2026)
+    assert db.tax_items.count_documents({"contractId": cid}) == 1
+    assert db.tax_items.find_one({"contractId": cid})["linked"] is True
+
+
+def test_koppel_contracten_niet_als_het_dat_jaar_niets_kostte(db):
+    gift_contract(db, startDate=dag(2027, 1, 1), prices=[{"amount": 1000, "per": "month", "since": dag(2027, 1, 1)}])
+    gift_contract(db, archivedAt=dag(2026, 1, 1))
+    koppel_contracten(2026, 2026)
+    assert db.tax_items.count_documents({}) == 0
+
+
+def test_koppel_contracten_niet_voor_een_toekomstig_jaar(db):
+    gift_contract(db)
+    koppel_contracten(2027, 2026)
+    assert db.tax_items.count_documents({}) == 0
+
+
+def test_koppel_contracten_andere_soort_zonder_giftgegevens(db):
+    cid = db.contracts.insert_one({"name": "Zorgverzekering", "taxKind": "care",
+                                   "prices": [{"amount": 15_000, "per": "month", "since": dag(2025, 1, 1)}]}).inserted_id
+    koppel_contracten(2026, 2026)
+    post = db.tax_items.find_one({"contractId": cid})
+    assert post["kind"] == "care" and post["amount"] == 180_000
+    assert post["periodic"] is False and "gift" not in post
