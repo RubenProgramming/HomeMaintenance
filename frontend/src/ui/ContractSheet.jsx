@@ -307,7 +307,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
               <span className="veld__label">Telt mee voor de belasting <small>optioneel</small></span>
               <select className="invoer" name="taxKind" value={form.taxKind} onChange={wijzig}>
                 <option value="">Nee</option>
-                {Object.entries(BELASTING_SOORTEN).map(([id, { label }]) => (
+                {Object.entries(BELASTING_SOORTEN).filter(([id]) => id !== 'income').map(([id, { label }]) => (
                   <option key={id} value={id}>Ja, bij {label.toLowerCase()}</option>
                 ))}
               </select>

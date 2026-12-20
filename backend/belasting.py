@@ -14,7 +14,9 @@ from lasten import kosten_in_jaar
 
 # Wat er van een post meegaat naar volgend jaar. Bedrag, datum en documenten niet: die zijn per jaar.
 # Van de box 3-cijfers alleen het rekeningnummer; de gegevens van een gift (akte) blijven gelden.
-MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes", "asset", "gift")
+# Van een onderneming (ZZP) de vaste gegevens, niet de cijfers of welke stukken je al had.
+MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes", "asset", "gift", "income")
+ZZP_VAST = ("form", "kvk", "kor")
 
 # Herinneren in de eerste week van februari (de meeste jaaropgaven zijn dan binnen)
 # en van maart (de aangifte gaat open).
@@ -42,6 +44,8 @@ def zet_klaar(jaar: int, huidig_jaar: int) -> int:
                 "year": j, "amount": None, "date": None, "status": "expected",
                 "documents": [], "sourceId": bron["_id"],
                 "box3": {"accountNumber": bron["box3"].get("accountNumber")} if bron.get("box3") else None,
+                "business": {**{v: bron["business"].get(v) for v in ZZP_VAST}, "kor": bool(bron["business"].get("kor")), "received": []}
+                if bron.get("business") else None,
             })
             try:
                 tax_items_col.insert_one(post)
@@ -49,6 +53,17 @@ def zet_klaar(jaar: int, huidig_jaar: int) -> int:
             except DuplicateKeyError:
                 pass  # tegelijk door een ander verzoek klaargezet
     return nieuw
+
+
+def zzp_winst(post: dict) -> int | None:
+    """Eigen onderneming: de winst (omzet min kosten, zonder btw) is het bedrag van de post.
+    None als het geen ZZP-post is of omzet of kosten nog leeg zijn. Verlies telt als 0."""
+    if post.get("kind") != "income" or post.get("income") != "business":
+        return None
+    cijfers = post.get("business") or {}
+    if cijfers.get("revenue") is None or cijfers.get("costs") is None:
+        return None
+    return max(cijfers["revenue"] - cijfers["costs"], 0)
 
 
 def schuif_door(jaar: int) -> None:

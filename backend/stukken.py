@@ -19,7 +19,7 @@ MAX_FOTO = 5 * 1024 * 1024   # Claude neemt foto's tot 5 MB (de app verkleint ze
 
 
 class StukGegevens(BaseModel):
-    kind: Literal["pension", "gift", "care", "home", "bank", "other"]
+    kind: Literal["income", "pension", "gift", "care", "home", "bank", "other"]
     title: str = Field(description="Korte Nederlandse omschrijving, bijv. 'Jaaropgave lijfrente' of 'Gift'")
     counterparty: str | None = Field(description="Wie het stuk stuurt of wie het geld ontving: aanbieder, goed doel, bank, zorgverlener; of null")
     amount: float | None = Field(description="Het bedrag in euro's dat voor de aangifte telt, bijv. 1250.00; of null")
@@ -27,6 +27,12 @@ class StukGegevens(BaseModel):
     year: int | None = Field(description="Het belastingjaar waarover het stuk gaat, of null")
     periodic: bool = Field(description="True als het om een periodieke gift gaat (vastgelegd voor minstens 5 jaar)")
     notes: str | None = Field(description="Hoogstens 2 korte zinnen die bij de aangifte handig zijn en nergens anders passen")
+    # Alleen bij kind = income; bedragen in euro's
+    income: Literal["salary", "business"] | None = Field(description="salary = loon of uitkering (jaaropgave van werkgever of uitkeringsinstantie), business = eigen onderneming of ZZP (winst-en-verliesrekening); null als kind niet income is")
+    wageTax: float | None = Field(description="Loon: ingehouden loonheffing (loonbelasting/premie volksverzekeringen) over het jaar, of null")
+    taxCredit: bool | None = Field(description="Loon: True als er staat dat de loonheffingskorting is toegepast, False als er staat dat die niet is toegepast, anders null")
+    revenue: float | None = Field(description="Onderneming: totale omzet zonder btw over het jaar, of null")
+    costs: float | None = Field(description="Onderneming: totale kosten zonder btw (directe en algemene kosten samen) over het jaar, of null")
     # Alleen bij kind = bank (bezit en schulden, box 3); bedragen in euro's
     asset: Literal["bank", "investment", "debt"] | None = Field(description="bank = bank- of spaarrekening, investment = beleggingsrekening, debt = schuld (bijv. studieschuld DUO); null als kind niet bank is")
     accountNumber: str | None = Field(description="Rekeningnummer (IBAN of rekeningnummer bij de broker), of null")
@@ -50,11 +56,17 @@ INSTRUCTIE = """Je leest een stuk dat een Nederlands huishouden bewaart voor de 
 inkomstenbelasting: een jaaropgave, kwitantie, betaalbevestiging, rekening of overzicht. \
 Haal de gegevens eruit die nodig zijn om het in een lijst voor de aangifte te zetten.
 
-- kind: pension voor lijfrente, pensioenbeleggen, banksparen voor pensioen of een UPO; \
+- kind: income voor inkomen: een jaaropgave van een werkgever of uitkeringsinstantie, of een \
+winst-en-verliesrekening (resultatenrekening) van een eigen onderneming of ZZP; pension voor lijfrente, pensioenbeleggen, banksparen voor pensioen of een UPO; \
 gift voor een gift of donatie aan een goed doel; care voor zorgkosten (tandarts, hulpmiddelen, \
 medicijnen) die de klant zelf betaalde; home voor hypotheek (jaaropgave) en WOZ-beschikking; \
 bank voor bezit en schulden in box 3: jaaroverzichten van bank-, spaar- en beleggingsrekeningen \
 en van schulden zoals een studieschuld bij DUO; other voor de rest.
+- Bij kind income: income is salary of business. Loon: amount is het fiscaal loon ("loon voor \
+de loonheffing", "fiscaal loon" of "loon LB/PH"), niet het bruto salaris; wageTax is de \
+ingehouden loonheffing; taxCredit of de loonheffingskorting is toegepast. Onderneming: revenue \
+is de totale omzet en costs de totale kosten, allebei zonder btw; amount is het resultaat \
+(omzet min kosten). Bij een ander kind zijn deze velden null.
 - title: kort en herkenbaar, in het Nederlands, zonder bedrijfsnaam (die gaat in counterparty).
 - amount: het bedrag dat voor de aangifte telt. Lijfrente: de inleg (premie) in dat jaar. \
 Gift: het gegeven bedrag. Zorgkosten: wat de klant zelf betaalde. Hypotheek: de betaalde rente. \
@@ -112,6 +124,12 @@ def lees_stuk(data: bytes, soort: str) -> dict:
             "accountNumber": schoon(g.accountNumber, 40),
             **{v: centen(getattr(g, v)) for v in ("endValue", "dividendTaxNl", "foreignTax", "dividends", "interest", "deposits", "withdrawals")},
         }
+    wage = business = None
+    income = (g.income or "salary") if g.kind == "income" else None
+    if income == "salary":
+        wage = {"wageTax": centen(g.wageTax), "taxCredit": g.taxCredit}
+    elif income == "business":
+        business = {"revenue": centen(g.revenue), "costs": centen(g.costs)}
     gift = None
     if g.kind == "gift":
         gift = {"anbi": g.anbi, "rsin": schoon(g.rsin, 20)}
@@ -133,4 +151,7 @@ def lees_stuk(data: bytes, soort: str) -> dict:
         "asset": (g.asset or "bank") if g.kind == "bank" else None,
         "box3": box3,
         "gift": gift,
+        "income": income,
+        "wage": wage,
+        "business": business,
     }

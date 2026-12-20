@@ -7,8 +7,8 @@ import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, BELASTING_SOORTEN, BOX3_TYPES, box3Overzicht, box3Type, giftenOverzicht, metTeken, overzicht, standaardJaar, voorbereiden } from '../utils/belasting'
-import { Box3Kaart, GiftenKaart } from '../ui/AangifteKaarten'
+import { ACCEPTEER, BELASTING_SOORTEN, BOX3_TYPES, box3Overzicht, box3Type, giftenOverzicht, INKOMEN_TYPES, inkomenOverzicht, inkomenType, metTeken, overzicht, standaardJaar, voorbereiden } from '../utils/belasting'
+import { Box3Kaart, GiftenKaart, InkomenKaart } from '../ui/AangifteKaarten'
 import Kop from '../ui/Kop'
 import PostPaneel from '../ui/PostPaneel'
 import PostSheet from '../ui/PostSheet'
@@ -94,6 +94,7 @@ function Belasting() {
   const metBedrag = perSoort.filter((g) => g.bedrag !== 0)
   const box3 = box3Overzicht(data.posten)
   const giften = giftenOverzicht(data.posten)
+  const inkomen = inkomenOverzicht(data.posten)
 
   function kiesVoor(post) {
     setUploadVoor(post)
@@ -212,6 +213,7 @@ function Belasting() {
             </section>
           )}
 
+          {inkomen && <InkomenKaart inkomen={inkomen} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
           {giften && <GiftenKaart giften={giften} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
           {box3 && <Box3Kaart box3={box3} jaar={jaar} onOpen={setPaneelId} toon={toon} />}
 
@@ -266,7 +268,7 @@ function Belasting() {
 // Eén post: titel, van wie en hoeveel documenten; rechts het bedrag of de status
 function PostRij({ post, index, onOpen }) {
   const aantal = post.documents.length
-  const type = post.kind === 'bank' ? BOX3_TYPES[box3Type(post)].label : null
+  const type = post.kind === 'bank' ? BOX3_TYPES[box3Type(post)].label : post.kind === 'income' ? INKOMEN_TYPES[inkomenType(post)].label : null
   const meta = [type, post.counterparty, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
   return (
     <div className="rij-wrap" style={{ '--i': Math.min(index, 12) }}>

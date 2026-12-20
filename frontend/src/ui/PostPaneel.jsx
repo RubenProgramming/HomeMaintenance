@@ -14,7 +14,7 @@ import {
 import { addPostDocument, deletePost, deletePostDocument, getPostDocumentPdf, leesPostDocument, postDocumentUrl, updatePost } from '../api'
 import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, STATUS, box3Label, box3Type, isAfbeelding, voorbereiden } from '../utils/belasting'
+import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, INKOMEN_TYPES, STATUS, ZZP_VORM, box3Label, box3Type, inkomenType, isAfbeelding, voorbereiden, zzpStukken, zzpWinst } from '../utils/belasting'
 import Sheet from './Sheet'
 import Popmenu from './Popmenu'
 import './ContractPaneel.css'
@@ -73,6 +73,11 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
 
   const type = post.kind === 'bank' ? box3Type(post) : null
   const gift = post.kind === 'gift' ? (post.gift ?? {}) : null
+  const inkomen = post.kind === 'income' ? inkomenType(post) : null
+  const loon = inkomen === 'salary' ? (post.wage ?? {}) : null
+  const zzp = inkomen === 'business' ? (post.business ?? {}) : null
+  const winst = zzp ? zzpWinst(zzp) : null
+  const ontbreekt = zzp ? zzpStukken(zzp).filter((s) => !(zzp.received ?? []).includes(s.id)) : []
   const akte = gift && post.periodic
     ? [AKTE[gift.deed], gift.deedNumber && `nr. ${gift.deedNumber}`].filter(Boolean).join(', ') || 'Periodieke gift'
     : null
@@ -81,12 +86,19 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
     : null
   const gegevens = [
     ['Status', STATUS[post.status]],
-    ['Type', type && BOX3_TYPES[type].label],
+    ['Type', type ? BOX3_TYPES[type].label : inkomen && INKOMEN_TYPES[inkomen].label],
     ['Van', post.counterparty],
     [type === 'debt' ? 'Kenmerk' : 'Rekening', post.box3?.accountNumber],
     ...(type
       ? BOX3_VELDEN.filter((v) => v.types.includes(type) && post.box3?.[v.veld] != null).map((v) => [box3Label(v, type), euro(post.box3[v.veld])])
       : []),
+    ['Ingehouden loonheffing', loon?.wageTax != null && euro(loon.wageTax)],
+    ['Loonheffingskorting', loon && { true: 'Toegepast', false: 'Niet toegepast' }[loon.taxCredit]],
+    ['Omzet', zzp?.revenue != null && `${euro(zzp.revenue)} zonder btw`],
+    ['Kosten', zzp?.costs != null && `${euro(zzp.costs)} zonder btw`],
+    ['Opgeven als', zzp && ZZP_VORM[zzp.form ?? 'other'].label],
+    ['KvK-nummer', zzp?.kvk],
+    ['Btw', zzp && (zzp.kor ? 'Kleineondernemersregeling (KOR)' : 'Btw-aangifte per kwartaal')],
     ['ANBI', gift && (gift.anbi === false ? 'Nee, telt niet mee' : gift.anbi ? 'Ja' : null)],
     ['RSIN', gift?.rsin],
     ['Periodiek', akte],
@@ -103,10 +115,16 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
             <p className="contract__meta">{meta}</p>
 
             <section className="contract__bedrag" aria-label="Bedrag">
-              <span className="contract__bedrag-groot serif cijfers">{post.amount != null ? euro(post.amount) : '–'}</span>
+              <span className="contract__bedrag-groot serif cijfers">
+                {zzp ? (winst != null ? euro(Math.abs(winst)) : '–') : post.amount != null ? euro(post.amount) : '–'}
+              </span>
               <span className="contract__bedrag-per">
-                {type ? `${BOX3_TYPES[type].bedrag.toLowerCase()} ${post.year}` : ''}
-                {post.amount == null && `${type ? ': ' : ''}nog niet ingevuld`}
+                {zzp
+                  ? winst == null ? 'winst: vul omzet en kosten in' : winst < 0 ? `verlies ${post.year}` : `winst ${post.year}`
+                  : <>
+                      {type ? `${BOX3_TYPES[type].bedrag.toLowerCase()} ${post.year}` : loon ? `fiscaal loon ${post.year}` : ''}
+                      {post.amount == null && `${type || loon ? ': ' : ''}nog niet ingevuld`}
+                    </>}
               </span>
             </section>
 
@@ -151,6 +169,11 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
             {post.periodic && gift && !gift.deedNumber && (
               <p className="contract__let-op contract__let-op--stil">
                 Bij een periodieke gift vraagt de aangifte het transactienummer van de akte. Vul het in via Bewerken.
+              </p>
+            )}
+            {zzp && post.status !== 'skipped' && ontbreekt.length > 0 && (
+              <p className="contract__let-op contract__let-op--stil">
+                <strong>Nog nodig:</strong> {ontbreekt.map((s) => s.label.toLowerCase()).join(', ')}. Vink ze aan via Bewerken zodra je ze hebt.
               </p>
             )}
             {post.status === 'skipped' && (
@@ -238,15 +261,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                   Dit jaar niet nodig
                 </button>
               )}
-              {gift?.anbi === false && (
-              <p className="contract__let-op contract__let-op--amber">Geen ANBI: deze gift telt niet mee voor de aftrek.</p>
-            )}
-            {post.periodic && gift && !gift.deedNumber && (
-              <p className="contract__let-op contract__let-op--stil">
-                Bij een periodieke gift vraagt de aangifte het transactienummer van de akte. Vul het in via Bewerken.
-              </p>
-            )}
-            {post.status === 'skipped' && (
+              {post.status === 'skipped' && (
                 <button type="button" className="btn btn--stil" onClick={() => doe(() => updatePost(post._id, { status: 'expected' }), 'Weer verwacht')}>
                   <ArrowPathIcon aria-hidden />
                   Toch nodig

@@ -260,7 +260,9 @@ class ContractDocument(BaseModel):
     suggestions: dict | None = None   # wat Claude uit het document las
 
 
-TaxKind = Literal["pension", "gift", "care", "home", "bank", "other"]
+# Contracten uit Vaste lasten kunnen meetellen als een van deze soorten; inkomen niet (dat is geen vaste last)
+ContractTaxKind = Literal["pension", "gift", "care", "home", "bank", "other"]
+TaxKind = Literal["income", "pension", "gift", "care", "home", "bank", "other"]
 RenewUnit = Literal["months", "years"]
 NoticeUnit = Literal["days", "weeks", "months"]
 
@@ -297,7 +299,7 @@ class Contract(BaseModel):
     notes: str | None = None
     links: list[Link] = []
     document: ContractDocument | None = None
-    taxKind: TaxKind | None = None     # telt mee voor de belasting (als post bij Belasting)
+    taxKind: ContractTaxKind | None = None     # telt mee voor de belasting (als post bij Belasting)
     taxPeriodic: bool = False          # bij giften: periodieke gift
     taxGift: GiftGegevens | None = None  # bij giften: ANBI, RSIN, akte; gaat elk jaar naar de post
     archivedAt: datetime | None = None  # beëindigd
@@ -327,7 +329,7 @@ class ContractWrite(BaseModel):
     noticeUnit: NoticeUnit | None = None
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=[], max_length=20)
-    taxKind: TaxKind | None = None
+    taxKind: ContractTaxKind | None = None
     taxPeriodic: bool = False
     taxGift: GiftGegevens | None = None
 
@@ -350,7 +352,7 @@ class ContractUpdate(BaseModel):
     noticeUnit: NoticeUnit | None = None
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=None, max_length=20)
-    taxKind: TaxKind | None = None
+    taxKind: ContractTaxKind | None = None
     taxPeriodic: bool = None
     taxGift: GiftGegevens | None = None
 
@@ -373,6 +375,28 @@ class Box3Cijfers(BaseModel):
     interest: int | None = Field(default=None, ge=0, le=MAX_CENTEN)       # ontvangen rente; bij een schuld de betaalde rente
     deposits: int | None = Field(default=None, ge=0, le=MAX_CENTEN)       # stortingen (werkelijk rendement)
     withdrawals: int | None = Field(default=None, ge=0, le=MAX_CENTEN)    # opnames
+
+
+InkomenSoort = Literal["salary", "business"]  # loon of uitkering, eigen onderneming (ZZP)
+ZzpStuk = Literal["results", "balance", "vat1", "vat2", "vat3", "vat4"]
+
+
+class LoonCijfers(BaseModel):
+    # Loon of uitkering, van de jaaropgave. Het bedrag van de post is het fiscaal loon.
+    model_config = ConfigDict(extra="forbid")
+    wageTax: int | None = Field(default=None, ge=0, le=MAX_CENTEN)  # ingehouden loonheffing
+    taxCredit: bool | None = None  # loonheffingskorting toegepast (mag maar bij één werkgever tegelijk)
+
+
+class ZzpCijfers(BaseModel):
+    # Eigen onderneming: omzet en kosten zonder btw. Het bedrag van de post is de winst (berekend).
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    revenue: int | None = Field(default=None, ge=0, le=MAX_CENTEN)
+    costs: int | None = Field(default=None, ge=0, le=MAX_CENTEN)
+    form: Literal["enterprise", "other"] | None = None  # winst uit onderneming of resultaat uit overige werkzaamheden
+    kvk: str | None = Field(default=None, max_length=20)
+    kor: bool = False                                   # kleineondernemersregeling: geen btw-aangiftes
+    received: list[ZzpStuk] = Field(default=[], max_length=6)  # welke stukken je al hebt
 
 
 class TaxDocument(BaseModel):
@@ -408,6 +432,9 @@ class TaxItem(BaseModel):
     asset: Box3Soort | None = None     # bij bezit & schulden; leeg = bankrekening
     box3: Box3Cijfers | None = None
     gift: GiftGegevens | None = None
+    income: InkomenSoort | None = None  # bij inkomen; leeg = loon
+    wage: LoonCijfers | None = None
+    business: ZzpCijfers | None = None
 
 
 class TaxItemWrite(BaseModel):
@@ -425,6 +452,9 @@ class TaxItemWrite(BaseModel):
     asset: Box3Soort | None = None
     box3: Box3Cijfers | None = None
     gift: GiftGegevens | None = None
+    income: InkomenSoort | None = None  # bij inkomen; leeg = loon
+    wage: LoonCijfers | None = None
+    business: ZzpCijfers | None = None
 
 
 class TaxItemUpdate(BaseModel):
@@ -441,3 +471,6 @@ class TaxItemUpdate(BaseModel):
     asset: Box3Soort | None = None
     box3: Box3Cijfers | None = None
     gift: GiftGegevens | None = None
+    income: InkomenSoort | None = None
+    wage: LoonCijfers | None = None
+    business: ZzpCijfers | None = None

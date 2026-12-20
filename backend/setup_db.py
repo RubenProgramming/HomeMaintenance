@@ -131,7 +131,7 @@ TAX_ITEMS_SCHEMA = {
         "required": ["year", "kind", "title", "status", "documents"],
         "properties": {
             "year": {"bsonType": ["int", "long"], "minimum": 2000},
-            "kind": {"enum": ["pension", "gift", "care", "home", "bank", "other"]},
+            "kind": {"enum": ["income", "pension", "gift", "care", "home", "bank", "other"]},
             "title": {"bsonType": "string", "minLength": 1},
             "counterparty": {"bsonType": ["string", "null"]},
             "amount": {"bsonType": ["int", "long", "null"], "minimum": 0},
@@ -149,6 +149,9 @@ TAX_ITEMS_SCHEMA = {
             "asset": {"enum": ["bank", "investment", "debt", None]},
             "box3": {"bsonType": ["object", "null"]},
             "gift": {"bsonType": ["object", "null"]},
+            "income": {"enum": ["salary", "business", None]},
+            "wage": {"bsonType": ["object", "null"]},
+            "business": {"bsonType": ["object", "null"]},
         },
     }
 }

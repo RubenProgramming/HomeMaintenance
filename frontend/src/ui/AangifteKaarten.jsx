@@ -1,10 +1,10 @@
 import { DocumentDuplicateIcon } from '@heroicons/react/20/solid'
 import { euro, naarInvoer } from '../utils/geld'
-import { BOX3_TYPES, box3Type } from '../utils/belasting'
+import { BOX3_TYPES, ZZP_VORM, box3Type } from '../utils/belasting'
 import './AangifteKaarten.css'
 
-// De getallen zoals je ze in de aangifte overneemt: box 3 (bezit en schulden op 1 januari)
-// en giften. Geen berekening van wat je betaalt of terugkrijgt; drempels en tarieven rekent
+// De getallen zoals je ze in de aangifte overneemt: inkomen (loon en eigen onderneming),
+// box 3 (bezit en schulden op 1 januari) en giften. Geen berekening van wat je betaalt of terugkrijgt; drempels en tarieven rekent
 // de aangifte zelf uit.
 
 // Tik op een bedrag: het getal (zonder € en punten) staat op het klembord
@@ -125,6 +125,74 @@ export function GiftenKaart({ giften, jaar, onOpen, toon }) {
             ))}
           </p>
         ) : null,
+      )}
+    </section>
+  )
+}
+
+export function InkomenKaart({ inkomen, jaar, onOpen, toon }) {
+  const { loon, zzp } = inkomen
+  return (
+    <section className="aangifte" aria-labelledby="kop-inkomen">
+      <div className="aangifte__kop">
+        <h2 id="kop-inkomen">Inkomen {jaar}</h2>
+        <span>Loon staat meestal al in de aangifte: controleer het hiermee. Tik op een bedrag om het te kopiëren.</span>
+      </div>
+      {loon.posten.length > 0 && (
+        <ul className="aangifte__regels">
+          {loon.posten.map((p) => (
+            <li key={p._id}>
+              <button type="button" className="aangifte__naam" onClick={() => onOpen(p._id)}>
+                {p.counterparty || p.title}
+                <small>
+                  {p.wage?.wageTax != null ? `fiscaal loon · loonheffing ${euro(p.wage.wageTax)}` : 'fiscaal loon'}
+                </small>
+              </button>
+              <Kopieer centen={p.amount} wat={`Loon ${p.counterparty || p.title}`} toon={toon} />
+            </li>
+          ))}
+          {loon.posten.length > 1 && (
+            <li>
+              <span>Ingehouden loonheffing<small> · samen</small></span>
+              <Kopieer centen={loon.loonheffing} wat="Loonheffing" toon={toon} />
+            </li>
+          )}
+        </ul>
+      )}
+      {loon.kortingVaker && (
+        <p className="aangifte__let-op">
+          De loonheffingskorting is bij meer dan één werkgever of uitkering toegepast. Reken erop dat je moet bijbetalen.
+        </p>
+      )}
+      {zzp.map(({ post, omzet, kosten, winst, ontbreekt }) => (
+        <div key={post._id} className="aangifte__blok">
+          <button type="button" className="aangifte__naam" onClick={() => onOpen(post._id)}>
+            {post.counterparty || post.title}
+            <small>{ZZP_VORM[post.business?.form ?? 'other'].label} · zonder btw</small>
+          </button>
+          <ul className="aangifte__regels">
+            <li>
+              <span>Omzet</span>
+              <Kopieer centen={omzet} wat="Omzet" toon={toon} />
+            </li>
+            <li>
+              <span>Kosten</span>
+              <Kopieer centen={kosten} wat="Kosten" toon={toon} />
+            </li>
+            <li>
+              <span>{winst != null && winst < 0 ? 'Verlies' : 'Winst'}</span>
+              <Kopieer centen={winst == null ? null : Math.abs(winst)} wat={winst != null && winst < 0 ? 'Verlies' : 'Winst'} toon={toon} />
+            </li>
+          </ul>
+          {post.status !== 'skipped' && ontbreekt.length > 0 && (
+            <p className="aangifte__let-op">Nog nodig: {ontbreekt.map((s) => s.label.toLowerCase()).join(', ')}.</p>
+          )}
+        </div>
+      ))}
+      {loon.zonderBedrag > 0 && (
+        <p className="aangifte__let-op">
+          Bij {loon.zonderBedrag} {loon.zonderBedrag === 1 ? 'jaaropgave' : 'jaaropgaven'} staat het fiscaal loon nog niet ingevuld.
+        </p>
       )}
     </section>
   )

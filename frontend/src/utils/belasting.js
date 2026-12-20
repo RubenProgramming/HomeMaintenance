@@ -1,10 +1,17 @@
 import { naarInputDatum, vanInputDatum } from './datum'
-import { ArrowTrendingUpIcon, BuildingLibraryIcon, FolderIcon, GiftIcon, HeartIcon, HomeIcon } from '@heroicons/react/24/outline'
+import { ArrowTrendingUpIcon, BriefcaseIcon, BuildingLibraryIcon, FolderIcon, GiftIcon, HeartIcon, HomeIcon } from '@heroicons/react/24/outline'
 
 // Soorten posten voor de aangifte. De soort bepaalt de groep, een paar voorbeelden en of
 // hij standaard elk jaar terugkomt. "Overig" is voor alles wat je nu nog niet kunt voorzien.
 // (Dit is hulp bij verzamelen, geen belastingadvies: wat aftrekbaar is staat bij de Belastingdienst.)
 export const BELASTING_SOORTEN = {
+  income: {
+    label: 'Inkomen',
+    icoon: BriefcaseIcon,
+    hint: 'De jaaropgave van je werkgever of uitkering, en de cijfers van je eigen onderneming (ZZP).',
+    voorbeelden: ['Jaaropgave werkgever', 'Jaaropgave uitkering', 'Eigen onderneming'],
+    terugkerend: true,
+  },
   pension: {
     label: 'Pensioen & lijfrente',
     icoon: ArrowTrendingUpIcon,
@@ -68,11 +75,47 @@ export const BOX3_VELDEN = [
   { veld: 'deposits', label: 'Stortingen', types: ['bank', 'investment'] },
   { veld: 'withdrawals', label: 'Opnames', types: ['bank', 'investment'] },
 ]
+// Inkomen (box 1): loon of uitkering, of een eigen onderneming. Bij loon is het bedrag van de post
+// het fiscaal loon van de jaaropgave, bij een onderneming de winst (omzet min kosten, zonder btw).
+export const INKOMEN_TYPES = {
+  salary: { label: 'Loon of uitkering', meervoud: 'Loon en uitkeringen', van: 'Werkgever of instantie' },
+  business: { label: 'Eigen onderneming (ZZP)', meervoud: 'Eigen onderneming', van: 'Bedrijfsnaam' },
+}
+export const inkomenType = (post) => post.income ?? 'salary'
+export const ZZP_VORM = {
+  other: { label: 'Overige werkzaamheden', hint: 'Een bijverdienste: weinig uren of omzet. Je trekt je kosten af, maar krijgt geen ondernemersaftrek.' },
+  enterprise: { label: 'Onderneming', hint: 'Je bent ondernemer voor de Belastingdienst: dan geldt de MKB-winstvrijstelling, en vraagt de aangifte ook een balans.' },
+}
+// Welke stukken je bij een onderneming bewaart (de btw-aangiftes niet met de KOR, de balans alleen als onderneming)
+const ZZP_STUKKEN = {
+  results: 'Resultatenrekening (winst en verlies)',
+  balance: 'Balans',
+  vat1: 'Btw-aangifte 1e kwartaal',
+  vat2: 'Btw-aangifte 2e kwartaal',
+  vat3: 'Btw-aangifte 3e kwartaal',
+  vat4: 'Btw-aangifte 4e kwartaal',
+}
+export function zzpStukken({ form, kor }) {
+  return Object.entries(ZZP_STUKKEN)
+    .filter(([id]) => (id !== 'balance' || form === 'enterprise') && (!id.startsWith('vat') || !kor))
+    .map(([id, label]) => ({ id, label }))
+}
+// Winst = omzet − kosten (kan negatief zijn: verlies). null zolang een van beide leeg is.
+export function zzpWinst(business) {
+  if (business?.revenue == null || business?.costs == null) return null
+  return business.revenue - business.costs
+}
+const isZzp = (post) => post.kind === 'income' && inkomenType(post) === 'business'
+
 export const box3Label = (v, type) => (typeof v.label === 'function' ? v.label(type) : v.label)
 export const box3Type = (post) => post.asset ?? 'bank'
 const isSchuld = (post) => post.kind === 'bank' && box3Type(post) === 'debt'
-// Bedrag zoals het optelt: een schuld negatief
-export const metTeken = (post) => (isSchuld(post) ? -(post.amount ?? 0) : (post.amount ?? 0))
+// Bedrag zoals het optelt: een schuld negatief, een onderneming met verlies ook
+export function metTeken(post) {
+  if (isSchuld(post)) return -(post.amount ?? 0)
+  if (isZzp(post)) return zzpWinst(post.business) ?? post.amount ?? 0
+  return post.amount ?? 0
+}
 
 // Formuliervelden voor een gift (PostSheet en ContractSheet, zie ui/GiftVelden.jsx)
 // gift (zoals opgeslagen) + periodiek → formuliervelden
@@ -170,6 +213,37 @@ export function giftenOverzicht(posten) {
     periodiek: deel(true),
     geenAnbi: lijst.filter((p) => p.gift?.anbi === false),
     zonderAkte: tellend.filter((p) => p.periodic && !p.gift?.deedNumber),
+  }
+}
+
+// Inkomen zoals in de aangifte: per werkgever of instantie het fiscaal loon en de loonheffing,
+// per onderneming omzet, kosten en winst, met de stukken die nog ontbreken.
+// → null of { loon: { posten, loon, loonheffing, zonderBedrag, kortingVaker }, zzp: [{ post, omzet, kosten, winst, ontbreekt }] }
+export function inkomenOverzicht(posten) {
+  const lijst = posten.filter((p) => p.kind === 'income' && telt(p))
+  if (lijst.length === 0) return null
+  const loon = lijst.filter((p) => inkomenType(p) === 'salary')
+  return {
+    loon: {
+      posten: loon,
+      loon: loon.reduce((t, p) => t + (p.amount ?? 0), 0),
+      loonheffing: loon.reduce((t, p) => t + (p.wage?.wageTax ?? 0), 0),
+      zonderBedrag: loon.filter((p) => p.amount == null).length,
+      // Loonheffingskorting bij twee werkgevers tegelijk: dan moet je vaak bijbetalen
+      kortingVaker: loon.filter((p) => p.wage?.taxCredit === true).length > 1,
+    },
+    zzp: lijst
+      .filter(isZzp)
+      .map((p) => {
+        const b = p.business ?? {}
+        return {
+          post: p,
+          omzet: b.revenue ?? null,
+          kosten: b.costs ?? null,
+          winst: zzpWinst(b),
+          ontbreekt: zzpStukken(b).filter((s) => !(b.received ?? []).includes(s.id)),
+        }
+      }),
   }
 }
 

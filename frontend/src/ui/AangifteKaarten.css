@@ -1,4 +1,4 @@
-/* Box 3- en giftenkaart op de Belasting-pagina */
+/* Inkomen-, box 3- en giftenkaart op de Belasting-pagina */
 .aangifte {
   display: flex;
   flex-direction: column;
@@ -58,6 +58,12 @@ span.aangifte__bedrag { cursor: default; }
   cursor: pointer;
 }
 .aangifte__naam small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Eigen onderneming: per onderneming een blok met omzet, kosten en winst */
+.aangifte__blok { display: flex; flex-direction: column; gap: 2px; padding-top: var(--r-2); border-top: var(--rand); }
+.aangifte__kop + .aangifte__blok { padding-top: 0; border-top: none; }
+.aangifte__blok > .aangifte__naam { font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
+.aangifte__blok > .aangifte__naam small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); font-weight: normal; }
 
 .aangifte__details summary { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); cursor: pointer; }
 .aangifte__details[open] summary { margin-bottom: var(--r-1); }

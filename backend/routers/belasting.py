@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from belasting import koppel_contracten, schuif_door, zet_klaar
+from belasting import koppel_contracten, schuif_door, zet_klaar, zzp_winst
 from database import contracts_col, documenten, tax_items_col
 from handleiding import MAX_BYTES, lees_pdf
 from helpers import find_or_404, parse_object_id
@@ -75,6 +75,8 @@ def posten(year: int):
 def post_toevoegen(post: TaxItemWrite):
     doc = post.model_dump()
     doc.update({"documents": [], "sourceId": None})
+    if (winst := zzp_winst(doc)) is not None:
+        doc["amount"] = winst
     doc["_id"] = tax_items_col.insert_one(doc).inserted_id
     return doc
 
@@ -86,12 +88,18 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
     velden = wijziging.model_dump(exclude_unset=True)
     if not velden:
         raise HTTPException(status_code=422, detail="Geen velden om te wijzigen")
+    for veld in ("box3", "gift", "wage", "business"):
+        # Een sub-object vervangt het oude helemaal, dus met de standaardwaarden erin
+        if velden.get(veld) is not None:
+            velden[veld] = getattr(wijziging, veld).model_dump()
     if huidig.get("linked") and "amount" in velden:
         # Uit Vaste lasten: een eigen bedrag (van de jaaropgave) gaat voor; leeg = weer het berekende
         berekend = huidig.get("calculatedAmount")
         if velden["amount"] is None:
             velden["amount"] = berekend
         velden["amountOverride"] = velden["amount"] != berekend
+    if (winst := zzp_winst({**huidig, **velden})) is not None:
+        velden["amount"] = winst  # ZZP: de winst volgt uit omzet en kosten
     tax_items_col.update_one({"_id": oid}, {"$set": velden})
     return _post(oid)
 
@@ -202,11 +210,14 @@ def document_uitlezen(item_id: str, file_id: str, opnieuw: bool = False):
 # ---------- Alles van een jaar downloaden (ZIP) ----------
 
 SOORT_MAPPEN = {
-    "pension": "Pensioen en lijfrente", "gift": "Giften", "care": "Zorgkosten",
+    "income": "Inkomen", "pension": "Pensioen en lijfrente", "gift": "Giften", "care": "Zorgkosten",
     "home": "Woning", "bank": "Bezit en schulden", "other": "Overig",
 }
 BOX3_TEKST = {"bank": "bankrekening", "investment": "beleggingen", "debt": "schuld"}
 AKTE_TEKST = {"notarial": "notarieel", "private": "onderhands"}
+INKOMEN_TEKST = {"salary": "loon", "business": "onderneming (ZZP)"}
+ZZP_VORM_TEKST = {"enterprise": "winst uit onderneming", "other": "overige werkzaamheden"}
+JA_NEE = {True: "ja", False: "nee"}
 
 
 def _euro(centen) -> str:
@@ -235,10 +246,12 @@ def jaar_downloaden(year: int):
     regels = io.StringIO()
     schrijver = csv.writer(regels, delimiter=";")  # puntkomma: Nederlandse Excel
     schrijver.writerow([
-        "Soort", "Wat", "Van", "Bedrag (box 3: stand 1 januari)", "Datum", "Status", "Notities", "Bestanden",
+        "Soort", "Wat", "Van", "Bedrag (box 3: stand 1 januari; ZZP: winst)", "Datum", "Status", "Notities", "Bestanden",
         "Box 3 type", "Rekeningnummer", "Stand 31 december", "Dividendbelasting NL", "Buitenlandse bronbelasting",
         "Dividend", "Rente", "Stortingen", "Opnames",
         "Periodiek", "ANBI", "RSIN", "Akte", "Transactienummer", "Akte vanaf", "Looptijd (jaar)",
+        "Inkomen type", "Ingehouden loonheffing", "Loonheffingskorting", "Omzet (zonder btw)", "Kosten (zonder btw)",
+        "Opgave als", "KvK-nummer", "KOR",
     ])
     gebruikt = set()
     with zipfile.ZipFile(uit, "w") as zf:
@@ -264,6 +277,9 @@ def jaar_downloaden(year: int):
             b3 = post.get("box3") or {}
             gift = post.get("gift") or {}
             box3 = post["kind"] == "bank"
+            inkomen = post["kind"] == "income"
+            loon = post.get("wage") or {}
+            zzp = post.get("business") or {}
             schrijver.writerow([
                 SOORT_MAPPEN[post["kind"]], post["title"], post.get("counterparty") or "", _euro(post.get("amount")),
                 datum.strftime("%d-%m-%Y") if datum else "", STATUS_TEKST[post["status"]],
@@ -271,9 +287,13 @@ def jaar_downloaden(year: int):
                 BOX3_TEKST[post.get("asset") or "bank"] if box3 else "", b3.get("accountNumber") or "",
                 *(_euro(b3.get(v)) for v in ("endValue", "dividendTaxNl", "foreignTax", "dividends", "interest", "deposits", "withdrawals")),
                 "ja" if post.get("periodic") else "",
-                {True: "ja", False: "nee"}.get(gift.get("anbi"), ""), gift.get("rsin") or "",
+                JA_NEE.get(gift.get("anbi"), ""), gift.get("rsin") or "",
                 AKTE_TEKST.get(gift.get("deed"), ""), gift.get("deedNumber") or "",
                 gift["deedStart"].strftime("%d-%m-%Y") if gift.get("deedStart") else "", gift.get("deedYears") or "",
+                INKOMEN_TEKST[post.get("income") or "salary"] if inkomen else "",
+                _euro(loon.get("wageTax")), JA_NEE.get(loon.get("taxCredit"), ""),
+                _euro(zzp.get("revenue")), _euro(zzp.get("costs")), ZZP_VORM_TEKST.get(zzp.get("form"), ""),
+                zzp.get("kvk") or "", "ja" if zzp.get("kor") else "",
             ])
         # BOM vooraan: dan herkent Excel de é en ë goed
         zf.writestr("overzicht.csv", "\ufeff" + regels.getvalue(), compress_type=zipfile.ZIP_DEFLATED)

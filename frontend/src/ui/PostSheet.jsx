@@ -4,7 +4,7 @@ import { addPostDocument, createPost, leesStuk, updatePost } from '../api'
 import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { euro, naarCenten, naarInvoer } from '../utils/geld'
 import GiftVelden from './GiftVelden'
-import { ACCEPTEER, BELASTING_SOORTEN, giftNaarForm, giftUitForm, BOX3_TYPES, BOX3_VELDEN, box3Label, voorbereiden } from '../utils/belasting'
+import { ACCEPTEER, BELASTING_SOORTEN, giftNaarForm, giftUitForm, BOX3_TYPES, BOX3_VELDEN, box3Label, INKOMEN_TYPES, ZZP_VORM, zzpStukken, voorbereiden } from '../utils/belasting'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './Belasting.css'
@@ -26,13 +26,31 @@ function velden(post, jaar, soort) {
     asset: post?.asset ?? 'bank',
     accountNumber: post?.box3?.accountNumber ?? '',
     box3: Object.fromEntries(BOX3_VELDEN.map(({ veld }) => [veld, naarInvoer(post?.box3?.[veld])])),
+    // Inkomen: loon (fiscaal loon = bedrag) of eigen onderneming (winst = omzet − kosten)
+    income: post?.income ?? 'salary',
+    wageTax: naarInvoer(post?.wage?.wageTax),
+    taxCredit: post?.wage?.taxCredit ?? null,
+    revenue: naarInvoer(post?.business?.revenue),
+    costs: naarInvoer(post?.business?.costs),
+    vorm: post?.business?.form ?? 'other',
+    kvk: post?.business?.kvk ?? '',
+    kor: post?.business?.kor ?? false,
+    ontvangen: post?.business?.received ?? [],
     // Giften: ANBI, RSIN, periodiek en de akte
     ...giftNaarForm(post?.gift, post?.periodic),
   }
 }
 
-// Cijfers die Claude las (box 3 of gift) over het formulier heen; wat hij niet vond blijft staan
+// Cijfers die Claude las (box 3, inkomen of gift) over het formulier heen; wat hij niet vond blijft staan
 function cijfersGelezen(uit, g) {
+  if (g.wage) {
+    if (g.wage.wageTax != null) uit.wageTax = naarInvoer(g.wage.wageTax)
+    if (g.wage.taxCredit != null) uit.taxCredit = g.wage.taxCredit
+  }
+  if (g.business) {
+    if (g.business.revenue != null) uit.revenue = naarInvoer(g.business.revenue)
+    if (g.business.costs != null) uit.costs = naarInvoer(g.business.costs)
+  }
   if (g.box3) {
     uit.box3 = { ...uit.box3 }
     for (const { veld } of BOX3_VELDEN) if (g.box3[veld] != null) uit.box3[veld] = naarInvoer(g.box3[veld])
@@ -58,6 +76,7 @@ function metGelezen(form, gelezen, nieuw, jaren) {
   cijfersGelezen(uit, g)
   if (nieuw) {
     if (g.asset) uit.asset = g.asset
+    if (g.income) uit.income = g.income
     if (g.kind) {
       uit.kind = g.kind
       uit.recurring = BELASTING_SOORTEN[g.kind].terugkerend
@@ -92,6 +111,12 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
   const kiezer = useRef(null)
   const info = BELASTING_SOORTEN[form.kind]
   const box3 = form.kind === 'bank' ? BOX3_TYPES[form.asset] : null
+  const inkomen = form.kind === 'income' ? INKOMEN_TYPES[form.income] : null
+  const zzp = inkomen && form.income === 'business'
+  // Winst zoals je typt (verlies negatief); null zolang omzet of kosten leeg of ongeldig is
+  const omzet = naarCenten(form.revenue)
+  const kosten = naarCenten(form.costs)
+  const winst = zzp && omzet !== null && kosten !== null ? omzet - kosten : null
 
   function zet(veld, waarde) {
     setForm((f) => ({ ...f, [veld]: waarde }))
@@ -131,8 +156,25 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
 
   async function opslaan(e, sluit) {
     e.preventDefault()
-    const amount = naarCenten(form.bedrag)
-    if (form.bedrag.trim() && amount === null) return setFout('Vul een geldig bedrag in, bijvoorbeeld 125,50')
+    const amount = zzp ? (winst === null ? null : Math.max(winst, 0)) : naarCenten(form.bedrag)
+    if (!zzp && form.bedrag.trim() && amount === null) return setFout('Vul een geldig bedrag in, bijvoorbeeld 125,50')
+    // Inkomen: alleen de cijfers die bij het type horen
+    let wage = null
+    let business = null
+    if (form.kind === 'income' && !zzp) {
+      const loonheffing = naarCenten(form.wageTax)
+      if (form.wageTax.trim() && loonheffing === null) return setFout('Vul bij "Ingehouden loonheffing" een geldig bedrag in')
+      wage = { wageTax: loonheffing, taxCredit: form.taxCredit }
+    }
+    if (zzp) {
+      if (form.revenue.trim() && omzet === null) return setFout('Vul bij "Omzet" een geldig bedrag in')
+      if (form.costs.trim() && kosten === null) return setFout('Vul bij "Kosten" een geldig bedrag in')
+      const nodig = zzpStukken({ form: form.vorm, kor: form.kor }).map((s) => s.id)
+      business = {
+        revenue: omzet, costs: kosten, form: form.vorm, kvk: form.kvk.trim() || null, kor: form.kor,
+        received: form.ontvangen.filter((id) => nodig.includes(id)),
+      }
+    }
     // Box 3: alleen de cijfers die bij het type horen (ander type gekozen = de rest leeg)
     let box3 = null
     if (form.kind === 'bank') {
@@ -150,6 +192,9 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
     const gegevens = {
       asset: form.kind === 'bank' ? form.asset : null,
       box3,
+      income: form.kind === 'income' ? form.income : null,
+      wage,
+      business,
       ...(form.kind !== 'gift' || giftHier ? { gift, periodic: giftHier && form.periodic } : {}),
       kind: form.kind,
       title: form.title,
@@ -250,7 +295,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
               required
               maxLength={100}
               list={info.voorbeelden.length ? `voorbeelden-${form.kind}` : undefined}
-              placeholder={info.voorbeelden[0] ?? 'Bijvoorbeeld: kosten kinderopvang'}
+              placeholder={zzp ? 'Eigen onderneming' : (info.voorbeelden[0] ?? 'Bijvoorbeeld: kosten kinderopvang')}
             />
             <datalist id={`voorbeelden-${form.kind}`}>
               {info.voorbeelden.map((v) => <option key={v} value={v} />)}
@@ -270,9 +315,22 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
             </div>
           )}
 
+          {inkomen && (
+            <div className="veld">
+              <span className="veld__label" id="post-inkomen">Type</span>
+              <div className="keuzes" role="radiogroup" aria-labelledby="post-inkomen">
+                {Object.entries(INKOMEN_TYPES).map(([id, { label }]) => (
+                  <button key={id} type="button" role="radio" aria-checked={form.income === id} className="keuze" onClick={() => zet('income', id)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="velden__rij">
             <label className="veld">
-              <span className="veld__label">{form.kind === 'gift' ? 'Goed doel' : box3 ? box3.van : 'Van wie'} <small>optioneel</small></span>
+              <span className="veld__label">{form.kind === 'gift' ? 'Goed doel' : box3 ? box3.van : inkomen ? inkomen.van : 'Van wie'} <small>optioneel</small></span>
               <input className="invoer" value={form.counterparty} onChange={(e) => zet('counterparty', e.target.value)} maxLength={100} />
             </label>
             {nieuw ? (
@@ -290,32 +348,103 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
             )}
           </div>
 
-          <div className="velden__rij">
-            <Geld
-              label={box3 ? `${box3.bedrag} ${form.year}` : 'Bedrag'}
-              optioneel={!box3}
-              waarde={form.bedrag}
-              onChange={(w) => zet('bedrag', w)}
-              hint={
-                gekoppeld
-                  ? `Berekend uit Vaste lasten: ${euro(post.calculatedAmount)}. Wijkt de jaaropgave af, vul dan dat bedrag in; leeg = weer het berekende.`
-                  : box3 && form.asset === 'debt'
-                    ? 'Telt af van je bezit'
-                    : null
-              }
-            />
-            {box3 ? (
-              <label className="veld">
-                <span className="veld__label">{form.asset === 'debt' ? 'Kenmerk' : 'Rekeningnummer'} <small>optioneel</small></span>
-                <input className="invoer cijfers" value={form.accountNumber} onChange={(e) => zet('accountNumber', e.target.value)} maxLength={40} />
-              </label>
-            ) : (
-              <label className="veld">
-                <span className="veld__label">Datum <small>optioneel</small></span>
-                <input className="invoer" type="date" value={form.date} onChange={(e) => zet('date', e.target.value)} />
-              </label>
-            )}
-          </div>
+          {zzp && (
+            <>
+              <div className="velden__rij">
+                <Geld label="Omzet" hint="Zonder btw, over het hele jaar" waarde={form.revenue} onChange={(w) => zet('revenue', w)} />
+                <Geld label="Kosten" hint="Zonder btw; directe en algemene kosten samen" waarde={form.costs} onChange={(w) => zet('costs', w)} />
+              </div>
+              <p className="post-sheet__winst">
+                <span>{winst !== null && winst < 0 ? 'Verlies' : 'Winst'}</span>
+                <strong className="cijfers">{winst === null ? '–' : euro(Math.abs(winst))}</strong>
+                <small>In Moneybird: Rapporten → Resultatenrekening, het nettoresultaat.</small>
+              </p>
+              <div className="veld">
+                <span className="veld__label" id="post-vorm">Opgeven als</span>
+                <div className="keuzes" role="radiogroup" aria-labelledby="post-vorm">
+                  {Object.entries(ZZP_VORM).map(([id, { label }]) => (
+                    <button key={id} type="button" role="radio" aria-checked={form.vorm === id} className="keuze" onClick={() => zet('vorm', id)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <span className="veld__hint">{ZZP_VORM[form.vorm].hint}</span>
+              </div>
+              <div className="velden__rij">
+                <label className="veld">
+                  <span className="veld__label">KvK-nummer <small>optioneel</small></span>
+                  <input className="invoer cijfers" value={form.kvk} onChange={(e) => zet('kvk', e.target.value)} maxLength={20} inputMode="numeric" />
+                </label>
+                <label className="vink post-sheet__kor">
+                  <input type="checkbox" checked={form.kor} onChange={(e) => zet('kor', e.target.checked)} />
+                  <span>
+                    Kleineondernemersregeling (KOR)
+                    <small>Dan doe je geen btw-aangiftes.</small>
+                  </span>
+                </label>
+              </div>
+              <fieldset className="veld post-sheet__stukken">
+                <legend className="veld__label">Stukken die je al hebt</legend>
+                {zzpStukken({ form: form.vorm, kor: form.kor }).map(({ id, label }) => (
+                  <label key={id} className="vink vink--klein">
+                    <input
+                      type="checkbox"
+                      checked={form.ontvangen.includes(id)}
+                      onChange={(e) => zet('ontvangen', e.target.checked ? [...form.ontvangen, id] : form.ontvangen.filter((x) => x !== id))}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </>
+          )}
+
+          {!zzp && (
+            <div className="velden__rij">
+              <Geld
+                label={box3 ? `${box3.bedrag} ${form.year}` : inkomen ? 'Fiscaal loon' : 'Bedrag'}
+                optioneel={!box3}
+                waarde={form.bedrag}
+                onChange={(w) => zet('bedrag', w)}
+                hint={
+                  gekoppeld
+                    ? `Berekend uit Vaste lasten: ${euro(post.calculatedAmount)}. Wijkt de jaaropgave af, vul dan dat bedrag in; leeg = weer het berekende.`
+                    : box3 && form.asset === 'debt'
+                      ? 'Telt af van je bezit'
+                      : inkomen
+                        ? 'Van je jaaropgave: "loon voor de loonheffing", niet je bruto salaris'
+                        : null
+                }
+              />
+              {inkomen ? (
+                <Geld label="Ingehouden loonheffing" waarde={form.wageTax} onChange={(w) => zet('wageTax', w)} hint="Staat ook op de jaaropgave" />
+              ) : box3 ? (
+                <label className="veld">
+                  <span className="veld__label">{form.asset === 'debt' ? 'Kenmerk' : 'Rekeningnummer'} <small>optioneel</small></span>
+                  <input className="invoer cijfers" value={form.accountNumber} onChange={(e) => zet('accountNumber', e.target.value)} maxLength={40} />
+                </label>
+              ) : (
+                <label className="veld">
+                  <span className="veld__label">Datum <small>optioneel</small></span>
+                  <input className="invoer" type="date" value={form.date} onChange={(e) => zet('date', e.target.value)} />
+                </label>
+              )}
+            </div>
+          )}
+
+          {inkomen && !zzp && (
+            <div className="veld">
+              <span className="veld__label" id="post-korting">Loonheffingskorting toegepast</span>
+              <div className="keuzes" role="radiogroup" aria-labelledby="post-korting">
+                {[[true, 'Ja'], [false, 'Nee'], [null, 'Weet ik niet']].map(([waarde, label]) => (
+                  <button key={label} type="button" role="radio" aria-checked={form.taxCredit === waarde} className="keuze" onClick={() => zet('taxCredit', waarde)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="veld__hint">Staat op de jaaropgave. Mag maar bij één werkgever of uitkering tegelijk.</span>
+            </div>
+          )}
 
           {box3 && (() => {
             const velden = BOX3_VELDEN.filter((v) => v.types.includes(form.asset))

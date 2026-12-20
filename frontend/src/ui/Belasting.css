@@ -24,6 +24,16 @@
 .post-sheet__extra summary small { margin-left: var(--r-1); color: var(--kl-tekst-zwak); font-weight: normal; }
 .post-sheet__extra[open] summary { margin-bottom: var(--r-2); }
 .post-sheet__extra .veld__hint { margin: 0 0 var(--r-3); }
+/* ZZP: de berekende winst, en de stukken als vinklijst */
+.post-sheet__winst {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--r-1) var(--r-3); margin: 0;
+  padding: var(--r-3) var(--r-4); border-radius: var(--hoek); background: var(--kl-vlak-diep);
+}
+.post-sheet__winst strong { font-size: var(--tekst-lg); }
+.post-sheet__winst small { flex-basis: 100%; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
+.post-sheet__kor { align-self: end; }
+.post-sheet__stukken { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--r-2); }
+.post-sheet__stukken legend { padding: 0; margin-bottom: var(--r-2); }
 
 .post-sheet__jaar { display: flex; align-items: center; min-height: 44px; color: var(--kl-tekst-gedempt); }
 .post-sheet__kies { align-self: flex-start; }
