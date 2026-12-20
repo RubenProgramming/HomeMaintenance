@@ -4,8 +4,9 @@ import './Popmenu.css'
 
 // Klein menu achter een ⋯-knop.
 // items: [{ label, icoon?, onKies?, binnenkort? }]
+// tekst + knopIcoon: een gewone knop met tekst in plaats van ⋯ (bijv. "Toevoegen" met een keuze)
 // Sluit bij een klik ernaast of met Escape.
-function Popmenu({ label = 'Meer acties', items }) {
+function Popmenu({ label = 'Meer acties', items, tekst, knopIcoon: KnopIcoon = EllipsisHorizontalIcon }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -29,13 +30,14 @@ function Popmenu({ label = 'Meer acties', items }) {
     <div className="popmenu" ref={ref}>
       <button
         type="button"
-        className="btn btn--stil btn--icoon popmenu__knop"
-        aria-label={label}
+        className={tekst ? 'btn btn--stil' : 'btn btn--stil btn--icoon popmenu__knop'}
+        aria-label={tekst ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <EllipsisHorizontalIcon aria-hidden />
+        <KnopIcoon aria-hidden />
+        {tekst}
       </button>
       {open && (
         <div className="popmenu__lijst" role="menu">

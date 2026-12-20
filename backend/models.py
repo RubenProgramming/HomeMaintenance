@@ -27,6 +27,18 @@ class Manual(BaseModel):
     sourceUrl: str | None = None
     suggestions: dict | None = None               # laatste voorstellen van Claude (taken, merk, model, specs)
 
+# BESTANDEN BIJ EEN APPARAAT (zie routers/bestanden.py)
+
+BestandSoort = Literal["typeplate", "warranty", "receipt", "photo", "other"]
+
+class AssetFile(BaseModel):
+    fileId: pyObjectId
+    filename: str
+    contentType: str                  # application/pdf, image/jpeg, image/png of image/webp
+    size: int
+    kind: BestandSoort
+    uploadedAt: datetime
+
 # ASSETS
 #
 # Ruimtes: een apparaat kan in meerdere ruimtes staan (rookmelders, radiatoren).
@@ -77,6 +89,7 @@ class Asset(BaseModel):
     specs: dict = {}
     links: list[Link] = []           # handleiding, website van de fabrikant, ...
     manual: Manual | None = None     # geüploade handleiding (PDF)
+    files: list[AssetFile] = []      # typeplaatje, garantiebewijs, aankoopbon, ...
     archivedAt: datetime | None = None
 
 class AssetCreate(BaseModel):
@@ -170,7 +183,7 @@ class Log(BaseModel):
     performedBy: str | None = None
     cost: int | None = None
     notes: str | None = None
-    attachments: list[str] = []
+    attachments: list[pyObjectId] = []   # foto's (fileId's in GridFS "bestanden"), zie routers/bestanden.py
 
 class LogCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -178,7 +191,7 @@ class LogCreate(BaseModel):
     performedBy: str | None = None
     cost: int | None = Field(default=None, ge=0)
     notes: str | None = None
-    attachments: list[str] = []
+    # Foto's gaan apart, na het aanmaken: POST /logs/{id}/fotos
 
 class ManualLogCreate(LogCreate):
     # Los onderhoud vastleggen (POST /assets/{id}/logs): zonder taak, dus een titel is verplicht,
