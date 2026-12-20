@@ -4,6 +4,8 @@ from pydantic import BaseModel, BeforeValidator, Field, ConfigDict, model_valida
 
 pyObjectId = Annotated[str, BeforeValidator(str)]
 
+MAX_CENTEN = 10_000_000_000  # € 100 miljoen; alle bedragen zijn in centen
+
 # LINKS (bij apparaten en taken: handleiding, instructievideo, onderdeel bestellen, ...)
 
 class Link(BaseModel):
@@ -168,7 +170,7 @@ class Log(BaseModel):
     title: str | None = None
     doneAt: datetime
     performedBy: str | None = None
-    cost: int | None = None
+    cost: int | None = None  # in centen
     notes: str | None = None
     attachments: list[str] = []
 
@@ -176,7 +178,7 @@ class LogCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     doneAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     performedBy: str | None = None
-    cost: int | None = Field(default=None, ge=0)
+    cost: int | None = Field(default=None, ge=0, le=MAX_CENTEN)  # in centen
     notes: str | None = None
     attachments: list[str] = []
 
@@ -193,7 +195,7 @@ class LogUpdate(BaseModel):
     title: str = Field(default=None, min_length=1, max_length=120)
     doneAt: datetime = None
     performedBy: str | None = None
-    cost: int | None = Field(default=None, ge=0)
+    cost: int | None = Field(default=None, ge=0, le=MAX_CENTEN)  # in centen
     notes: str | None = None
 
 
@@ -361,7 +363,6 @@ class ContractUpdate(BaseModel):
 
 TaxStatus = Literal["expected", "received", "skipped"]
 Box3Soort = Literal["bank", "investment", "debt"]  # bankrekening, beleggingen, schuld
-MAX_CENTEN = 10_000_000_000  # € 100 miljoen
 
 
 class Box3Cijfers(BaseModel):

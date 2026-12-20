@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createLog, deleteLog, updateLog } from '../api'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
+import { naarCenten, naarInvoer } from '../utils/geld'
+import GeldVeld from './GeldVeld'
 import Sheet from './Sheet'
 import './Formulier.css'
 
@@ -20,7 +22,7 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
     title: log?.title ?? '',
     doneAt: nieuw ? vandaagInput() : naarInputDatum(log.doneAt),
     performedBy: log?.performedBy ?? '',
-    cost: log?.cost === null || log?.cost === undefined ? '' : String(log.cost),
+    cost: naarInvoer(log?.cost),
     notes: log?.notes ?? '',
   }
   const [form, setForm] = useState(begin)
@@ -37,13 +39,14 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
       title: f.title.trim(),
       doneAt: vanInputDatum(f.doneAt),
       performedBy: f.performedBy.trim() || null,
-      cost: f.cost === '' ? null : Number(f.cost),
+      cost: naarCenten(f.cost),
       notes: f.notes.trim() || null,
     }
   }
 
   async function opslaan(e, sluit) {
     e.preventDefault()
+    if (form.cost.trim() && naarCenten(form.cost) === null) return setFout('Vul een geldig bedrag in, bijvoorbeeld 42,50.')
     setBezig(true)
     setFout(null)
     const gegevens = naarBackend(form)
@@ -106,13 +109,7 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
               <span className="veld__label">Datum</span>
               <input className="invoer" type="date" name="doneAt" value={form.doneAt} onChange={wijzig} required />
             </label>
-            <label className="veld">
-              <span className="veld__label">Kosten <small>hele euro's</small></span>
-              <span className="invoer-groep">
-                <span className="invoer-groep__voor" aria-hidden>€</span>
-                <input className="invoer cijfers" type="number" inputMode="numeric" min="0" step="1" name="cost" value={form.cost} onChange={wijzig} />
-              </span>
-            </label>
+            <GeldVeld label="Kosten" waarde={form.cost} onChange={(cost) => setForm({ ...form, cost })} />
           </div>
           <label className="veld">
             <span className="veld__label">Door wie</span>

@@ -1,3 +1,4 @@
+import { euro } from '../utils/geld'
 import { useContext, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
@@ -259,7 +260,7 @@ function ApparaatDetail() {
                         </span>
                         {log.notes && <p className="logboek__notitie">{log.notes}</p>}
                       </div>
-                      {log.cost !== null && log.cost !== undefined && <span className="tag logboek__kosten cijfers">€ {log.cost}</span>}
+                      {log.cost !== null && log.cost !== undefined && <span className="tag logboek__kosten cijfers">{euro(log.cost, { rond: log.cost % 100 === 0 })}</span>}
                       {!gearchiveerd && (
                         <div className="logboek__acties">
                           <Popmenu

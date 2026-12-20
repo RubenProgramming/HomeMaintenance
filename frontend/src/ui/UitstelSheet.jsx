@@ -5,7 +5,7 @@ import './Formulier.css'
 import './UitstelSheet.css'
 
 // "Uitstellen": de taak schuift op zonder dat hij als gedaan in het logboek komt.
-// Een snelkeuze slaat meteen op (één tik); voor een eigen datum is er het datumveld.
+// Een snelkeuze slaat meteen op (één tik); "Andere datum…" opent pas het datumveld.
 //
 // Vanaf welke datum tellen we?
 // - te laat (of vandaag): vanaf vandaag. "Over 1 week" = een week na vandaag.
@@ -26,6 +26,7 @@ function UitstelSheet({ taak, onUitstellen, onSluit }) {
   ]
 
   const [eigenDatum, setEigenDatum] = useState(keuzes[1].datum)
+  const [andere, setAndere] = useState(false) // datumveld pas na "Andere datum…"
   const [bezig, setBezig] = useState(false)
 
   async function stelUit(datum, sluit) {
@@ -44,9 +45,11 @@ function UitstelSheet({ taak, onUitstellen, onSluit }) {
       voet={({ sluit }) => (
         <>
           <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="uitstel-form" className="btn btn--primair" disabled={bezig || !eigenDatum}>
-            {bezig ? 'Opslaan…' : 'Uitstellen'}
-          </button>
+          {andere && (
+            <button type="submit" form="uitstel-form" className="btn btn--primair" disabled={bezig || !eigenDatum}>
+              {bezig ? 'Opslaan…' : 'Uitstellen'}
+            </button>
+          )}
         </>
       )}
     >
@@ -82,16 +85,23 @@ function UitstelSheet({ taak, onUitstellen, onSluit }) {
             ))}
           </div>
 
-          <label className="veld">
-            <span className="veld__label">Kies datum</span>
-            <input
-              className="invoer"
-              type="date"
-              value={eigenDatum}
-              onChange={(e) => setEigenDatum(e.target.value)}
-              required
-            />
-          </label>
+          {andere ? (
+            <label className="veld">
+              <span className="veld__label">Andere datum</span>
+              <input
+                className="invoer"
+                type="date"
+                value={eigenDatum}
+                onChange={(e) => setEigenDatum(e.target.value)}
+                required
+                autoFocus
+              />
+            </label>
+          ) : (
+            <button type="button" className="keuze uitstel__keuze" onClick={() => setAndere(true)} disabled={bezig}>
+              <span>Andere datum…</span>
+            </button>
+          )}
         </form>
       )}
     </Sheet>

@@ -6,6 +6,9 @@ import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../uti
 import { PER, SOORTEN, euro, naarCenten, naarInvoer } from '../utils/geld'
 import { BELASTING_SOORTEN, giftNaarForm, giftUitForm } from '../utils/belasting'
 import GiftVelden from './GiftVelden'
+import GeldVeld from './GeldVeld'
+import KeuzeVeld from './KeuzeVeld'
+import MeerDetails from './MeerDetails'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './ContractSheet.css'
@@ -230,31 +233,17 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             <span className="veld__label">Naam</span>
             <input className="invoer" name="name" value={form.name} onChange={wijzig} required maxLength={80} placeholder="Bijv. Zorgverzekering" />
           </label>
-          <div className="velden__rij">
-            <label className="veld">
-              <span className="veld__label">Aanbieder <small>optioneel</small></span>
-              <input className="invoer" name="provider" value={form.provider} onChange={wijzig} maxLength={80} placeholder="Bijv. Vattenfall" />
-            </label>
-            <label className="veld">
-              <span className="veld__label">Categorie <small>optioneel</small></span>
-              <input className="invoer" name="category" list="contract-categorieen" value={form.category} onChange={wijzig} maxLength={60} />
-              <datalist id="contract-categorieen">
-                {categorieen.map((c) => <option key={c} value={c} />)}
-              </datalist>
-            </label>
-          </div>
+          <label className="veld">
+            <span className="veld__label">Aanbieder</span>
+            <input className="invoer" name="provider" value={form.provider} onChange={wijzig} maxLength={80} placeholder="Bijv. Vattenfall" />
+          </label>
+          <KeuzeVeld label="Categorie" opties={categorieen} waarde={form.category} onChange={(w) => zet('category', w)} />
 
           {nieuw && (
             <fieldset className="veldgroep">
               <legend className="veldgroep__titel">Bedrag</legend>
               <div className="velden__rij">
-                <label className="veld">
-                  <span className="veld__label">Bedrag</span>
-                  <span className="invoer-groep">
-                    <span className="invoer-groep__voor">€</span>
-                    <input className="invoer cijfers" name="bedrag" inputMode="decimal" value={form.bedrag} onChange={wijzig} required placeholder="0,00" />
-                  </span>
-                </label>
+                <GeldVeld label="Bedrag" waarde={form.bedrag} onChange={(w) => zet('bedrag', w)} required />
                 <label className="veld">
                   <span className="veld__label">Hoe vaak</span>
                   <select className="invoer" name="per" value={form.per} onChange={wijzig}>
@@ -283,7 +272,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
           <fieldset className="veldgroep">
             <legend className="veldgroep__titel">Betaling</legend>
             <label className="veld">
-              <span className="veld__label">Van rekening <small>optioneel</small></span>
+              <span className="veld__label">Van rekening</span>
               <select className="invoer" name="accountId" value={form.accountId} onChange={wijzig}>
                 <option value="">Geen rekening gekozen</option>
                 {rekeningen.map((r) => (
@@ -298,22 +287,6 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
                 <input className="invoer" name="nieuweRekening" value={form.nieuweRekening} onChange={wijzig} maxLength={60} placeholder="Bijv. Gezamenlijke rekening" autoFocus />
               </label>
             )}
-            <label className="veld">
-              <span className="veld__label">Polis-, klant- of contractnummer <small>optioneel</small></span>
-              <input className="invoer" name="reference" value={form.reference} onChange={wijzig} maxLength={80} />
-            </label>
-            {/* Bijv. een lijfrente of periodieke gift: het jaarbedrag komt dan vanzelf bij Belasting */}
-            <label className="veld">
-              <span className="veld__label">Telt mee voor de belasting <small>optioneel</small></span>
-              <select className="invoer" name="taxKind" value={form.taxKind} onChange={wijzig}>
-                <option value="">Nee</option>
-                {Object.entries(BELASTING_SOORTEN).filter(([id]) => id !== 'income').map(([id, { label }]) => (
-                  <option key={id} value={id}>Ja, bij {label.toLowerCase()}</option>
-                ))}
-              </select>
-              {form.taxKind && <span className="veld__hint">Wat je per jaar betaalt, staat vanzelf bij Belasting. Daar voeg je de jaaropgave of het betaalbewijs toe.</span>}
-            </label>
-            {form.taxKind === 'gift' && <GiftVelden waarden={form} zet={(veld, waarde) => setForm((f) => ({ ...f, [veld]: waarde }))} />}
           </fieldset>
 
           <fieldset className="veldgroep">
@@ -327,7 +300,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             </div>
             <div className="velden__rij">
               <label className="veld">
-                <span className="veld__label">Startdatum <small>optioneel</small></span>
+                <span className="veld__label">Startdatum</span>
                 <input className="invoer" type="date" name="startDate" value={form.startDate} onChange={wijzig} />
               </label>
               {form.renewal !== 'monthly' && (
@@ -351,7 +324,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             )}
             {form.renewal !== 'monthly' && (
               <div className="veld">
-                <span className="veld__label">Opzegtermijn <small>optioneel</small></span>
+                <span className="veld__label">Opzegtermijn</span>
                 <div className="interval">
                   <input className="invoer cijfers" type="number" min="1" max="365" name="noticeEvery" value={form.noticeEvery} onChange={wijzig} placeholder="–" aria-label="Aantal" />
                   <select className="invoer" name="noticeUnit" value={form.noticeUnit} onChange={wijzig} aria-label="Eenheid">
@@ -365,10 +338,31 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             )}
           </fieldset>
 
-          <label className="veld">
-            <span className="veld__label">Notities <small>optioneel</small></span>
-            <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} maxLength={4000} placeholder="Bijv. wat er gedekt is, of het eigen risico" />
-          </label>
+          <MeerDetails
+            samenvatting="klantnummer, belasting, notities"
+            open={!nieuw && Boolean(form.reference || form.taxKind || form.notes)}
+            >
+            <label className="veld">
+              <span className="veld__label">Polis-, klant- of contractnummer</span>
+              <input className="invoer" name="reference" value={form.reference} onChange={wijzig} maxLength={80} />
+            </label>
+            {/* Bijv. een lijfrente of periodieke gift: het jaarbedrag komt dan vanzelf bij Belasting */}
+            <label className="veld">
+              <span className="veld__label">Telt mee voor de belasting</span>
+              <select className="invoer" name="taxKind" value={form.taxKind} onChange={wijzig}>
+                <option value="">Nee</option>
+                {Object.entries(BELASTING_SOORTEN).filter(([id]) => id !== 'income').map(([id, { label }]) => (
+                  <option key={id} value={id}>Ja, bij {label.toLowerCase()}</option>
+                ))}
+              </select>
+              {form.taxKind && <span className="veld__hint">Wat je per jaar betaalt, staat vanzelf bij Belasting. Daar voeg je de jaaropgave of het betaalbewijs toe.</span>}
+            </label>
+            {form.taxKind === 'gift' && <GiftVelden waarden={form} zet={(veld, waarde) => setForm((f) => ({ ...f, [veld]: waarde }))} />}
+            <label className="veld">
+              <span className="veld__label">Notities</span>
+              <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} maxLength={4000} placeholder="Bijv. wat er gedekt is, of het eigen risico" />
+            </label>
+          </MeerDetails>
 
           {fout && <p className="formfout">{fout}</p>}
         </form>

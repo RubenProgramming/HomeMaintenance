@@ -6,6 +6,7 @@ import { euro, naarCenten, naarInvoer } from '../utils/geld'
 import GiftVelden from './GiftVelden'
 import Info from './Info'
 import { ACCEPTEER, BELASTING_SOORTEN, giftNaarForm, giftUitForm, BOX3_TYPES, BOX3_VELDEN, box3Label, INKOMEN_TYPES, ZZP_VORM, zzpStukken, voorbereiden } from '../utils/belasting'
+import GeldVeld from './GeldVeld'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './Belasting.css'
@@ -354,8 +355,8 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           {zzp && (
             <>
               <div className="velden__rij">
-                <Geld label="Omzet" hint="Zonder btw, over het hele jaar" waarde={form.revenue} onChange={(w) => zet('revenue', w)} />
-                <Geld label="Kosten" hint="Zonder btw; directe en algemene kosten samen" waarde={form.costs} onChange={(w) => zet('costs', w)} />
+                <GeldVeld label="Omzet" hint="Zonder btw, over het hele jaar" waarde={form.revenue} onChange={(w) => zet('revenue', w)} />
+                <GeldVeld label="Kosten" hint="Zonder btw; directe en algemene kosten samen" waarde={form.costs} onChange={(w) => zet('costs', w)} />
               </div>
               <p className="post-sheet__winst">
                 <span>{winst !== null && winst < 0 ? 'Verlies' : 'Winst'}</span>
@@ -406,7 +407,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
 
           {!zzp && (
             <div className="velden__rij">
-              <Geld
+              <GeldVeld
                 label={box3 ? `${box3.bedrag} ${form.year}` : inkomen ? 'Fiscaal loon' : 'Bedrag'}
                 waarde={form.bedrag}
                 onChange={(w) => zet('bedrag', w)}
@@ -421,7 +422,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                 }
               />
               {inkomen ? (
-                <Geld label="Ingehouden loonheffing" waarde={form.wageTax} onChange={(w) => zet('wageTax', w)} hint="Staat ook op de jaaropgave" />
+                <GeldVeld label="Ingehouden loonheffing" waarde={form.wageTax} onChange={(w) => zet('wageTax', w)} hint="Staat ook op de jaaropgave" />
               ) : box3 ? (
                 <label className="veld">
                   <span className="veld__label">{form.asset === 'debt' ? 'Kenmerk' : 'Rekeningnummer'}</span>
@@ -454,7 +455,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           {box3 && (() => {
             const velden = BOX3_VELDEN.filter((v) => v.types.includes(form.asset))
             const veld = (v) => (
-              <Geld
+              <GeldVeld
                 key={v.veld}
                 label={box3Label(v, form.asset)}
                 hint={v.hint}
@@ -528,21 +529,6 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
         </form>
       )}
     </Sheet>
-  )
-}
-
-// Bedrag in euro's (als tekst, zoals je het typt)
-function Geld({ label, waarde, onChange, hint = null }) {
-  return (
-    <label className="veld">
-      <span className="veld__label">
-        {label} {hint && <Info>{hint}</Info>}
-      </span>
-      <span className="invoer-groep">
-        <span className="invoer-groep__voor">€</span>
-        <input className="invoer cijfers" inputMode="decimal" value={waarde} onChange={(e) => onChange(e.target.value)} placeholder="0,00" />
-      </span>
-    </label>
   )
 }
 
