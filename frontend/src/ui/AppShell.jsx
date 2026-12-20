@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
-import { BanknotesIcon, Cog6ToothIcon, HomeIcon, PlusIcon } from '@heroicons/react/24/outline'
+import { BanknotesIcon, Cog6ToothIcon, HomeIcon, PlusIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
 import { useThema } from '../hooks/useThema'
 import { ThemaContext } from './themaContext'
 import { AppContext } from './appContext'
@@ -8,26 +8,30 @@ import RondgangSheet from './RondgangSheet'
 import ToevoegenSheet, { ApparaatKiezenSheet } from './ToevoegenSheet'
 import TaakSheet from './TaakSheet'
 import ContractSheet from './ContractSheet'
+import PostSheet from './PostSheet'
+import { standaardJaar } from '../utils/belasting'
 import { startKlaarAlsLeeg } from '../utils/start'
 import './AppShell.css'
 
-// Drie plekken: Mijn huis (je apparaten en wat er moet), Vaste lasten (contracten,
-// verzekeringen, abonnementen) en Instellingen. Toevoegen zit in de "+".
+// Vier plekken: Mijn huis (je apparaten en wat er moet), Vaste lasten (contracten,
+// verzekeringen, abonnementen), Belasting (stukken voor de aangifte) en Instellingen.
+// Toevoegen zit in de "+".
 const MENU = [
   { naar: '/', label: 'Mijn huis', icoon: HomeIcon },
   { naar: '/lasten', label: 'Vaste lasten', icoon: BanknotesIcon },
+  { naar: '/belasting', label: 'Belasting', icoon: ReceiptPercentIcon },
   { naar: '/instellingen', label: 'Instellingen', icoon: Cog6ToothIcon },
 ]
 
 // Het frame om elke pagina:
 // - desktop (≥ 768px): een rustige balk bovenaan, met "Toevoegen" rechts
-// - mobiel: een zwevende tabbalk onderin: Mijn huis · + · Instellingen
+// - mobiel: een zwevende tabbalk onderin: Mijn huis · Lasten · + · Belasting · Instellingen
 // <Outlet /> is de plek waar React Router de huidige pagina invult.
 function AppShell() {
   const themaState = useThema()
   const [versie, setVersie] = useState(0)
   const navigate = useNavigate()
-  // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | 'contract' | { taakVoor: apparaat }
+  // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | 'contract' | 'belasting' | { taakVoor: apparaat }
   const [toevoegen, setToevoegen] = useState(null)
   const app = useMemo(
     () => ({
@@ -93,6 +97,10 @@ function AppShell() {
             <button type="button" className="tabbalk__plus" onClick={app.openToevoegen} aria-label="Toevoegen">
               <PlusIcon aria-hidden />
             </button>
+            <NavLink to="/belasting" className="tabbalk__item">
+              <ReceiptPercentIcon aria-hidden />
+              <span>Belasting</span>
+            </NavLink>
             <NavLink to="/instellingen" className="tabbalk__item">
               <Cog6ToothIcon aria-hidden />
               <span>Instellingen</span>
@@ -106,6 +114,14 @@ function AppShell() {
           )}
           {toevoegen?.taakVoor && <TaakSheet apparaat={toevoegen.taakVoor} onSluit={sluitToevoegen} />}
           {toevoegen === 'contract' && <ContractSheet onOpgeslagen={() => navigate('/lasten')} onSluit={sluitToevoegen} />}
+          {toevoegen === 'belasting' && (
+            <PostSheet
+              jaar={standaardJaar()}
+              jaren={[new Date().getFullYear(), new Date().getFullYear() - 1]}
+              onOpgeslagen={(post) => navigate(`/belasting?jaar=${post.year}`)}
+              onSluit={sluitToevoegen}
+            />
+          )}
         </div>
       </AppContext.Provider>
     </ThemaContext.Provider>

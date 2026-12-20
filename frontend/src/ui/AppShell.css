@@ -72,10 +72,10 @@
     bottom: calc(env(safe-area-inset-bottom) + var(--r-3));
     z-index: 30;
     display: grid;
-    grid-template-columns: 1fr 1fr auto 1fr;
+    grid-template-columns: 1fr 1fr auto 1fr 1fr;
     gap: var(--r-1);
     align-items: center;
-    width: min(380px, calc(100vw - 2 * var(--r-4)));
+    width: min(420px, calc(100vw - 2 * var(--r-4)));
     height: var(--tabbalk-hoogte);
     padding: 0 var(--r-2);
     border-radius: var(--hoek-pil);

@@ -1,6 +1,6 @@
 from pymongo.errors import OperationFailure
 
-from database import db, tasks_col, logs_col, assets_col, rooms_col, categories_col, accounts_col, contracts_col, NAAM_COLLATIE
+from database import db, tasks_col, logs_col, assets_col, rooms_col, categories_col, accounts_col, contracts_col, tax_items_col, NAAM_COLLATIE
 
 TASKS_SCHEMA = {
     "$jsonSchema": {
@@ -122,6 +122,27 @@ CONTRACTS_SCHEMA = {
     }
 }
 
+TAX_ITEMS_SCHEMA = {
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["year", "kind", "title", "status", "documents"],
+        "properties": {
+            "year": {"bsonType": ["int", "long"], "minimum": 2000},
+            "kind": {"enum": ["pension", "gift", "care", "home", "bank", "other"]},
+            "title": {"bsonType": "string", "minLength": 1},
+            "counterparty": {"bsonType": ["string", "null"]},
+            "amount": {"bsonType": ["int", "long", "null"], "minimum": 0},
+            "date": {"bsonType": ["date", "null"]},
+            "status": {"enum": ["expected", "received", "skipped"]},
+            "recurring": {"bsonType": "bool"},
+            "periodic": {"bsonType": "bool"},
+            "notes": {"bsonType": ["string", "null"]},
+            "documents": {"bsonType": "array"},
+            "sourceId": {"bsonType": ["objectId", "null"]},
+        },
+    }
+}
+
 # Waarmee de ruimtelijst begint. Daarna beheer je hem zelf via Instellingen.
 STANDAARD_RUIMTES = [
     "Keuken", "Woonkamer", "Badkamer", "Toilet", "Slaapkamer", "Hal",
@@ -165,6 +186,7 @@ def init_db():
     apply_schema("categories", LABEL_SCHEMA)
     apply_schema("accounts", ACCOUNTS_SCHEMA)
     apply_schema("contracts", CONTRACTS_SCHEMA)
+    apply_schema("tax_items", TAX_ITEMS_SCHEMA)
 
     # Uniek, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet
     rooms_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
@@ -181,3 +203,8 @@ def init_db():
     tasks_col.create_index([("archivedAt", 1), ("nextDue", 1)])
     logs_col.create_index([("assetId", 1), ("doneAt", -1)])
     contracts_col.create_index([("archivedAt", 1), ("accountId", 1)])
+    tax_items_col.create_index([("year", 1), ("kind", 1)])
+    # Een terugkerende post staat per jaar maar één keer klaar (ook als twee verzoeken tegelijk komen)
+    tax_items_col.create_index(
+        [("year", 1), ("sourceId", 1)], unique=True, partialFilterExpression={"sourceId": {"$type": "objectId"}}
+    )

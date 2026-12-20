@@ -1,0 +1,35 @@
+/* Belasting: formulier (PostSheet) en paneel (PostPaneel) */
+
+/* Vinkje met uitleg eronder */
+.vink {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--r-3);
+  font-size: var(--tekst-sm);
+  cursor: pointer;
+}
+.vink input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--kl-accent); }
+.vink span { display: flex; flex-direction: column; gap: 2px; }
+.vink small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); }
+.vink--klein { margin-top: var(--r-2); color: var(--kl-tekst-gedempt); }
+
+/* Soortkeuze met icoontje */
+.keuze--icoon { display: inline-flex; align-items: center; gap: 6px; }
+.keuze--icoon svg { width: 16px; height: 16px; }
+
+.post-sheet__jaar { display: flex; align-items: center; min-height: 44px; color: var(--kl-tekst-gedempt); }
+.post-sheet__kies { align-self: flex-start; }
+.post-sheet__bestanden { display: flex; flex-direction: column; margin: 0 0 var(--r-2); padding: 0; list-style: none; }
+.post-sheet__bestanden li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--r-2);
+  border-bottom: var(--rand);
+  font-size: var(--tekst-sm);
+}
+.post-sheet__bestanden li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.post__documenten { display: flex; flex-direction: column; gap: var(--r-2); margin: 0; padding: 0; list-style: none; }
+.post__geen { margin: 0; font-size: var(--tekst-sm); }
+.post__foto { display: block; max-width: 100%; margin: 0 auto; border-radius: var(--hoek); }

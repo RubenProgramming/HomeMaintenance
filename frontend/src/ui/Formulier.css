@@ -104,7 +104,8 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
   transition: background var(--duur-snel), color var(--duur-snel), border-color var(--duur-snel);
 }
 .keuze:hover { color: var(--kl-tekst); background: var(--kl-vlak-hover); }
-.keuze[aria-pressed='true'] { border-color: var(--kl-inkt); background: var(--kl-inkt); color: var(--kl-inkt-tekst); }
+.keuze[aria-pressed='true'],
+.keuze[aria-checked='true'] { border-color: var(--kl-inkt); background: var(--kl-inkt); color: var(--kl-inkt-tekst); }
 
 .interval { display: grid; grid-template-columns: 88px 1fr; gap: var(--r-2); }
 

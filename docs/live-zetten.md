@@ -138,7 +138,8 @@ Tip: "Zet op beginscherm" in je browser, dan opent hij als een app.
 
 ## 7. Pushmeldingen op je telefoon
 Elke ochtend om 08:00 een melding als er die dag iets moet of iets te laat is, en een aparte
-melding twee weken voor de opzegdeadline van een contract en op de einddatum
+melding twee weken voor de opzegdeadline van een contract en op de einddatum, en in de eerste week
+van februari en maart een herinnering als er voor de belasting nog stukken verwacht worden
 (`backend/routers/push.py`, rekenregels in `backend/lasten.py`). Wat er die ochtend verstuurd is,
 staat in de logs van Cloud Run (zoek op `Dagelijkse melding`). Het sleutelpaar voor pushmeldingen maakt de backend zelf aan en
 bewaart het in Atlas (collectie `instellingen`); daar hoef je niets voor in te stellen.

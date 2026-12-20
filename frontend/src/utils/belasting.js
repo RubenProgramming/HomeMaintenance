@@ -1,0 +1,84 @@
+import { ArrowTrendingUpIcon, BuildingLibraryIcon, FolderIcon, GiftIcon, HeartIcon, HomeIcon } from '@heroicons/react/24/outline'
+
+// Soorten posten voor de aangifte. De soort bepaalt de groep, een paar voorbeelden en of
+// hij standaard elk jaar terugkomt. "Overig" is voor alles wat je nu nog niet kunt voorzien.
+// (Dit is hulp bij verzamelen, geen belastingadvies: wat aftrekbaar is staat bij de Belastingdienst.)
+export const BELASTING_SOORTEN = {
+  pension: {
+    label: 'Pensioen & lijfrente',
+    icoon: ArrowTrendingUpIcon,
+    hint: 'Jaaropgave van je lijfrente of pensioenbelegging, en je UPO voor de jaarruimte.',
+    voorbeelden: ['Jaaropgave lijfrente', 'UPO pensioenfonds', 'Berekening jaarruimte'],
+    terugkerend: true,
+  },
+  gift: {
+    label: 'Giften',
+    icoon: GiftIcon,
+    hint: 'Een betaalbewijs of bevestiging per gift. Alleen giften aan een ANBI tellen mee; bij een periodieke gift ook de overeenkomst.',
+    voorbeelden: ['Gift', 'Periodieke gift'],
+    terugkerend: false,
+  },
+  care: {
+    label: 'Zorgkosten',
+    icoon: HeartIcon,
+    hint: 'Rekeningen en betaalbewijzen van zorgkosten die je zelf betaalde en niet vergoed kreeg.',
+    voorbeelden: ['Rekening tandarts', 'Hulpmiddel', 'Reiskosten ziekenbezoek'],
+    terugkerend: false,
+  },
+  home: {
+    label: 'Woning',
+    icoon: HomeIcon,
+    hint: 'Jaaropgave van de hypotheek en de WOZ-beschikking.',
+    voorbeelden: ['Jaaropgave hypotheek', 'WOZ-beschikking'],
+    terugkerend: true,
+  },
+  bank: {
+    label: 'Bank & beleggen',
+    icoon: BuildingLibraryIcon,
+    hint: 'Jaaroverzichten van rekeningen en beleggingen, met de stand op 1 januari.',
+    voorbeelden: ['Jaaroverzicht betaalrekening', 'Jaaroverzicht spaarrekening', 'Jaaroverzicht beleggingen'],
+    terugkerend: true,
+  },
+  other: {
+    label: 'Overig',
+    icoon: FolderIcon,
+    hint: 'Alles wat je verder nodig hebt voor de aangifte.',
+    voorbeelden: [],
+    terugkerend: false,
+  },
+}
+
+export const STATUS = {
+  expected: 'Verwacht',
+  received: 'Binnen',
+  skipped: 'Dit jaar niet nodig',
+}
+
+// Welk jaar je ziet als je de tab opent: tot en met juni het jaar van de aangifte die je
+// nu doet (vorig jaar), daarna het lopende jaar (waarin je giften en zorgkosten verzamelt).
+export function standaardJaar(nu = new Date()) {
+  return nu.getMonth() < 6 ? nu.getFullYear() - 1 : nu.getFullYear()
+}
+
+// Wat telt: alles behalve "dit jaar niet nodig"
+export const telt = (post) => post.status !== 'skipped'
+
+// { binnen, totaal, verwacht: [...], perSoort: [{ soort, posten, bedrag }] } (soorten in vaste volgorde)
+export function overzicht(posten) {
+  const tellend = posten.filter(telt)
+  return {
+    binnen: tellend.filter((p) => p.status === 'received').length,
+    totaal: tellend.length,
+    verwacht: posten.filter((p) => p.status === 'expected'),
+    perSoort: Object.keys(BELASTING_SOORTEN)
+      .map((soort) => {
+        const vanSoort = posten.filter((p) => p.kind === soort)
+        return { soort, posten: vanSoort, bedrag: vanSoort.filter(telt).reduce((t, p) => t + (p.amount ?? 0), 0) }
+      })
+      .filter((g) => g.posten.length > 0),
+  }
+}
+
+export const isAfbeelding = (document) => document.contentType.startsWith('image/')
+export const ACCEPTEER = 'application/pdf,.pdf,image/jpeg,image/png,image/webp'
+export const MAX_MB = 30

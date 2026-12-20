@@ -202,3 +202,29 @@ export async function getContractDocumentPdf(id) {
   if (!response.ok) throw new Error(response.status === 404 ? 'Geen document bij dit contract' : `Server gaf ${response.status}`)
   return response.arrayBuffer()
 }
+
+// ---------- Belasting (routers/belasting.py) ----------
+
+// Jaren met posten, plus dit en vorig jaar (nieuwste eerst)
+export const getBelastingjaren = () => verzoek('/tax/years')
+// Posten van een jaar. Terugkerende posten van vorig jaar staan er vanzelf als "verwacht" bij.
+export const getPosten = (jaar) => verzoek(`/tax/items?year=${jaar}`)
+export const createPost = (post) => verzoek('/tax/items', { methode: 'POST', body: post })
+export const updatePost = (id, wijzigingen) => verzoek(`/tax/items/${id}`, { methode: 'PATCH', body: wijzigingen })
+// Weg met documenten. Kwam hij van vorig jaar, dan komt hij ook niet meer terug.
+export const deletePost = (id) => verzoek(`/tax/items/${id}`, { methode: 'DELETE' })
+
+// PDF of foto bij een post bewaren (een verwachte post is daarna binnen). Geeft de post terug.
+export function addPostDocument(id, bestand) {
+  const formulier = new FormData()
+  formulier.append('bestand', bestand)
+  return verzoek(`/tax/items/${id}/documents`, { methode: 'POST', body: formulier })
+}
+export const deletePostDocument = (id, fileId) => verzoek(`/tax/items/${id}/documents/${fileId}`, { methode: 'DELETE' })
+// Adres van het bestand zelf (voor <img> of om te openen; de sleutel zet de proxy erbij)
+export const postDocumentUrl = (id, fileId) => `${BASIS}/tax/items/${id}/documents/${fileId}`
+export async function getPostDocumentPdf(id, fileId) {
+  const response = await fetch(postDocumentUrl(id, fileId))
+  if (!response.ok) throw new Error(`Server gaf ${response.status}`)
+  return response.arrayBuffer()
+}

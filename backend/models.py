@@ -332,3 +332,63 @@ class ContractUpdate(BaseModel):
     noticeUnit: NoticeUnit | None = None
     notes: str | None = Field(default=None, max_length=4000)
     links: list[Link] = Field(default=None, max_length=20)
+
+
+# BELASTING (stukken verzamelen voor de aangifte inkomstenbelasting, zie routers/belasting.py)
+
+TaxKind = Literal["pension", "gift", "care", "home", "bank", "other"]
+TaxStatus = Literal["expected", "received", "skipped"]
+
+
+class TaxDocument(BaseModel):
+    # Een PDF of foto (bijv. van een bevestigingsmail of kwitantie)
+    fileId: pyObjectId
+    filename: str
+    contentType: str
+    size: int
+    pages: int | None = None           # alleen bij PDF
+    uploadedAt: datetime
+
+
+class TaxItem(BaseModel):
+    id: pyObjectId = Field(alias="_id")
+    year: int                          # belastingjaar (de aangifte doe je het jaar erna)
+    kind: TaxKind
+    title: str
+    counterparty: str | None = None    # pensioenaanbieder, goed doel, bank, ...
+    amount: int | None = None          # centen; nog onbekend bij een verwacht stuk
+    date: datetime | None = None
+    # expected = moet nog binnenkomen, received = binnen, skipped = dit jaar niet nodig
+    status: TaxStatus = "expected"
+    recurring: bool = False            # komt elk jaar terug: staat volgend jaar vanzelf klaar
+    periodic: bool = False             # gift: periodieke gift (vastgelegd voor 5 jaar)
+    notes: str | None = None
+    documents: list[TaxDocument] = []
+    sourceId: pyObjectId | None = None  # klaargezet vanuit deze post van vorig jaar
+
+
+class TaxItemWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    year: int = Field(ge=2000, le=2100)
+    kind: TaxKind
+    title: str = Field(min_length=1, max_length=100)
+    counterparty: str | None = Field(default=None, max_length=100)
+    amount: int | None = Field(default=None, ge=0, le=100_000_000)
+    date: datetime | None = None
+    status: TaxStatus = "expected"
+    recurring: bool = False
+    periodic: bool = False
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class TaxItemUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    kind: TaxKind = None
+    title: str = Field(default=None, min_length=1, max_length=100)
+    counterparty: str | None = Field(default=None, max_length=100)
+    amount: int | None = Field(default=None, ge=0, le=100_000_000)
+    date: datetime | None = None
+    status: TaxStatus = None
+    recurring: bool = None
+    periodic: bool = None
+    notes: str | None = Field(default=None, max_length=4000)

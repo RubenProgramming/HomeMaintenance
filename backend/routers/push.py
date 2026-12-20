@@ -11,6 +11,7 @@ from pymongo.errors import DuplicateKeyError
 from pywebpush import WebPushException, webpush
 
 from database import db, assets_col, tasks_col, contracts_col
+from belasting import herinnering
 from lasten import meldingen_voor
 
 router = APIRouter(tags=["Meldingen"])
@@ -187,12 +188,23 @@ def lasten_bericht(meldingen: list[dict]) -> dict:
     return {"titel": titel, "tekst": tekst, "url": "/lasten", "tag": "lasten"}
 
 
+def belasting_bericht(dag) -> tuple[str, dict] | None:
+    """Begin februari en maart: nog stukken verwacht voor de aangifte? Eén keer per maand."""
+    gevonden = herinnering(dag)
+    if not gevonden:
+        return None
+    sleutel, titel, tekst = gevonden
+    if sleutel in (instellingen_col.find_one({"_id": "belasting"}) or {}).get("notified", []):
+        return None
+    return sleutel, {"titel": titel, "tekst": tekst, "url": "/belasting", "tag": "belasting"}
+
+
 @router.post("/push/dagelijks")
 def dagelijkse_melding(forceer: bool = False):
     """Aangeroepen door Cloud Scheduler, elke ochtend om 08:00.
 
-    Twee meldingen, elk alleen als er iets is: onderhoud (vandaag of te laat) en vaste lasten
-    (opzegdeadline nadert, contract loopt af). Al verstuurd vandaag? Dan niet nog eens (Cloud
+    Losse meldingen, elk alleen als er iets is: onderhoud (vandaag of te laat), vaste lasten
+    (opzegdeadline nadert, contract loopt af) en begin februari/maart de belasting. Al verstuurd vandaag? Dan niet nog eens (Cloud
     Scheduler probeert het opnieuw als een verzoek te lang duurt). forceer=true negeert dat.
     """
     dag = vandaag().isoformat()
@@ -202,7 +214,9 @@ def dagelijkse_melding(forceer: bool = False):
 
     taken = taken_voor_vandaag()
     lasten = lasten_voor_vandaag()
-    antwoord = {"taken": len(taken), "lasten": len(lasten), "verstuurd": 0, "mislukt": 0, "opgeruimd": 0}
+    belasting = belasting_bericht(vandaag())
+    antwoord = {"taken": len(taken), "lasten": len(lasten), "belasting": int(belasting is not None),
+                "verstuurd": 0, "mislukt": 0, "opgeruimd": 0}
 
     for meldingen, bericht in ((taken, dagelijks_bericht), (lasten, lasten_bericht)):
         if not meldingen:
@@ -216,7 +230,15 @@ def dagelijkse_melding(forceer: bool = False):
             for m in lasten:
                 contracts_col.update_one({"_id": m["id"]}, {"$addToSet": {"notified": m["sleutel"]}})
 
-    if taken or lasten:
+    if belasting:
+        sleutel, bericht = belasting
+        resultaat = stuur_naar_iedereen(bericht)
+        for veld in ("verstuurd", "mislukt", "opgeruimd"):
+            antwoord[veld] += resultaat[veld]
+        if resultaat["verstuurd"]:
+            instellingen_col.update_one({"_id": "belasting"}, {"$addToSet": {"notified": sleutel}}, upsert=True)
+
+    if taken or lasten or belasting:
         instellingen_col.update_one({"_id": "dagelijks"}, {"$set": {"laatsteDatum": dag}}, upsert=True)
     # In de logs van Cloud Run, zodat je kunt nakijken wat er die ochtend gebeurde
     print(f"Dagelijkse melding: {antwoord}", flush=True)
