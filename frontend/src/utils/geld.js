@@ -102,7 +102,10 @@ export function aandacht(contract) {
 
 // ---------- Jaaroverzicht ----------
 // Wat je per jaar kwijt bent (of verwacht kwijt te zijn), per categorie.
-// Per contract, per maand: liep het toen, en welk bedrag gold er op de eerste van die maand?
+// Per contract, per maand: liep het in die maand (al was het één dag), en welk bedrag gold toen
+// (op de eerste, of op de startdag als het later in de maand begon)? Begonnen op 30 januari =
+// januari telt mee; opgezegd per 1 januari = januari niet meer. Zelfde regel als
+// kosten_in_jaar in backend/lasten.py (voor de belasting).
 // - loopt vanaf de startdatum (of het eerste bedrag), tot het beëindigd is, of tot de
 //   einddatum als het daar stopt
 // - een bedrag per kwartaal of jaar telt als een twaalfde/derde deel per maand
@@ -122,9 +125,11 @@ function kostenInJaar(contract, jaar) {
   const einde = tijd(contract.archivedAt) ?? (contract.renewal === 'ends' ? tijd(contract.endDate) : null)
   let totaal = 0
   for (let maand = 0; maand < 12; maand++) {
-    const t = maandBegin(jaar, maand)
-    if (t < begin || (einde != null && t >= einde)) continue
-    const prijs = prijzen.filter((p) => tijd(p.since) <= t).at(-1) ?? null
+    const eerste = maandBegin(jaar, maand)
+    const volgende = maandBegin(jaar, maand + 1) // Date.UTC rekent maand 12 om naar januari erna
+    if (begin >= volgende || (einde != null && einde <= eerste)) continue // liep deze maand geen dag
+    const peil = Math.max(eerste, begin)
+    const prijs = prijzen.filter((p) => tijd(p.since) <= peil).at(-1) ?? prijzen.find((p) => tijd(p.since) < volgende) ?? null
     if (prijs) totaal += prijs.amount / PER[prijs.per].maanden
   }
   return Math.round(totaal)

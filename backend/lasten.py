@@ -66,9 +66,11 @@ def huidige_prijs(prijzen: list[dict], op: date | None = None) -> dict | None:
 def kosten_in_jaar(contract: dict, jaar: int) -> int:
     """Wat je in een kalenderjaar aan dit contract betaalt (of verwacht te betalen), in centen.
 
-    Per maand: liep het op de eerste van die maand, en welk bedrag gold toen? Loopt vanaf de
-    startdatum (of het eerste bedrag) tot het beëindigd is, of tot de einddatum als het daar stopt.
-    Zelfde regel als het jaaroverzicht in de app (frontend/src/utils/geld.js).
+    Per maand: liep het in die maand (al was het maar één dag), en welk bedrag gold toen?
+    Begonnen op 30 januari = januari telt mee; opgezegd per 1 januari = januari niet meer.
+    Het bedrag is dat van de eerste van de maand, of van de startdag als het later in de maand begon.
+    Loopt vanaf de startdatum (of het eerste bedrag) tot het beëindigd is, of tot de einddatum als
+    het daar stopt. Zelfde regel als het jaaroverzicht in de app (frontend/src/utils/geld.js).
     """
     prijzen = sorted(contract.get("prices") or [], key=lambda p: als_dag(p["since"]))
     if not prijzen:
@@ -77,12 +79,16 @@ def kosten_in_jaar(contract: dict, jaar: int) -> int:
     einde = als_dag(contract.get("archivedAt")) or (als_dag(contract.get("endDate")) if contract.get("renewal") == "ends" else None)
     totaal = 0.0
     for maand in range(1, 13):
-        dag = date(jaar, maand, 1)
-        if dag < begin or (einde and dag >= einde):
-            continue
-        geldend = [p for p in prijzen if als_dag(p["since"]) <= dag]
-        if geldend:
-            totaal += geldend[-1]["amount"] / MAANDEN_PER[geldend[-1]["per"]]
+        eerste = date(jaar, maand, 1)
+        volgende = date(jaar + 1, 1, 1) if maand == 12 else date(jaar, maand + 1, 1)
+        if begin >= volgende or (einde and einde <= eerste):
+            continue  # liep deze maand geen dag
+        peildag = max(eerste, begin)
+        geldend = [p for p in prijzen if als_dag(p["since"]) <= peildag]
+        # Bedrag gaat pas later in de maand in (en er is geen eerder bedrag): dat bedrag
+        prijs = geldend[-1] if geldend else next((p for p in prijzen if als_dag(p["since"]) < volgende), None)
+        if prijs:
+            totaal += prijs["amount"] / MAANDEN_PER[prijs["per"]]
     return round(totaal)
 
 
