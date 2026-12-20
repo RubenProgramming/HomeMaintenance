@@ -115,7 +115,7 @@
 .maand__pijl { width: 16px; height: 16px; color: var(--kl-tekst-zwak); transition: transform 0.2s ease; }
 .maand__rij[aria-expanded='true'] .maand__pijl { transform: rotate(180deg); }
 .maand__posten { margin: 0; padding: var(--r-1) var(--r-4) var(--r-3); list-style: none; background: var(--kl-vlak-diep); }
-.maand__posten li { display: flex; align-items: center; gap: var(--r-2); min-height: 36px; font-size: var(--tekst-sm); }
+.maand__posten li { position: relative; display: flex; align-items: center; gap: var(--r-2); min-height: 36px; font-size: var(--tekst-sm); }
 .maand__posten li + li { border-top: var(--rand); }
 .maand__posten .rij__link { padding: 0; border: none; background: none; color: var(--kl-tekst); font: inherit; text-align: left; cursor: pointer; }
 .maand__posten .lasten__label { margin-left: 0; }
