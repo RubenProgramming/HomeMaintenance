@@ -125,3 +125,25 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
   .keuze { height: 40px; }
   .velden__rij { grid-template-columns: 1fr; }
 }
+
+/* "Meer details": optionele velden ingeklapt */
+.meer-details { border-top: var(--rand); padding-top: var(--r-3); }
+.meer-details summary {
+  display: flex;
+  gap: var(--r-2);
+  min-height: 36px;
+  align-items: center;
+  list-style: none;
+  color: var(--kl-tekst);
+  font-weight: var(--gewicht-vet);
+  cursor: pointer;
+}
+.meer-details summary::-webkit-details-marker { display: none; }
+.meer-details summary small { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); font-weight: var(--gewicht-normaal); }
+.meer-details__pijl { flex: none; width: 18px; height: 18px; color: var(--kl-tekst-zwak); transition: transform var(--duur-snel); }
+.meer-details[open] .meer-details__pijl { transform: rotate(90deg); }
+.meer-details__inhoud { padding-top: var(--r-3); }
+.meer-details .veldgroep:first-child { border-top: none; padding-top: 0; }
+
+/* Link: naam pas na "Naam geven" */
+.links-velden__naam { align-self: flex-start; font-size: var(--tekst-sm); }

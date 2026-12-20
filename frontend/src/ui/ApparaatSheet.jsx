@@ -4,6 +4,8 @@ import { useApi } from '../hooks/useApi'
 import { createAsset, updateAsset } from '../api'
 import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { rijenNaarSpecs, specOnderwerpen, specsNaarRijen } from '../utils/specs'
+import KeuzeVeld from './KeuzeVeld'
+import MeerDetails from './MeerDetails'
 import Sheet from './Sheet'
 import SpecsVelden from './SpecsVelden'
 import RuimteVelden from './RuimteVelden'
@@ -105,41 +107,40 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
             </span>
             <RuimteVelden ruimtes={ruimtes} gekozen={locaties} onChange={setLocaties} />
           </div>
-          <label className="veld">
-            <span className="veld__label">Categorie <small>optioneel</small></span>
-            <input className="invoer" name="category" list="categorieen" value={form.category} onChange={wijzig} placeholder="Bijv. Installaties" />
-            <datalist id="categorieen">
-              {categorieen.map((c) => <option key={c} value={c} />)}
-            </datalist>
-          </label>
+          <KeuzeVeld label="Categorie" opties={categorieen} waarde={form.category} onChange={(category) => setForm({ ...form, category })} />
 
-          <fieldset className="veldgroep">
-            <legend className="veldgroep__titel">Details</legend>
-            <div className="velden__rij">
+          <MeerDetails
+            samenvatting="merk, model, links, specificaties"
+            open={!nieuw && Boolean(form.brand || form.model || form.installedAt || specs.length || links.length)}
+          >
+            <fieldset className="veldgroep">
+              <legend className="veldgroep__titel">Details</legend>
+              <div className="velden__rij">
+                <label className="veld">
+                  <span className="veld__label">Merk</span>
+                  <input className="invoer" name="brand" value={form.brand} onChange={wijzig} />
+                </label>
+                <label className="veld">
+                  <span className="veld__label">Model</span>
+                  <input className="invoer" name="model" value={form.model} onChange={wijzig} />
+                </label>
+              </div>
               <label className="veld">
-                <span className="veld__label">Merk</span>
-                <input className="invoer" name="brand" value={form.brand} onChange={wijzig} />
+                <span className="veld__label">Geplaatst op</span>
+                <input className="invoer" type="date" name="installedAt" value={form.installedAt} onChange={wijzig} />
               </label>
-              <label className="veld">
-                <span className="veld__label">Model</span>
-                <input className="invoer" name="model" value={form.model} onChange={wijzig} />
-              </label>
-            </div>
-            <label className="veld">
-              <span className="veld__label">Geplaatst op</span>
-              <input className="invoer" type="date" name="installedAt" value={form.installedAt} onChange={wijzig} />
-            </label>
-          </fieldset>
+            </fieldset>
 
-          <fieldset className="veldgroep">
-            <legend className="veldgroep__titel">Handleiding en links <small className="zwak-tekst">optioneel</small></legend>
-            <LinksVelden links={links} onChange={setLinks} />
-          </fieldset>
+            <fieldset className="veldgroep">
+              <legend className="veldgroep__titel">Handleiding en links</legend>
+              <LinksVelden links={links} onChange={setLinks} />
+            </fieldset>
 
-          <fieldset className="veldgroep">
-            <legend className="veldgroep__titel">Specificaties</legend>
-            <SpecsVelden rijen={specs} onChange={setSpecs} onderwerpen={onderwerpen} />
-          </fieldset>
+            <fieldset className="veldgroep">
+              <legend className="veldgroep__titel">Specificaties</legend>
+              <SpecsVelden rijen={specs} onChange={setSpecs} onderwerpen={onderwerpen} />
+            </fieldset>
+          </MeerDetails>
 
           {fout && <p className="formfout">{fout}</p>}
         </form>

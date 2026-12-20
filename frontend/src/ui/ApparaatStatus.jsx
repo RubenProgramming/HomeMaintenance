@@ -1,3 +1,4 @@
+import { euro } from '../utils/geld'
 import { BanknotesIcon, ClockIcon, PuzzlePieceIcon, WrenchScrewdriverIcon } from '@heroicons/react/20/solid'
 import { datumLabel, formatDatum, urgentie } from '../utils/datum'
 import { STATUS } from './status'
@@ -36,7 +37,7 @@ function ApparaatStatus({ taken, logs }) {
           waarde={!bekend ? ' ' : laatste ? KORT.format(new Date(laatste.doneAt)) : '—'}
           titel={laatste && formatDatum(laatste.doneAt)}
         />
-        <Cijfer icoon={BanknotesIcon} label="Kosten" waarde={!bekend ? ' ' : kostenBekend ? `€ ${kosten}` : '—'} />
+        <Cijfer icoon={BanknotesIcon} label="Kosten" waarde={!bekend ? ' ' : kostenBekend ? euro(kosten, { rond: kosten % 100 === 0 }) : '—'} />
       </dl>
     </div>
   )

@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { LinkIcon, PlusIcon, XMarkIcon } from '@heroicons/react/20/solid'
+import { hostnaam, schoneLinks } from '../utils/links'
 
 // Links bij een taak bewerken (handleiding, instructievideo, onderdeel bestellen, ...).
 // Bewaart zelf geen state: de ouder geeft "links" mee ([{ url, label }]) en krijgt via onChange
 // de nieuwe lijst terug. Lege regels laat het formulier bij opslaan weg.
 function LinksVelden({ links, onChange }) {
+  // Rijen waarbij je op "Naam geven" tikte
+  const [naamOpen, setNaamOpen] = useState(() => new Set())
   function wijzig(index, veld, waarde) {
     onChange(links.map((link, i) => (i === index ? { ...link, [veld]: waarde } : link)))
   }
@@ -27,18 +31,31 @@ function LinksVelden({ links, onChange }) {
               value={link.url}
               onChange={(e) => wijzig(index, 'url', e.target.value)}
             />
-            <input
-              className="invoer"
-              placeholder="Naam, bijv. Handleiding (optioneel)"
-              aria-label="Naam van de link"
-              value={link.label}
-              onChange={(e) => wijzig(index, 'label', e.target.value)}
-            />
+            {/* Naam is optioneel: zonder naam toont de app het domein (hostnaam) */}
+            {link.label !== '' || naamOpen.has(index) ? (
+              <input
+                className="invoer"
+                placeholder={link.url.trim() ? hostnaam(schoneLinks([link])[0]?.url ?? link.url) : 'Naam, bijv. Handleiding'}
+                aria-label="Naam van de link"
+                value={link.label}
+                autoFocus={naamOpen.has(index) && link.label === ''}
+                onChange={(e) => wijzig(index, 'label', e.target.value)}
+              />
+            ) : (
+              link.url.trim() && (
+                <button type="button" className="link-knop links-velden__naam" onClick={() => setNaamOpen(new Set(naamOpen).add(index))}>
+                  Naam geven <span className="zwak-tekst">(nu: {hostnaam(schoneLinks([link])[0]?.url ?? link.url)})</span>
+                </button>
+              )
+            )}
           </div>
           <button
             type="button"
             className="btn btn--stil btn--icoon"
-            onClick={() => onChange(links.filter((_, i) => i !== index))}
+            onClick={() => {
+              setNaamOpen(new Set())
+              onChange(links.filter((_, i) => i !== index))
+            }}
             aria-label="Link verwijderen"
           >
             <XMarkIcon aria-hidden />

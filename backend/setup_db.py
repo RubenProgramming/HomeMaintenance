@@ -1,4 +1,4 @@
-from pymongo.errors import OperationFailure
+from pymongo.errors import DuplicateKeyError, OperationFailure
 
 from database import db, tasks_col, logs_col, assets_col, rooms_col, categories_col, contract_categories_col, accounts_col, contracts_col, tax_items_col, NAAM_COLLATIE
 
@@ -215,6 +215,16 @@ def init_db():
 
     # Meerdere ruimtes per apparaat: oudere apparaten hebben alleen "location" (eenmalig omzetten)
     assets_col.update_many({"locations": {"$exists": False}}, [{"$set": {"locations": ["$location"]}}])
+
+    # Kosten in het logboek waren hele euro's; nu centen, net als bij vaste lasten en belasting.
+    # Eenmalig omzetten (x100). Het merkteken gaat er eerst in: start de app twee keer tegelijk
+    # (bijv. twee Cloud Run-instanties), dan zet maar één van de twee om.
+    try:
+        db["meta"].insert_one({"_id": "log-kosten-in-centen"})
+    except DuplicateKeyError:
+        pass
+    else:
+        logs_col.update_many({"cost": {"$type": "number"}}, [{"$set": {"cost": {"$toLong": {"$multiply": ["$cost", 100]}}}}])
 
     # Eerste keer: standaardruimtes + alles wat bestaande apparaten al gebruiken
     vul_eenmalig(rooms_col, STANDAARD_RUIMTES + assets_col.distinct("location"))
