@@ -18,6 +18,7 @@ import {
 import { getLogs } from '../api'
 import { useApi } from '../hooks/useApi'
 import { datumLabel, formatDatum, interval, urgentie } from '../utils/datum'
+import { euro } from '../utils/geld'
 import { STATUS } from './status'
 import { hostnaam } from '../utils/links'
 import { ruimteTekst } from '../utils/ruimtes'
@@ -196,7 +197,7 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
                     <CheckIcon aria-hidden />
                     <span>{formatDatum(log.doneAt)}</span>
                     <span className="zwak-tekst">
-                      {[log.performedBy, log.cost != null && `€ ${log.cost}`].filter(Boolean).join(' · ')}
+                      {[log.performedBy, log.cost != null && euro(log.cost, { rond: log.cost % 100 === 0 })].filter(Boolean).join(' · ')}
                     </span>
                   </li>
                 ))}
