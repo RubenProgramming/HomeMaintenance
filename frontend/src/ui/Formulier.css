@@ -23,6 +23,14 @@
   font-size: var(--tekst-md);
   transition: border-color var(--duur-snel), box-shadow var(--duur-snel);
 }
+/* Velden mogen smaller worden dan hun eigen voorkeursbreedte (anders drukken ze een rij
+   of het scherm breder dan de telefoon) */
+.invoer { min-width: 0; }
+.velden__rij > *, .interval > *, .bedrag-rij > *, .specs__rij > * { min-width: 0; }
+/* iOS Safari geeft een datumveld een vaste minimale breedte en centreert de tekst;
+   zonder dit steekt het buiten het scherm en kun je de sheet opzij schuiven */
+input[type='date'].invoer { display: block; -webkit-appearance: none; appearance: none; text-align: left; }
+input[type='date'].invoer::-webkit-date-and-time-value { text-align: left; }
 textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4); line-height: 1.5; resize: vertical; }
 .invoer::placeholder { color: var(--kl-tekst-zwak); }
 .invoer:hover { border-color: var(--kl-rand-sterk); }

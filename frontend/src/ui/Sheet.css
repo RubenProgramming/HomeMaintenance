@@ -38,6 +38,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden; /* nooit opzij schuiven, ook niet als een veld op iOS net te breed uitvalt */
   overscroll-behavior: contain; /* aan het eind van de inhoud niet doorscrollen naar de pagina erachter */
   -webkit-overflow-scrolling: touch;
   padding: var(--r-3) var(--r-6) var(--r-6);
