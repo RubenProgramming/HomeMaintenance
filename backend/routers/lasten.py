@@ -9,57 +9,13 @@ from handleiding import MAX_BYTES, lees_pdf
 from polis import lees_polis
 from helpers import find_or_404, parse_object_id
 from lasten import lopend_filter, verrijk
-from models import Account, AccountUpdate, AccountWrite, Contract, ContractUpdate, ContractWrite
+from models import Contract, ContractUpdate, ContractWrite
 from routers.labels import zorg_voor_label
 
 router = APIRouter(tags=["Vaste lasten"])
 
-# Vaste lasten: contracten, verzekeringen en abonnementen, en de rekeningen waarvan ze
-# betaald worden. De rekenregels (bedrag per maand, einddatum, opzegdeadline) staan in lasten.py.
-
-
-# ---------- Rekeningen ----------
-
-def met_aantal(rekening: dict) -> dict:
-    rekening["contractCount"] = contracts_col.count_documents({"accountId": rekening["_id"], **lopend_filter()})
-    return rekening
-
-
-@router.get("/accounts", response_model=list[Account])
-def rekeningen():
-    return [met_aantal(r) for r in accounts_col.find().sort("order", 1)]
-
-
-@router.post("/accounts", response_model=Account, status_code=201)
-def rekening_toevoegen(rekening: AccountWrite):
-    if accounts_col.find_one({"name": rekening.name}, collation=NAAM_COLLATIE):
-        raise HTTPException(status_code=409, detail=f"Rekening '{rekening.name}' bestaat al")
-    laatste = accounts_col.find_one(sort=[("order", -1)])
-    doc = {**rekening.model_dump(), "order": (laatste["order"] + 1) if laatste else 0}
-    doc["_id"] = accounts_col.insert_one(doc).inserted_id
-    return met_aantal(doc)
-
-
-@router.patch("/accounts/{account_id}", response_model=Account)
-def rekening_wijzigen(account_id: str, wijziging: AccountUpdate):
-    oid = parse_object_id(account_id, "id")
-    find_or_404(accounts_col, {"_id": oid}, "Rekening niet gevonden")
-    velden = wijziging.model_dump(exclude_unset=True)
-    if not velden:
-        raise HTTPException(status_code=422, detail="Geen velden om te wijzigen")
-    if "name" in velden and accounts_col.find_one({"name": velden["name"], "_id": {"$ne": oid}}, collation=NAAM_COLLATIE):
-        raise HTTPException(status_code=409, detail=f"Rekening '{velden['name']}' bestaat al")
-    accounts_col.update_one({"_id": oid}, {"$set": velden})
-    return met_aantal(accounts_col.find_one({"_id": oid}))
-
-
-@router.delete("/accounts/{account_id}", status_code=204)
-def rekening_verwijderen(account_id: str):
-    """Contracten van deze rekening blijven bestaan, maar zonder rekening."""
-    oid = parse_object_id(account_id, "id")
-    find_or_404(accounts_col, {"_id": oid}, "Rekening niet gevonden")
-    contracts_col.update_many({"accountId": oid}, {"$set": {"accountId": None}})
-    accounts_col.delete_one({"_id": oid})
+# Vaste lasten: contracten, verzekeringen en abonnementen. De rekeningen waarvan ze betaald
+# worden staan in routers/vermogen.py. De rekenregels (bedrag per maand, einddatum, opzegdeadline) staan in lasten.py.
 
 
 # ---------- Contracten ----------

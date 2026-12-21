@@ -61,6 +61,7 @@ export const BELASTING_SOORTEN = {
 export const BOX3_TYPES = {
   bank: { label: 'Bankrekening', meervoud: 'Bankrekeningen', van: 'Bank', bedrag: 'Saldo op 1 januari', eind: 'Saldo op 31 december' },
   investment: { label: 'Beleggingen', meervoud: 'Beleggingen', van: 'Broker of bank', bedrag: 'Waarde op 1 januari', eind: 'Waarde op 31 december' },
+  other: { label: 'Ander bezit', meervoud: 'Ander bezit', van: 'Waar', bedrag: 'Waarde op 1 januari', eind: 'Waarde op 31 december' },
   debt: { label: 'Schuld', meervoud: 'Schulden', van: 'Bij wie', bedrag: 'Stand op 1 januari', eind: 'Stand op 31 december' },
 }
 
@@ -69,11 +70,11 @@ export const BOX3_TYPES = {
 export const BOX3_VELDEN = [
   { veld: 'dividendTaxNl', label: 'Ingehouden dividendbelasting', types: ['investment'], aangifte: true, hint: 'Nederlandse; wordt verrekend met je belasting' },
   { veld: 'foreignTax', label: 'Buitenlandse bronbelasting', types: ['investment'], aangifte: true, hint: 'Op buitenlands dividend, als die apart op het overzicht staat' },
-  { veld: 'endValue', label: (type) => BOX3_TYPES[type].eind, types: ['bank', 'investment', 'debt'] },
+  { veld: 'endValue', label: (type) => BOX3_TYPES[type].eind, types: ['bank', 'investment', 'other', 'debt'] },
   { veld: 'dividends', label: 'Ontvangen dividend', types: ['investment'] },
-  { veld: 'interest', label: (type) => (type === 'debt' ? 'Betaalde rente' : 'Ontvangen rente'), types: ['bank', 'investment', 'debt'] },
-  { veld: 'deposits', label: 'Stortingen', types: ['bank', 'investment'] },
-  { veld: 'withdrawals', label: 'Opnames', types: ['bank', 'investment'] },
+  { veld: 'interest', label: (type) => ({ debt: 'Betaalde rente', other: 'Ontvangen rente of huur' }[type] ?? 'Ontvangen rente'), types: ['bank', 'investment', 'other', 'debt'] },
+  { veld: 'deposits', label: (type) => (type === 'other' ? 'Aankopen' : 'Stortingen'), types: ['bank', 'investment', 'other'] },
+  { veld: 'withdrawals', label: (type) => (type === 'other' ? 'Verkopen' : 'Opnames'), types: ['bank', 'investment', 'other'] },
 ]
 // Inkomen (box 1): loon of uitkering, of een eigen onderneming. Bij loon is het bedrag van de post
 // het fiscaal loon van de jaaropgave, bij een onderneming de winst (omzet min kosten, zonder btw).
@@ -225,6 +226,7 @@ const optellen = (posten, bedrag = (p) => p.amount) => {
 const INFO = {
   bank: 'Het saldo, zoals je het in de aangifte invult.',
   investment: 'De waarde, zoals je die in de aangifte invult.',
+  other: 'Bijvoorbeeld crypto, een tweede woning of uitgeleend geld.',
   debt: 'Telt af van je bezit (boven een drempel).',
   salary: 'Staat meestal al in de aangifte: controleer het met het fiscaal loon van je jaaropgave.',
   business: 'Omzet en kosten zonder btw, over het hele jaar.',

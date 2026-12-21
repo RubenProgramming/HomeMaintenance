@@ -77,7 +77,20 @@ ACCOUNTS_SCHEMA = {
         "required": ["name", "order"],
         "properties": {
             "name": {"bsonType": "string", "minLength": 1},
+            "type": {"enum": ["payment", "savings", "investment", "other", "debt", "home", "mortgage", "pension"]},
+            "provider": {"bsonType": ["string", "null"]},
+            "number": {"bsonType": ["string", "null"]},
             "last4": {"bsonType": ["string", "null"], "pattern": "^[0-9]{4}$"},
+            "closedAt": {"bsonType": ["date", "null"]},
+            "notes": {"bsonType": ["string", "null"]},
+            "balances": {
+                "bsonType": "array",
+                "items": {
+                    "bsonType": "object",
+                    "required": ["date", "amount"],
+                    "properties": {"date": {"bsonType": "date"}, "amount": {"bsonType": ["int", "long"], "minimum": 0}},
+                },
+            },
             "order": {"bsonType": ["int", "long"]},
         },
     }
@@ -147,7 +160,8 @@ TAX_ITEMS_SCHEMA = {
             "linked": {"bsonType": "bool"},
             "calculatedAmount": {"bsonType": ["int", "long", "null"]},
             "amountOverride": {"bsonType": "bool"},
-            "asset": {"enum": ["bank", "investment", "debt", None]},
+            "accountId": {"bsonType": ["objectId", "null"]},
+            "asset": {"enum": ["bank", "investment", "other", "debt", None]},
             "box3": {"bsonType": ["object", "null"]},
             "gift": {"bsonType": ["object", "null"]},
             "income": {"enum": ["salary", "business", None]},
@@ -272,4 +286,8 @@ def init_db():
     # Een contract uit Vaste lasten staat per jaar maar één keer bij Belasting
     tax_items_col.create_index(
         [("year", 1), ("contractId", 1)], unique=True, partialFilterExpression={"contractId": {"$type": "objectId"}}
+    )
+    # Een rekening uit Vermogen ook
+    tax_items_col.create_index(
+        [("year", 1), ("accountId", 1)], unique=True, partialFilterExpression={"accountId": {"$type": "objectId"}}
     )

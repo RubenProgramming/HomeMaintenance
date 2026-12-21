@@ -14,6 +14,7 @@ import { startKlaarAlsLeeg } from '../utils/start'
 // Formulier voor de belasting: pas laden als je het opent (zie ook de route in App.jsx)
 const PostSheet = lazy(() => import('./PostSheet'))
 const LoondienstSheet = lazy(() => import('./LoondienstSheet'))
+const RekeningSheet = lazy(() => import('./RekeningSheet'))
 import './AppShell.css'
 
 // Vier plekken: Mijn huis (je apparaten en wat er moet), Vaste lasten (contracten,
@@ -34,7 +35,7 @@ function AppShell() {
   const themaState = useThema()
   const [versie, setVersie] = useState(0)
   const navigate = useNavigate()
-  // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | 'contract' | 'loondienst' | 'belasting' | { taakVoor: apparaat }
+  // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | 'contract' | 'loondienst' | 'rekening' | 'belasting' | { taakVoor: apparaat }
   const [toevoegen, setToevoegen] = useState(null)
   const app = useMemo(
     () => ({
@@ -120,6 +121,11 @@ function AppShell() {
           {toevoegen === 'loondienst' && (
             <Suspense fallback={null}>
               <LoondienstSheet onOpgeslagen={() => navigate('/financien')} onSluit={sluitToevoegen} />
+            </Suspense>
+          )}
+          {toevoegen === 'rekening' && (
+            <Suspense fallback={null}>
+              <RekeningSheet onOpgeslagen={() => navigate('/financien/vermogen')} onSluit={sluitToevoegen} />
             </Suspense>
           )}
           {toevoegen === 'belasting' && (

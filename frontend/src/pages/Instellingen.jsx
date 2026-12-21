@@ -1,11 +1,11 @@
 import { useContext } from 'react'
+import { Link } from 'react-router'
 import { BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, WalletIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { ThemaContext } from '../ui/themaContext'
 import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
 import PushInstelling from '../ui/PushInstelling'
-import RekeningBeheer from '../ui/RekeningBeheer'
 import Melding from '../ui/Melding'
 import './Instellingen.css'
 
@@ -82,9 +82,9 @@ function Instellingen() {
       <section className="instelling" aria-labelledby="kop-rekeningen">
         <div className="instelling__uitleg">
           <h2 id="kop-rekeningen"><WalletIcon aria-hidden />Rekeningen</h2>
-          <p>Waarvan je vaste lasten betaald worden. Bij Vaste lasten zie je per rekening wat er elke maand af gaat.</p>
+          <p>Je rekeningen beheer je nu bij Financiën, samen met je beleggingen en schulden.</p>
         </div>
-        <RekeningBeheer toon={toon} />
+        <Link className="btn" to="/financien/vermogen">Naar Vermogen</Link>
       </section>
 
       <Melding melding={melding} sluit={sluit} />

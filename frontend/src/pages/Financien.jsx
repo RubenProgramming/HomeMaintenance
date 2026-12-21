@@ -17,6 +17,7 @@ import LoondienstSheet from '../ui/LoondienstSheet'
 import LoonOpbouw from '../ui/LoonOpbouw'
 import Melding from '../ui/Melding'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
+import Vermogen from '../ui/Vermogen'
 import '../ui/Lijst.css'
 import './VasteLasten.css' // tegels, rijen en het welkomstvak delen we met Vaste lasten
 import '../ui/Financien.css'
@@ -35,13 +36,7 @@ function Financien({ deel }) {
           <p>Voor als je 5% of meer van de aandelen in een bv hebt.</p>
         </section>
       )}
-      {deel === 'vermogen' && (
-        <section className="lasten__welkom">
-          <h2>Vermogen komt hierna</h2>
-          <p>Hier komen je rekeningen, beleggingen en schulden bij elkaar. Tot die tijd vul je de cijfers voor box 3 per jaar in bij Aangifte.</p>
-          <Link className="btn" to="/financien/aangifte?deel=box3">Naar box 3 in Aangifte</Link>
-        </section>
-      )}
+      {deel === 'vermogen' && <Vermogen />}
     </>
   )
 }

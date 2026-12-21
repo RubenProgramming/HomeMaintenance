@@ -37,7 +37,7 @@ Ontwerpkeuzes staan in `docs/ui-design.md`. Onderdelen met het label "Binnenkort
 wachten nog op backend-functionaliteit (zoek in de code op `binnenkort`).
 
 ## Tests
-De rekenregels voor vaste lasten, inkomen en belasting hebben tests (zonder database: de backend-tests
+De rekenregels voor vaste lasten, inkomen, vermogen en belasting hebben tests (zonder database: de backend-tests
 gebruiken mongomock, een MongoDB in het geheugen).
 ```powershell
 .venv\Scripts\Activate.ps1

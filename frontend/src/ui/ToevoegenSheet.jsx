@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
-import { BanknotesIcon, BriefcaseIcon, ClipboardDocumentCheckIcon, HomeModernIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
+import { BanknotesIcon, BriefcaseIcon, BuildingLibraryIcon, ClipboardDocumentCheckIcon, HomeModernIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
 import { getAssets, getLabels } from '../api'
 import { useApi } from '../hooks/useApi'
 import { ruimteTekst, ruimtesVan } from '../utils/ruimtes'
@@ -14,7 +14,7 @@ import './ToevoegenSheet.css'
 
 // De "+": eerst kiezen wat je wilt toevoegen. Zo kan een taak ook vanaf elk scherm,
 // zonder eerst naar het apparaat te navigeren.
-// onKies('rondgang' | 'taak' | 'contract' | 'loondienst' | 'belasting')
+// onKies('rondgang' | 'taak' | 'contract' | 'loondienst' | 'rekening' | 'belasting')
 function ToevoegenSheet({ onKies, onSluit }) {
   return (
     <Sheet titel="Toevoegen" onSluit={onSluit} focusVeld={false}>
@@ -48,6 +48,14 @@ function ToevoegenSheet({ onKies, onSluit }) {
           <span className="toevoegen__tekst">
             <strong>Loondienst</strong>
             <span>Je arbeidscontract: loon, vakantiegeld en pensioen</span>
+          </span>
+          <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
+        </button>
+        <button type="button" className="toevoegen__optie" onClick={() => onKies('rekening')}>
+          <BuildingLibraryIcon aria-hidden />
+          <span className="toevoegen__tekst">
+            <strong>Rekening, belegging of schuld</strong>
+            <span>Voor je vermogen en box 3</span>
           </span>
           <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
         </button>
