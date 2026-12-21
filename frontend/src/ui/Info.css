@@ -9,6 +9,8 @@
   color: var(--kl-tekst-zwak);
   cursor: pointer;
 }
+/* In een label: het icoontje maakt de regel niet hoger dan bij een veld ernaast */
+.veld__label .info__knop { margin: -2px 0; }
 .info__knop svg { width: 16px; height: 16px; }
 .info__knop:hover,
 .info__knop[aria-expanded='true'] { color: var(--kl-accent); }

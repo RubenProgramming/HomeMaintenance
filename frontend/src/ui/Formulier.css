@@ -1,22 +1,25 @@
-/* Formuliervelden: label boven het veld, foutmelding eronder */
-.velden { display: flex; flex-direction: column; gap: var(--r-4); }
-.velden__rij { display: grid; grid-template-columns: 1fr 1fr; gap: var(--r-3); }
+/* Formuliervelden: label boven het veld, foutmelding eronder. Slank: lage velden met een dunne
+   rand, en korte velden twee aan twee, ook op de telefoon. */
+.velden { display: flex; flex-direction: column; gap: 14px; }
+.velden__rij { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px var(--r-3); }
+.velden__rij > :only-child { grid-column: 1 / -1; }
 
-.veld { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.veld { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .veld__label {
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-vet);
+  font-weight: var(--gewicht-medium);
+  line-height: 20px;
 }
 .veld__label small { color: var(--kl-tekst-zwak); font-weight: var(--gewicht-normaal); }
 .veld__hint { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
 
 .invoer {
   width: 100%;
-  height: 44px;
-  padding: 0 var(--r-4);
+  height: var(--veld-hoogte);
+  padding: 0 var(--r-3);
   border: 1px solid var(--kl-rand);
-  border-radius: var(--hoek);
+  border-radius: var(--hoek-veld);
   background: var(--kl-vlak);
   color: var(--kl-tekst);
   font: inherit;
@@ -31,7 +34,18 @@
    zonder dit steekt het buiten het scherm en kun je de sheet opzij schuiven */
 input[type='date'].invoer { display: block; -webkit-appearance: none; appearance: none; text-align: left; }
 input[type='date'].invoer::-webkit-date-and-time-value { text-align: left; }
-textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4); line-height: 1.5; resize: vertical; }
+textarea.invoer { height: auto; min-height: 68px; padding: var(--r-2) var(--r-3); line-height: 1.45; resize: vertical; }
+/* Dropdown: eigen pijltje, zodat hij overal even hoog en strak is */
+select.invoer {
+  padding-right: 30px;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23927d6a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 12px;
+  text-overflow: ellipsis;
+}
 .invoer::placeholder { color: var(--kl-tekst-zwak); }
 .invoer:hover { border-color: var(--kl-rand-sterk); }
 .invoer:focus { outline: none; border-color: var(--kl-accent); box-shadow: 0 0 0 3px var(--kl-accent-zacht); }
@@ -40,13 +54,13 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
 .invoer-groep { position: relative; }
 .invoer-groep__voor {
   position: absolute;
-  left: var(--r-4);
+  left: var(--r-3);
   top: 50%;
   transform: translateY(-50%);
   color: var(--kl-tekst-zwak);
   pointer-events: none;
 }
-.invoer-groep .invoer { padding-left: 32px; }
+.invoer-groep .invoer { padding-left: 28px; }
 
 /* Specificaties: naam | waarde | verwijderen */
 .specs { display: flex; flex-direction: column; gap: var(--r-2); }
@@ -64,7 +78,7 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
 .ruimte-velden__lijst li + li { border-top: 1px solid var(--kl-rand); }
 
 /* Datum die meestal vandaag is: tekst + "andere dag" */
-.datum-veld { display: flex; align-items: center; gap: var(--r-3); min-height: 44px; }
+.datum-veld { display: flex; align-items: center; gap: var(--r-3); min-height: var(--veld-hoogte); }
 
 /* "Overnemen" van een eigen taak bij een ander apparaat */
 .overnemen {
@@ -84,12 +98,12 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
 /* Links bij een taak: icoon | adres + naam | verwijderen */
 .links-velden { display: flex; flex-direction: column; gap: var(--r-3); }
 .links-velden__rij { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--r-2); align-items: start; }
-.links-velden__icoon { width: 16px; height: 16px; margin-top: 14px; color: var(--kl-accent); }
+.links-velden__icoon { width: 16px; height: 16px; margin-top: 12px; color: var(--kl-accent); }
 .links-velden__invoer { display: flex; flex-direction: column; gap: var(--r-1); }
 .links-velden__toevoegen { align-self: flex-start; margin-left: calc(-1 * var(--r-3)); }
 
 /* Groep velden met een kopje (serif), gescheiden door een dunne lijn */
-.veldgroep { display: flex; flex-direction: column; gap: var(--r-3); margin: 0; padding: var(--r-4) 0 0; border: none; border-top: var(--rand); }
+.veldgroep { display: flex; flex-direction: column; gap: var(--r-3); margin: 0; padding: var(--r-3) 0 0; border: none; border-top: var(--rand); }
 .veldgroep__titel {
   padding: 0;
   margin-bottom: var(--r-1);
@@ -132,9 +146,8 @@ textarea.invoer { height: auto; min-height: 96px; padding: var(--r-3) var(--r-4)
 }
 
 @media (max-width: 767px) {
-  .invoer { height: 48px; font-size: 16px; } /* 16px: iOS zoomt dan niet in */
-  .keuze { height: 40px; }
-  .velden__rij { grid-template-columns: 1fr; }
+  .invoer { font-size: 16px; } /* 16px: iOS zoomt dan niet in */
+  .keuze { height: 36px; }
 }
 
 /* "Meer details": optionele velden ingeklapt */

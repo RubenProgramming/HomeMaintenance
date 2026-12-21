@@ -276,18 +276,23 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
             </div>
           )}
 
-          <div className="veld">
-            <span className="veld__label" id="post-soort">
-              Soort <Info label="Uitleg over deze soort">{info.hint}</Info>
-            </span>
-            <div className="keuzes" role="radiogroup" aria-labelledby="post-soort">
-              {Object.entries(BELASTING_SOORTEN).map(([id, { label, icoon: Icoon }]) => (
-                <button key={id} type="button" role="radio" aria-checked={form.kind === id} className="keuze keuze--icoon" onClick={() => kiesSoort(id)}>
-                  <Icoon aria-hidden />
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="velden__rij">
+            <label className="veld">
+              <span className="veld__label">
+                Soort <Info label="Uitleg over deze soort">{info.hint}</Info>
+              </span>
+              <select className="invoer" value={form.kind} onChange={(e) => kiesSoort(e.target.value)}>
+                {Object.entries(BELASTING_SOORTEN).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            {(box3 || inkomen) && (
+              <label className="veld">
+                <span className="veld__label">Type</span>
+                <select className="invoer" value={box3 ? form.asset : form.income} onChange={(e) => zet(box3 ? 'asset' : 'income', e.target.value)}>
+                  {Object.entries(box3 ? BOX3_TYPES : INKOMEN_TYPES).map(([id, { label, kort }]) => <option key={id} value={id}>{kort ?? label}</option>)}
+                </select>
+              </label>
+            )}
           </div>
 
           <label className="veld">
@@ -305,32 +310,6 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
               {info.voorbeelden.map((v) => <option key={v} value={v} />)}
             </datalist>
           </label>
-
-          {box3 && (
-            <div className="veld">
-              <span className="veld__label" id="post-type">Type</span>
-              <div className="keuzes" role="radiogroup" aria-labelledby="post-type">
-                {Object.entries(BOX3_TYPES).map(([id, { label }]) => (
-                  <button key={id} type="button" role="radio" aria-checked={form.asset === id} className="keuze" onClick={() => zet('asset', id)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {inkomen && (
-            <div className="veld">
-              <span className="veld__label" id="post-inkomen">Type</span>
-              <div className="keuzes" role="radiogroup" aria-labelledby="post-inkomen">
-                {Object.entries(INKOMEN_TYPES).map(([id, { label }]) => (
-                  <button key={id} type="button" role="radio" aria-checked={form.income === id} className="keuze" onClick={() => zet('income', id)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           <div className="velden__rij">
             <label className="veld">
@@ -362,18 +341,14 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                 <span>{winst !== null && winst < 0 ? 'Verlies' : 'Winst'}</span>
                 <strong className="cijfers">{winst === null ? '–' : euro(Math.abs(winst))}</strong>
               </p>
-              <div className="veld">
-                <span className="veld__label" id="post-vorm">
+              <label className="veld">
+                <span className="veld__label">
                   Opgeven als <Info>{ZZP_VORM[form.vorm].hint}</Info>
                 </span>
-                <div className="keuzes" role="radiogroup" aria-labelledby="post-vorm">
-                  {Object.entries(ZZP_VORM).map(([id, { label }]) => (
-                    <button key={id} type="button" role="radio" aria-checked={form.vorm === id} className="keuze" onClick={() => zet('vorm', id)}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                <select className="invoer" value={form.vorm} onChange={(e) => zet('vorm', e.target.value)}>
+                  {Object.entries(ZZP_VORM).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </label>
               <div className="velden__rij">
                 <label className="veld">
                   <span className="veld__label">KvK-nummer</span>
@@ -381,9 +356,8 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                 </label>
                 <label className="vink post-sheet__kor">
                   <input type="checkbox" checked={form.kor} onChange={(e) => zet('kor', e.target.checked)} />
-                  <span>
-                    KOR <Info>Kleineondernemersregeling: dan doe je geen btw-aangiftes.</Info>
-                  </span>
+                  <span>KOR</span>
+                  <Info>Kleineondernemersregeling: dan doe je geen btw-aangiftes.</Info>
                 </label>
               </div>
               <fieldset className="veld post-sheet__stukken">
@@ -438,18 +412,20 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           )}
 
           {inkomen && !zzp && (
-            <div className="veld">
-              <span className="veld__label" id="post-korting">
+            <label className="veld">
+              <span className="veld__label">
                 Loonheffingskorting <Info>Staat op de jaaropgave. Mag maar bij één werkgever of uitkering tegelijk.</Info>
               </span>
-              <div className="keuzes" role="radiogroup" aria-labelledby="post-korting">
-                {[[true, 'Ja'], [false, 'Nee'], [null, 'Weet ik niet']].map(([waarde, label]) => (
-                  <button key={label} type="button" role="radio" aria-checked={form.taxCredit === waarde} className="keuze" onClick={() => zet('taxCredit', waarde)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
+              <select
+                className="invoer"
+                value={form.taxCredit === null ? '' : String(form.taxCredit)}
+                onChange={(e) => zet('taxCredit', e.target.value === '' ? null : e.target.value === 'true')}
+              >
+                <option value="true">Ja</option>
+                <option value="false">Nee</option>
+                <option value="">Weet ik niet</option>
+              </select>
+            </label>
           )}
 
           {box3 && (() => {

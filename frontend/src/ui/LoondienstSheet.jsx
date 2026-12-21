@@ -140,18 +140,26 @@ function LoondienstSheet({ baan = null, contract = null, onOpgeslagen, onSluit }
               <input className="invoer" name="employer" value={form.employer} onChange={wijzig} required maxLength={80} />
             </label>
           )}
-          <label className="veld">
-            <span className="veld__label">Ingangsdatum</span>
-            <input className="invoer" type="date" name="since" value={form.since} onChange={wijzig} required />
-            {baan && !bewerken && <span className="veld__hint">Tot die dag blijft je huidige contract tellen.</span>}
-          </label>
-          {!baan && (
+          <div className="velden__rij">
             <label className="veld">
-              <span className="veld__label">In dienst sinds <small>(als dat eerder was)</small></span>
-              <input className="invoer" type="date" name="startDate" value={form.startDate} onChange={wijzig} />
-              <span className="veld__hint">Nodig om je eerste vakantiegeld goed te berekenen.</span>
+              <span className="veld__label">Ingangsdatum</span>
+              <input className="invoer" type="date" name="since" value={form.since} onChange={wijzig} required />
             </label>
-          )}
+            {baan ? (
+              <label className="veld">
+                <span className="veld__label">Laatste dag <Info>Alleen bij een tijdelijk contract, of als je uit dienst gaat.</Info></span>
+                <input className="invoer" type="date" name="until" value={form.until} onChange={wijzig} />
+              </label>
+            ) : (
+              <label className="veld">
+                <span className="veld__label">
+                  In dienst sinds <Info>Alleen als dat eerder was dan de ingangsdatum. Nodig om je eerste vakantiegeld goed te berekenen.</Info>
+                </span>
+                <input className="invoer" type="date" name="startDate" value={form.startDate} onChange={wijzig} />
+              </label>
+            )}
+          </div>
+          {baan && !bewerken && <span className="veld__hint">Tot de ingangsdatum blijft je huidige contract tellen.</span>}
 
           <div className="bedrag-rij">
             <GeldVeld
@@ -186,24 +194,28 @@ function LoondienstSheet({ baan = null, contract = null, onOpgeslagen, onSluit }
           </div>
 
           <MeerDetails
-            samenvatting="einddatum, 13e maand, uren"
-            open={Boolean(form.until || form.yearEndPct || (bewerken && form.hours))}
+            samenvatting={baan ? '13e maand, uren' : 'einddatum, 13e maand, uren'}
+            open={Boolean((!baan && form.until) || form.yearEndPct || (bewerken && form.hours))}
             key={lezen === 'klaar' ? 'gelezen' : 'leeg'}
           >
-            <label className="veld">
-              <span className="veld__label">Laatste dag <small>(tijdelijk contract of uit dienst)</small></span>
-              <input className="invoer" type="date" name="until" value={form.until} onChange={wijzig} />
-            </label>
-            <label className="veld">
-              <span className="veld__label">
-                Eindejaarsuitkering (%) <Info>Een percentage van je jaarloon, betaald in december. Een volle 13e maand is 8,33%.</Info>
-              </span>
-              <input className="invoer cijfers" inputMode="decimal" name="yearEndPct" value={form.yearEndPct} onChange={wijzig} placeholder="Geen" />
-            </label>
-            <label className="veld">
-              <span className="veld__label">Uren per week</span>
-              <input className="invoer cijfers" inputMode="decimal" name="hours" value={form.hours} onChange={wijzig} />
-            </label>
+            {!baan && (
+              <label className="veld">
+                <span className="veld__label">Laatste dag <small>(tijdelijk contract of uit dienst)</small></span>
+                <input className="invoer" type="date" name="until" value={form.until} onChange={wijzig} />
+              </label>
+            )}
+            <div className="velden__rij">
+              <label className="veld">
+                <span className="veld__label">
+                  13e maand (%) <Info>Of een andere eindejaarsuitkering: een percentage van je jaarloon, betaald in december. Een volle 13e maand is 8,33%.</Info>
+                </span>
+                <input className="invoer cijfers" inputMode="decimal" name="yearEndPct" value={form.yearEndPct} onChange={wijzig} placeholder="Geen" />
+              </label>
+              <label className="veld">
+                <span className="veld__label">Uren per week</span>
+                <input className="invoer cijfers" inputMode="decimal" name="hours" value={form.hours} onChange={wijzig} />
+              </label>
+            </div>
             {!baan && (
               <label className="veld">
                 <span className="veld__label">Notities</span>

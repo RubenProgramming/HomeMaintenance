@@ -40,5 +40,5 @@
 @media (max-width: 767px) {
   .ruimtes { grid-template-columns: 1fr 1fr; }
   .ruimte { height: 52px; }
-  .rondgang__invoer .btn { height: 48px; }
+  .rondgang__invoer .btn { height: var(--veld-hoogte); }
 }

@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   gap: var(--r-3);
-  padding: var(--r-3) var(--r-4);
+  padding: var(--r-2) var(--r-3);
   border: 1px dashed var(--kl-rand-sterk);
   border-radius: var(--hoek);
   background: var(--kl-accent-zacht);
@@ -20,7 +20,7 @@
 }
 .polis__tekst svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--kl-accent); }
 .polis__tekst strong { overflow-wrap: anywhere; }
-.polis .btn { flex: none; }
+.polis .btn { flex: none; height: 36px; }
 
 /* Claude is aan het lezen: het icoon pulseert rustig */
 .polis__bezig { animation: polis-adem 1.4s ease-in-out infinite; }
@@ -32,4 +32,4 @@ label.overnemen { cursor: pointer; }
 label.overnemen input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--kl-accent); }
 
 /* Bedrag en "per maand" naast elkaar, ook op mobiel */
-.bedrag-rij { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: var(--r-2); align-items: end; }
+.bedrag-rij { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 140px); gap: var(--r-2); align-items: end; }
