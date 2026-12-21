@@ -282,3 +282,36 @@ export const leesPostDocument = (id, fileId, opnieuw = false) =>
 
 // Alles van een jaar als ZIP: per soort een map met de documenten, plus overzicht.csv
 export const belastingZipUrl = (jaar) => `${BASIS}/tax/years/${jaar}/zip`
+
+// ---------- Inkomen (routers/inkomen.py) ----------
+
+// Loondienst met wat het in dit jaar oplevert: { year, jobs, total, net }. Bedragen in centen.
+// net = schatting ({ tax, year, holiday }), of null zonder tarieven voor dat jaar.
+export const getInkomen = (jaar) => verzoek(`/income?year=${jaar}`)
+// baan: { employer, startDate, notes, term: { since, salary, per, ... } }
+export const createBaan = (baan) => verzoek('/jobs', { methode: 'POST', body: baan })
+export const updateBaan = (id, wijzigingen) => verzoek(`/jobs/${id}`, { methode: 'PATCH', body: wijzigingen })
+// Echt weg, met alle contracten en documenten
+export const deleteBaan = (id) => verzoek(`/jobs/${id}`, { methode: 'DELETE' })
+
+// Contracten van een baan, elk met een ingangsdatum. Alle drie geven de baan terug.
+export const createLoonContract = (baanId, contract) => verzoek(`/jobs/${baanId}/terms`, { methode: 'POST', body: contract })
+export const updateLoonContract = (baanId, id, contract) => verzoek(`/jobs/${baanId}/terms/${id}`, { methode: 'PUT', body: contract })
+export const deleteLoonContract = (baanId, id) => verzoek(`/jobs/${baanId}/terms/${id}`, { methode: 'DELETE' })
+
+// Claude leest een arbeidscontract (PDF) voor het formulier; er wordt niets opgeslagen.
+export function leesArbeidscontract(bestand) {
+  const formulier = new FormData()
+  formulier.append('bestand', bestand)
+  return verzoek('/jobs/lezen', { methode: 'POST', body: formulier })
+}
+export function addLoonDocument(baanId, id, bestand) {
+  const formulier = new FormData()
+  formulier.append('bestand', bestand)
+  return verzoek(`/jobs/${baanId}/terms/${id}/document`, { methode: 'POST', body: formulier })
+}
+export async function getLoonDocumentPdf(baanId, id) {
+  const response = await fetch(`${BASIS}/jobs/${baanId}/terms/${id}/document`)
+  if (!response.ok) throw new Error(response.status === 404 ? 'Geen document bij dit contract' : `Server gaf ${response.status}`)
+  return response.arrayBuffer()
+}

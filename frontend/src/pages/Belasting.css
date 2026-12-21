@@ -3,8 +3,6 @@
    (totaalkaart, labels en rijen komen uit VasteLasten.css)
    ============================================================ */
 
-.belasting__jaren { margin-bottom: var(--r-5); }
-
 /* Tabs: de onderdelen van de aangifte, elk met hoeveel er binnen is */
 .belasting__delen { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--r-2); margin-bottom: var(--r-3); }
 .belasting__deel {

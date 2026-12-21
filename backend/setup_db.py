@@ -157,6 +157,34 @@ TAX_ITEMS_SCHEMA = {
     }
 }
 
+JOBS_SCHEMA = {
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["employer", "terms"],
+        "properties": {
+            "employer": {"bsonType": "string", "minLength": 1},
+            "startDate": {"bsonType": ["date", "null"]},
+            "notes": {"bsonType": ["string", "null"]},
+            "terms": {
+                "bsonType": "array",
+                "minItems": 1,
+                "items": {
+                    "bsonType": "object",
+                    "required": ["id", "since", "salary", "per"],
+                    "properties": {
+                        "since": {"bsonType": "date"},
+                        "until": {"bsonType": ["date", "null"]},
+                        "salary": {"bsonType": ["int", "long"], "minimum": 0},
+                        "per": {"enum": ["month", "4weeks"]},
+                        "document": {"bsonType": ["object", "null"]},
+                    },
+                },
+            },
+            "bonuses": {"bsonType": "array"},
+        },
+    }
+}
+
 # Waarmee de categorieën van vaste lasten beginnen. Daarna beheer je ze zelf via Instellingen.
 STANDAARD_CATEGORIEEN_LASTEN = [
     "Wonen", "Energie", "Water", "Internet & telefoon", "Verzekeringen", "Zorg", "Vervoer", "Abonnementen", "Overig",
@@ -207,6 +235,7 @@ def init_db():
     apply_schema("accounts", ACCOUNTS_SCHEMA)
     apply_schema("contracts", CONTRACTS_SCHEMA)
     apply_schema("tax_items", TAX_ITEMS_SCHEMA)
+    apply_schema("jobs", JOBS_SCHEMA)
 
     # Uniek, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet
     rooms_col.create_index("name", unique=True, collation=NAAM_COLLATIE)

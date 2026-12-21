@@ -79,7 +79,7 @@ export const BOX3_VELDEN = [
 // het fiscaal loon van de jaaropgave, bij een onderneming de winst (omzet min kosten, zonder btw).
 export const INKOMEN_TYPES = {
   salary: { label: 'Loon of uitkering', meervoud: 'Loon en uitkeringen', van: 'Werkgever of instantie' },
-  business: { label: 'Eigen onderneming (ZZP)', meervoud: 'Eigen onderneming', van: 'Bedrijfsnaam' },
+  business: { label: 'Eigen onderneming (ZZP)', kort: 'ZZP', meervoud: 'Eigen onderneming', van: 'Bedrijfsnaam' },
 }
 export const inkomenType = (post) => post.income ?? 'salary'
 export const ZZP_VORM = {

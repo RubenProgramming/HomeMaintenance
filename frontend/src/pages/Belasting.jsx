@@ -9,6 +9,8 @@ import { AppContext } from '../ui/appContext'
 import { euro } from '../utils/geld'
 import { ACCEPTEER, aangifteGroepen, delenOverzicht, metTeken, standaardJaar, verzamelJaar, voorbereiden } from '../utils/belasting'
 import Kopieer from '../ui/Kopieer'
+import FinancienTabs from '../ui/FinancienTabs'
+import JaarKeuze from '../ui/JaarKeuze'
 import Kop from '../ui/Kop'
 import PostPaneel from '../ui/PostPaneel'
 import PostSheet from '../ui/PostSheet'
@@ -54,22 +56,25 @@ function Belasting() {
   const jaren = data ? [...new Set([...data.jaren, jaar])].sort((a, b) => b - a) : [jaar]
 
   const kop = (
-    <Kop titel="Belasting" onder={`Belastingjaar ${jaar} · aangifte in ${jaar + 1}`}>
-      <button type="button" className="btn belasting__nieuw-knop" onClick={() => setFormulier({})}>
-        <PlusIcon aria-hidden />
-        Post toevoegen
-      </button>
-    </Kop>
+    <>
+      <Kop titel="Financiën">
+        <button type="button" className="btn belasting__nieuw-knop" onClick={() => setFormulier({})}>
+          <PlusIcon aria-hidden />
+          Post toevoegen
+        </button>
+      </Kop>
+      <FinancienTabs />
+    </>
   )
 
   const jaarKiezer = (
-    <div className="keuzes belasting__jaren" role="radiogroup" aria-label="Belastingjaar">
-      {jaren.map((j) => (
-        <button key={j} type="button" role="radio" aria-checked={j === jaar} className="keuze" onClick={() => setParams({ jaar: j, ...(params.get('deel') && { deel: params.get('deel') }) }, { replace: true })}>
-          {j}
-        </button>
-      ))}
-    </div>
+    <JaarKeuze
+      label="Belastingjaar"
+      jaren={jaren}
+      jaar={jaar}
+      onKies={(j) => setParams({ jaar: j, ...(params.get('deel') && { deel: params.get('deel') }) }, { replace: true })}
+      uitleg={`Aangifte in ${jaar + 1}`}
+    />
   )
 
   const formulierSheet = formulier && (

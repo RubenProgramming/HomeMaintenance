@@ -196,7 +196,7 @@ def belasting_bericht(dag) -> tuple[str, dict] | None:
     sleutel, titel, tekst = gevonden
     if sleutel in (instellingen_col.find_one({"_id": "belasting"}) or {}).get("notified", []):
         return None
-    return sleutel, {"titel": titel, "tekst": tekst, "url": "/belasting", "tag": "belasting"}
+    return sleutel, {"titel": titel, "tekst": tekst, "url": "/financien/aangifte", "tag": "belasting"}
 
 
 @router.post("/push/dagelijks")
