@@ -180,7 +180,11 @@ Voor **Onderhoud voorstellen** (Claude haalt onderhoud, merk, model en specifica
 is een API-sleutel van Anthropic nodig. Die staat los van een Claude Pro-abonnement.
 Dezelfde sleutel gebruikt **Uit polis invullen** bij Vaste lasten: Claude leest een polis of
 contract (PDF) en vult het formulier in. Het document zelf bewaren werkt ook zonder sleutel.
-En bij **Belasting**: Claude leest een jaaropgave, kwitantie of foto daarvan en vult de post in.
+En bij **Financiën**: Claude leest een arbeidscontract (PDF) en vult je loondienst in, en leest een
+jaaropgave, kwitantie of foto daarvan voor de aangifte.
+
+Elk jaar in december: zet de nieuwe tarieven en heffingskortingen van belastingdienst.nl in
+`TARIEVEN` (`backend/inkomen.py`). Zonder die cijfers toont de app voor dat jaar geen netto.
 
 1. Ga naar **console.anthropic.com**, maak een account en zet onder **Billing** wat tegoed
    (een paar euro is genoeg: één handleiding kost met Sonnet ongeveer € 0,05–0,10).

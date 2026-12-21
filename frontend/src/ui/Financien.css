@@ -1,0 +1,49 @@
+/* Financiën: tabs, jaarkeuze en het jaaroverzicht van je inkomen */
+.financien-tabs {
+  display: flex;
+  max-width: 520px;
+  margin-bottom: var(--r-5);
+  padding: 3px;
+  border-radius: var(--hoek-pil);
+  background: var(--kl-vlak-actief);
+}
+.financien-tabs__tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border-radius: var(--hoek-pil);
+  color: var(--kl-tekst-gedempt);
+  font-size: var(--tekst-sm);
+  font-weight: var(--gewicht-vet);
+  text-decoration: none;
+}
+.financien-tabs__tab:hover { color: var(--kl-tekst); text-decoration: none; }
+.financien-tabs__tab.active { background: var(--kl-vlak); color: var(--kl-tekst); box-shadow: var(--schaduw-kaart); }
+
+.jaar-keuze { display: flex; align-items: center; gap: var(--r-3); margin-bottom: var(--r-4); color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.jaar-keuze .invoer { width: 110px; }
+
+.inkomen__toevoegen { margin-top: var(--r-3); }
+.inkomen__kop { margin: var(--r-6) 0 var(--r-2); font-family: var(--font-kop); font-size: var(--tekst-lg); font-weight: 500; }
+.inkomen__uitleg { margin: 0; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.inkomen__uitleg a { white-space: nowrap; }
+
+/* Opbouw van het jaar: regels met een bedrag rechts, totalen vet */
+.opbouw { margin: 0; padding: var(--r-1) var(--r-4); border-radius: var(--hoek-groot); background: var(--kl-vlak); box-shadow: var(--schaduw-kaart); }
+.opbouw > div { display: flex; align-items: center; justify-content: space-between; gap: var(--r-3); min-height: 44px; }
+.opbouw > div + div { border-top: var(--rand); }
+.opbouw dt { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--r-1); }
+.opbouw dt small { color: var(--kl-tekst-zwak); }
+.opbouw dd { flex: none; margin: 0; }
+.opbouw__totaal { font-weight: var(--gewicht-vet); }
+.contract .opbouw { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* Contracten en bonussen in het paneel */
+.loon__lijst { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.loon__lijst li { display: flex; align-items: center; gap: var(--r-2); min-height: 52px; border-bottom: var(--rand); font-size: var(--tekst-sm); }
+.loon__regel { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.loon__regel strong { font-weight: var(--gewicht-medium); }
+.loon__regel span { color: var(--kl-tekst-zwak); }
+.loon__leeg { margin: 0; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }

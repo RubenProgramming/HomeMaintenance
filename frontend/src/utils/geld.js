@@ -11,7 +11,7 @@ export function euro(centen, { rond = false } = {}) {
   return (rond ? EURO_ROND : EURO).format(centen / 100)
 }
 
-// Wat je intypt → centen. "142,95", "142.95", "€ 1.234,50", "15" → 14295, 14295, 123450, 1500.
+// Wat je intypt → centen. "142,95", "142.95", "€ 1.234,50", "3.250", "15" → 14295, 14295, 123450, 325000, 1500.
 // null als het geen bedrag is.
 export function naarCenten(tekst) {
   let t = String(tekst ?? '').replace(/[€\s]/g, '')
@@ -19,6 +19,8 @@ export function naarCenten(tekst) {
   // Komma én punt: de laatste is het decimaalteken ("1.234,50" of "1,234.50")
   if (t.includes(',') && t.includes('.')) {
     t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(t)) {
+    t = t.replace(/\./g, '') // "3.250" is drieduizend: een bedrag heeft nooit drie cijfers achter de komma
   } else {
     t = t.replace(',', '.')
   }

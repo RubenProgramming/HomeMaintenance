@@ -19,6 +19,7 @@ contract_categories_col = db["contract_categories"]  # categorieën van vaste la
 accounts_col = db["accounts"]     # rekeningen (vaste lasten)
 contracts_col = db["contracts"]   # contracten, verzekeringen en abonnementen
 tax_items_col = db["tax_items"]   # stukken voor de belastingaangifte, per jaar
+jobs_col = db["jobs"]             # loondienst: contracten per ingangsdatum en bonussen
 # Geüploade handleidingen (PDF). GridFS knipt grote bestanden in stukken, zodat ze in MongoDB passen.
 handleidingen = GridFSBucket(db, bucket_name="handleidingen")
 # Polissen en contracten bij vaste lasten (PDF)
