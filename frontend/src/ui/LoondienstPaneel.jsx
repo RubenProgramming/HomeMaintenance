@@ -10,7 +10,7 @@ import KleinFormulier from './KleinFormulier'
 import LoondienstSheet from './LoondienstSheet'
 import LoonOpbouw from './LoonOpbouw'
 import Popmenu from './Popmenu'
-import Sheet from './Sheet'
+import DetailPagina from './DetailPagina'
 import './Formulier.css'
 import './ContractPaneel.css'
 import './Financien.css'
@@ -19,8 +19,8 @@ const DocumentLezer = lazy(() => import('./HandleidingLezer'))
 const MAX_MB = 30
 
 // Eén werkgever: het loon van nu, de opbouw van het gekozen jaar, de contracten en de bonussen.
-// Props: baan, jaar, onGewijzigd(tekst?), onSluit
-function LoondienstPaneel({ baan, jaar, onGewijzigd, onSluit }) {
+// Props: baan, jaar, onGewijzigd(tekst?), terug: [adres, naam]
+function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
   const [sheet, setSheet] = useState(null) // null | 'contract' | 'bonus' | 'baan' | { contract }
   const [lezer, setLezer] = useState(null) // contract waarvan het document open is
   const [uploadVoor, setUploadVoor] = useState(null)
@@ -71,7 +71,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, onSluit }) {
 
   return (
     <>
-      <Sheet titel={baan.employer} onSluit={onSluit} focusVeld={false}>
+      <DetailPagina titel={baan.employer} terug={terug}>
         {({ sluit }) => (
           <div className="contract">
             <section className="contract__bedrag">
@@ -185,7 +185,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, onSluit }) {
             </div>
           </div>
         )}
-      </Sheet>
+      </DetailPagina>
 
       {(sheet === 'contract' || sheet?.contract) && (
         <LoondienstSheet

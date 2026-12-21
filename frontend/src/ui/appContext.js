@@ -6,4 +6,5 @@ import { createContext } from 'react'
 // - ververs(): versie ophogen
 // - openToevoegen(): de "+": kiezen tussen apparaten of een taak toevoegen
 // - openTaakVoor(apparaat): meteen het formulier "Taak toevoegen" voor dit apparaat
-export const AppContext = createContext({ versie: 0, ververs: () => {}, openToevoegen: () => {}, openTaakVoor: () => {} })
+// - verborgen, wisselVerborgen(): bedragen bij Mijn financiën verbergen (het oogje)
+export const AppContext = createContext({ versie: 0, ververs: () => {}, openToevoegen: () => {}, openTaakVoor: () => {}, verborgen: false, wisselVerborgen: () => {} })

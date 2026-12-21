@@ -1,6 +1,4 @@
 /* Invullijst voor de aangifte: vakken met een bedrag om te kopiëren */
-.invul__terug { margin: calc(-1 * var(--r-2)) 0 var(--r-2) calc(-1 * var(--r-3)); }
-.invul__titel { margin: 0 0 var(--r-3); font-family: var(--font-kop); font-size: var(--tekst-2xl); font-weight: 500; }
 .invul__stand { display: flex; flex-direction: column; gap: var(--r-1); padding: var(--r-3) var(--r-4); border: var(--rand); border-radius: var(--hoek-groot); background: var(--kl-vlak); font-size: var(--tekst-sm); }
 .invul__stand span { color: var(--kl-tekst-gedempt); }
 .invul__stand a { display: inline-flex; align-items: center; gap: var(--r-1); }

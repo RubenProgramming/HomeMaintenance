@@ -53,7 +53,7 @@
 }
 .balk__item svg { width: 18px; height: 18px; }
 .balk__item:hover { color: var(--kl-tekst); background: var(--kl-vlak-hover); text-decoration: none; }
-.balk__item.active { color: var(--kl-tekst); background: var(--kl-vlak-actief); }
+.balk__item[aria-current] { color: var(--kl-tekst); background: var(--kl-vlak-actief); }
 .balk__menu .btn { margin-left: var(--r-2); }
 
 /* ---------- Tabbalk (mobiel): zwevende pil ---------- */
@@ -72,12 +72,11 @@
     bottom: calc(env(safe-area-inset-bottom) + var(--r-3));
     z-index: 30;
     display: grid;
-    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: var(--r-1);
-    align-items: center;
-    width: min(420px, calc(100vw - 2 * var(--r-4)));
+    width: min(380px, calc(100vw - 2 * var(--r-4)));
     height: var(--tabbalk-hoogte);
-    padding: 0 var(--r-2);
+    padding: 6px;
     border-radius: var(--hoek-pil);
     background: var(--kl-balk);
     box-shadow: var(--schaduw-zweef);
@@ -85,30 +84,16 @@
   }
   .tabbalk__item {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 2px;
+    justify-content: center;
+    gap: var(--r-2);
+    border-radius: var(--hoek-pil);
     color: var(--kl-balk-zacht);
-    font-size: 11px;
+    font-size: 14px;
     font-weight: var(--gewicht-vet);
     text-decoration: none;
   }
   .tabbalk__item svg { width: 22px; height: 22px; }
-  .tabbalk__item.active { color: var(--kl-balk-tekst); }
+  .tabbalk__item[aria-current] { background: color-mix(in srgb, var(--kl-balk-tekst) 15%, transparent); color: var(--kl-balk-tekst); }
   .tabbalk__item:hover { text-decoration: none; }
-
-  .tabbalk__plus {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border: none;
-    border-radius: 50%;
-    background: var(--kl-accent);
-    color: var(--kl-accent-tekst);
-    cursor: pointer;
-    transition: transform var(--duur-snel) var(--curve-veer);
-  }
-  .tabbalk__plus svg { width: 26px; height: 26px; stroke-width: 2; }
-  .tabbalk__plus:active { transform: scale(0.92); }
 }

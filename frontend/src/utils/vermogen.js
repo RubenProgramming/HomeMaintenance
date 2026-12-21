@@ -13,12 +13,12 @@ export const REKENING_SOORTEN = {
   other: { label: 'Ander bezit', groep: 'bezit', van: 'Waar', einde: 'Verkocht op', box3: true },
   debt: { label: 'Schuld', groep: 'schulden', van: 'Bij wie', einde: 'Afgelost op', box3: true, uitleg: 'Bijvoorbeeld een studieschuld of lening. Je hypotheek heeft een eigen soort.' },
   home: { label: 'Eigen woning', groep: 'huis', van: null, einde: 'Verkocht op', box3: false, uitleg: 'Het huis waar je woont. Telt mee in je vermogen, maar hoort niet in box 3. Gebruik bijvoorbeeld de WOZ-waarde.' },
-  mortgage: { label: 'Hypotheek', groep: 'huis', van: 'Geldverstrekker', einde: 'Afgelost op', box3: false, uitleg: 'De hypotheek van je eigen woning: wat er nog open staat. Hoort niet in box 3.' },
+  mortgage: { label: 'Hypotheek', groep: 'schulden', van: 'Geldverstrekker', einde: 'Afgelost op', box3: false, uitleg: 'De hypotheek van je eigen woning: wat er nog open staat. Hoort niet in box 3.' },
   pension: { label: 'Lijfrente of pensioen', groep: 'pensioen', van: 'Bank of verzekeraar', einde: 'Gestopt op', box3: false, uitleg: 'Een lijfrenterekening of pensioenbelegging. Telt mee in je vermogen, maar hoort niet in box 3.' },
 }
 
-const GROEPEN = [
-  ['bank', 'Bankrekeningen'],
+export const GROEPEN = [
+  ['bank', 'Rekeningen'],
   ['beleggingen', 'Beleggingen'],
   ['pensioen', 'Lijfrente en pensioen'],
   ['huis', 'Eigen woning'],
@@ -44,6 +44,16 @@ export function vermogenGroepen(rekeningen, nu = new Date()) {
     const bekend = van.map(bijdrage).filter((b) => b !== null)
     return { id, label, rekeningen: van, totaal: bekend.length ? bekend.reduce((t, b) => t + b, 0) : null }
   }).filter((g) => g.rekeningen.length > 0)
+}
+
+// Rekeningen waarvan de stand meer dan een half jaar oud is: die laten het totaal actueler lijken
+// dan het is. Oudste eerst.
+export function oudeStanden(rekeningen, nu = new Date()) {
+  const grens = new Date(nu)
+  grens.setMonth(grens.getMonth() - 6)
+  return rekeningen
+    .filter((r) => !isDicht(r, nu) && r.current && new Date(r.current.date) < grens)
+    .sort((a, b) => new Date(a.current.date) - new Date(b.current.date))
 }
 
 // Verschil tussen nu en 1 januari. null als er dan of nu een stand ontbreekt: dan zou het

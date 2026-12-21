@@ -1,0 +1,16 @@
+/* Eén rekening, werkgever of contract als pagina: de onderdelen als kaarten op het papier */
+.detail { max-width: 640px; }
+.detail .contract__bedrag { padding: 0; background: none; }
+.detail .contract__bedrag-groot { font-size: 2.5rem; }
+.detail .contract > section:not(.contract__bedrag),
+.detail .contract > .contract__gegevens {
+  padding: var(--r-4);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
+}
+.detail .contract > .contract__gegevens { padding-block: var(--r-2); }
+.detail .contract__gegevens > div:last-child,
+.detail .loon__lijst li:last-child,
+.detail .contract__prijzen li:last-child { border-bottom: none; }
+.detail .contract > .btn { align-self: flex-start; }

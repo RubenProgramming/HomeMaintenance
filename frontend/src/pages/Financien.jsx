@@ -1,166 +1,98 @@
-import { useContext, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { BriefcaseIcon, PlusIcon } from '@heroicons/react/24/outline'
-import { getInkomen } from '../api'
+import { useContext } from 'react'
+import { Link } from 'react-router'
+import { BanknotesIcon, BriefcaseIcon, ChartPieIcon, DocumentCheckIcon } from '@heroicons/react/24/outline'
+import { getContracten, getInkomen, getPosten, getVermogen } from '../api'
 import { useApi } from '../hooks/useApi'
-import { useMelding } from '../hooks/useMelding'
+import { standaardJaar } from '../utils/belasting'
+import { euro, loopt } from '../utils/geld'
 import { AppContext } from '../ui/appContext'
-import { dagenTot, euro } from '../utils/geld'
-import { formatDatum } from '../utils/datum'
-import { betaaldIn, loonTekst } from '../utils/loon'
-import FinancienTabs from '../ui/FinancienTabs'
-import Info from '../ui/Info'
-import JaarKeuze from '../ui/JaarKeuze'
-import Kop from '../ui/Kop'
-import LoondienstPaneel from '../ui/LoondienstPaneel'
-import LoondienstSheet from '../ui/LoondienstSheet'
-import LoonOpbouw from '../ui/LoonOpbouw'
-import Melding from '../ui/Melding'
+import FinKop from '../ui/FinKop'
+import FinTegel from '../ui/FinTegel'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
-import Vermogen from '../ui/Vermogen'
-import '../ui/Lijst.css'
-import './VasteLasten.css' // tegels, rijen en het welkomstvak delen we met Vaste lasten
-import '../ui/Financien.css'
 
-// Financiën: de plek waar je instelt wat je hebt. Per deel een tab; Aangifte (per belastingjaar
-// de stukken en cijfers) is een eigen pagina: pages/Belasting.jsx.
-function Financien({ deel }) {
-  return (
-    <>
-      <Kop titel="Financiën" />
-      <FinancienTabs />
-      {deel === 'inkomen' && <Inkomen />}
-      {deel === 'box2' && (
-        <section className="lasten__welkom">
-          <h2>Box 2 komt binnenkort</h2>
-          <p>Voor als je 5% of meer van de aandelen in een bv hebt.</p>
-        </section>
-      )}
-      {deel === 'vermogen' && <Vermogen />}
-    </>
-  )
-}
+const VANDAAG = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
+const rond = (centen) => euro(centen, { rond: true })
 
-// Inkomen (box 1): je loondienst(en) en wat die in een jaar opleveren.
-function Inkomen() {
+// Mijn financiën: per plek een tegel met het belangrijkste cijfer. Tik om erin te gaan.
+function Financien() {
   const { versie } = useContext(AppContext)
-  const { melding, toon, sluit } = useMelding()
-  const [params, setParams] = useSearchParams()
-  const ditJaar = new Date().getFullYear()
-  const jaren = [ditJaar + 1, ditJaar, ditJaar - 1]
-  const jaar = jaren.includes(Number(params.get('jaar'))) ? Number(params.get('jaar')) : ditJaar
-  const [paneelId, setPaneelId] = useState(null)
-  const [nieuw, setNieuw] = useState(false)
-
-  const { data, traag, fout, herlaad } = useApi(() => getInkomen(jaar), `${versie}-${jaar}`, { bewaar: `inkomen:${jaar}` })
-
-  function gewijzigd(tekst) {
-    herlaad()
-    if (tekst) toon({ tekst })
-  }
-
-  const formulier = nieuw && <LoondienstSheet onOpgeslagen={(_, tekst) => gewijzigd(tekst)} onSluit={() => setNieuw(false)} />
-
-  if (fout && !data) return <LijstFout melding={fout} opnieuw={herlaad} />
-  if (!data) return traag && <LijstLaden rijen={3} />
-
-  const paneelBaan = data.jobs.find((b) => b._id === paneelId)
-  const verder = (
-    <p className="inkomen__uitleg">
-      ZZP-cijfers, je woning en aftrekposten staan bij <Link to={`/financien/aangifte?jaar=${Math.min(jaar, ditJaar)}`}>Aangifte</Link>.
-    </p>
+  const aangifteJaar = standaardJaar()
+  const { data, traag, fout, herlaad } = useApi(
+    async () => {
+      const [inkomen, contracten, vermogen] = await Promise.all([getInkomen(new Date().getFullYear()), getContracten(), getVermogen()])
+      // Na Vermogen: dat zet eerst de rekeningen klaar bij Aangifte
+      return { inkomen, contracten, vermogen, posten: await getPosten(aangifteJaar) }
+    },
+    versie,
+    { bewaar: 'financien' },
   )
 
   return (
     <>
-      {data.jobs.length === 0 ? (
-        <>
-          <section className="lasten__welkom">
-            <BriefcaseIcon aria-hidden />
-            <h2>Wat verdien je dit jaar?</h2>
-            <p>Voeg je arbeidscontract toe. Je ziet dan je verwachte jaarloon en hoeveel vakantiegeld je krijgt.</p>
-            <button type="button" className="btn btn--primair btn--groot" onClick={() => setNieuw(true)}>
-              <PlusIcon aria-hidden />
-              Loondienst toevoegen
-            </button>
-          </section>
-          <div className="inkomen__toevoegen">{verder}</div>
-        </>
-      ) : (
-        <>
-          <JaarKeuze jaren={jaren} jaar={jaar} onKies={(j) => setParams({ jaar: j }, { replace: true })} uitleg="Verwacht, op basis van je contracten" />
-          <section className="lasten__tegels" aria-label={`Verwacht in ${jaar}`}>
-            <div className="lasten__tegel">
-              <span>Bruto in {jaar}</span>
-              <strong className="cijfers">{euro(data.total.gross, { rond: true })}</strong>
-              {data.net && <span className="cijfers">± {euro(data.net.year, { rond: true })} netto</span>}
-            </div>
-            <div className="lasten__tegel">
-              <span>
-                Vakantiegeld{' '}
-                <Info>
-                  Over de 12 maanden vóór de uitbetaling. Je werkgever kan een iets andere periode gebruiken.
-                  Netto is een schatting: de definitieve belasting volgt uit je aangifte.
-                </Info>
-              </span>
-              <strong className="cijfers">{euro(data.total.holiday, { rond: true })}</strong>
-              {data.net && data.total.holiday > 0 && <span className="cijfers">± {euro(data.net.holiday, { rond: true })} netto</span>}
-            </div>
-          </section>
-
-          <div className="lijst">
-            {data.jobs.map((b, i) => <BaanRij key={b._id} baan={b} index={i} jaar={jaar} onOpen={() => setPaneelId(b._id)} />)}
-          </div>
-          <button type="button" className="btn btn--stil inkomen__toevoegen" onClick={() => setNieuw(true)}>
-            <PlusIcon aria-hidden />
-            Loondienst toevoegen
-          </button>
-
-          {data.total.gross > 0 && (
-            <>
-              <h2 className="inkomen__kop">Opbouw van {jaar}</h2>
-              <LoonOpbouw
-                totaal={data.total}
-                vakantie={data.jobs.length === 1 ? betaaldIn(data.jobs[0].year.months, 'holiday') : null}
-                net={data.net}
-              />
-            </>
-          )}
-          <div className="inkomen__toevoegen">{verder}</div>
-        </>
-      )}
-
-      {paneelBaan && <LoondienstPaneel key={paneelBaan._id} baan={paneelBaan} jaar={jaar} onGewijzigd={gewijzigd} onSluit={() => setPaneelId(null)} />}
-      {formulier}
-      <Melding melding={melding} sluit={sluit} />
+      <FinKop titel="Mijn financiën" boven={VANDAAG.format(new Date())} />
+      {data ? <Tegels {...data} jaar={aangifteJaar} /> : fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={4} />}
     </>
   )
 }
 
-function BaanRij({ baan, index, jaar, onOpen }) {
-  const nu = baan.terms.find((t) => t.id === baan.currentTermId)
-  const volgend = baan.terms.find((t) => dagenTot(t.since) > 0)
-  const weg = baan.endDate && dagenTot(baan.endDate) < 0
-  const meta = weg
-    ? `Uit dienst sinds ${formatDatum(baan.endDate)}`
-    : volgend && volgend !== nu
-      ? `${euro(nu.salary, { rond: true })}, vanaf ${formatDatum(volgend.since)} ${euro(volgend.salary, { rond: true })}`
-      : loonTekst(nu)
+function Tegels({ inkomen, contracten, vermogen, posten, jaar }) {
+  // Zonder month: de backend is nog niet bijgewerkt (de app staat bij een update soms eerder live)
+  const { gross, net } = inkomen.month ?? { gross: null, net: null }
+  const lopend = contracten.filter(loopt)
+  const open = posten.filter((p) => p.status === 'expected').length
+  const mist = vermogen.now.missing.length
   return (
-    <div className="rij-wrap" style={{ '--i': index }}>
-      <div className="rij-clip">
-        <div className="rij lasten__rij">
-          <span className="rij__hoofd">
-            <button type="button" className="rij__titel rij__knop rij__link" onClick={onOpen}>{baan.employer}</button>
-            <span className="rij__meta cijfers">{meta}</span>
-          </span>
-          <span className="lasten__bedrag cijfers">
-            {euro(baan.year.gross, { rond: true })}
-            <small>bruto in {jaar}</small>
-          </span>
-        </div>
+    <>
+      <div className="huistegels">
+        <FinTegel
+          naar="/financien/inkomen"
+          icoon={BriefcaseIcon}
+          kleur="#4f7d95"
+          naam="Inkomen"
+          cijfer={inkomen.jobs.length ? rond(net ?? gross) : 'Toevoegen'}
+          klein={inkomen.jobs.length ? (net === null ? 'bruto per maand' : 'netto per maand') : 'je arbeidscontract'}
+        />
+        <FinTegel
+          naar="/financien/vermogen"
+          icoon={ChartPieIcon}
+          kleur="#6b8a35"
+          naam="Vermogen"
+          cijfer={vermogen.accounts.length ? rond(vermogen.now.total) : 'Toevoegen'}
+          klein={!vermogen.accounts.length ? 'je rekeningen' : mist ? `${mist} zonder stand` : 'na aftrek van schulden'}
+          index={1}
+        />
+        <FinTegel
+          naar="/financien/lasten"
+          icoon={BanknotesIcon}
+          kleur="#a8742a"
+          naam="Vaste lasten"
+          cijfer={lopend.length ? rond(lopend.reduce((t, c) => t + c.monthly, 0)) : 'Toevoegen'}
+          klein={lopend.length ? 'per maand' : 'wat je vast betaalt'}
+          index={2}
+        />
+        <FinTegel
+          naar="/financien/aangifte"
+          icoon={DocumentCheckIcon}
+          kleur="#c4572f"
+          naam="Aangifte"
+          cijfer={posten.length === 0 ? 'Beginnen' : open ? `${open} open` : 'Compleet'}
+          klein={open ? `nog nodig voor ${jaar}` : `over ${jaar}`}
+          index={3}
+        />
       </div>
-    </div>
+      <Link to="/financien/box2" className="fin-later">
+        Box 2 <small>Binnenkort</small>
+      </Link>
+    </>
+  )
+}
+
+export function Box2() {
+  return (
+    <>
+      <FinKop titel="Box 2" terug={['/financien', 'Mijn financiën']} />
+      <p className="gedempt-tekst">Dit komt binnenkort. Het is voor als je 5% of meer van de aandelen in een bv hebt.</p>
+    </>
   )
 }
 

@@ -164,5 +164,23 @@ def netto(totaal: dict, jaar: int) -> dict | None:
     }
 
 
+def per_maand(banen: list[dict], op: date) -> dict:
+    """Wat er nu elke maand binnenkomt: het loon van de contracten die op deze dag gelden, met het
+    vakantiegeld alleen als dat elke maand wordt uitbetaald. Netto = de belasting over twaalf zulke
+    maanden, gedeeld door twaalf (zo rekent een werkgever ook)."""
+    bruto = pensioen = 0.0
+    for baan in banen:
+        t = _geldend(_contracten(baan), op)
+        if not t:
+            continue
+        periodes = PERIODES_PER_MAAND[t["per"]]
+        loon = t["salary"] * periodes
+        bruto += loon if t.get("holidayMonth") else loon * (1 + t["holidayPct"] / 100)
+        pensioen += t["pension"] * periodes
+    fiscaal = max(bruto - pensioen, 0)
+    heffing = belasting(round(fiscaal * 12), op.year)
+    return {"gross": round(bruto), "net": None if heffing is None else round(fiscaal - heffing / 12)}
+
+
 def tel_op(overzichten: list[dict]) -> dict:
     return {k: sum(o[k] for o in overzichten) for k in ("salary", "holiday", "yearEnd", "bonus", "gross", "pension", "taxable")}

@@ -13,6 +13,7 @@ import {
 import { formatDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { BELASTING_SOORTEN } from '../utils/belasting'
 import { PER, SOORTEN, aandacht, euro, loopt, looptijdTekst, naarCenten, opgezegdPer, termijn } from '../utils/geld'
+import DetailPagina from './DetailPagina'
 import Sheet from './Sheet'
 import Popmenu from './Popmenu'
 import './Formulier.css'
@@ -25,8 +26,8 @@ const MAX_MB = 30
 
 // Wat je ziet als je op een contract tikt: het bedrag, wanneer je moet opzeggen, de gegevens,
 // hoe het bedrag door de tijd veranderde en het document (polis of contract).
-// Props: contract, rekening (of null), onBewerk(voorinvulling?), onGewijzigd(tekst?), onSluit
-function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) {
+// Props: contract, rekening (of null), onBewerk(voorinvulling?), onGewijzigd(tekst?), terug: [adres, naam]
+function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   const [nieuwBedrag, setNieuwBedrag] = useState(false)
   const [fout, setFout] = useState(null)
   const [lezer, setLezer] = useState(null) // null of paginanummer
@@ -115,7 +116,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
 
   return (
     <>
-      <Sheet titel={contract.name} onSluit={onSluit} focusVeld={false}>
+      <DetailPagina titel={contract.name} terug={terug}>
         {({ sluit }) => (
           <div className="contract">
             {meta && <p className="contract__meta">{meta}</p>}
@@ -277,7 +278,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, onSluit }) 
             </div>
           </div>
         )}
-      </Sheet>
+      </DetailPagina>
 
       {lezer && (
         <Suspense fallback={null}>

@@ -7,6 +7,7 @@ import { useTaakActies } from '../hooks/useTaakActies'
 import { urgentie } from '../utils/datum'
 import { AppContext } from '../ui/appContext'
 import Kop from '../ui/Kop'
+import TandwielLink from '../ui/TandwielLink'
 import KlaarKaart, { AllesBijKaart } from '../ui/KlaarKaart'
 import HuisTegel from '../ui/HuisTegel'
 import Planning from '../ui/Planning'
@@ -60,7 +61,12 @@ function MijnHuis({ archief = false, nieuw = false }) {
       <Kop titel="Archief" onder="Apparaten die je niet meer gebruikt. Hun taken staan stil." />
     </>
   ) : (
-    <Kop boven={<span className="eerste-hoofdletter">{VANDAAG.format(new Date())}</span>} titel="Mijn huis" onder={data && samenvatting(data)} />
+    <Kop boven={<span className="eerste-hoofdletter">{VANDAAG.format(new Date())}</span>} titel="Mijn huis" onder={data && samenvatting(data)}>
+      <button type="button" className="btn btn--primair btn--icoon" onClick={openToevoegen} aria-label="Toevoegen" title="Toevoegen">
+        <PlusIcon aria-hidden />
+      </button>
+      <TandwielLink />
+    </Kop>
   )
 
   const formulierSheet = formulier && (

@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ArrowLeftIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid'
+import { useNavigate, useSearchParams } from 'react-router'
+import { ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid'
 import { getPosten, getVermogen } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
@@ -8,9 +8,8 @@ import { AppContext } from '../ui/appContext'
 import { standaardJaar, verzamelJaar } from '../utils/belasting'
 import { euro } from '../utils/geld'
 import { box3Samen, invullijst, voortgang } from '../utils/invullijst'
-import FinancienTabs from '../ui/FinancienTabs'
 import Info from '../ui/Info'
-import Kop from '../ui/Kop'
+import FinKop from '../ui/FinKop'
 import Kopieer from '../ui/Kopieer'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import MeerDetails from '../ui/MeerDetails'
@@ -38,15 +37,7 @@ function Invullijst() {
   )
 
   const kop = (
-    <>
-      <Kop titel="Financiën" />
-      <FinancienTabs />
-      <Link className="btn btn--stil invul__terug" to={`/financien/aangifte?jaar=${jaar}`}>
-        <ArrowLeftIcon aria-hidden />
-        Aangifte {jaar}
-      </Link>
-      <h2 className="invul__titel">Invullijst {jaar}</h2>
-    </>
+    <FinKop titel={`Invullijst ${jaar}`} terug={[`/financien/aangifte?jaar=${jaar}`, `Aangifte ${jaar}`]} />
   )
   if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
   if (!data) return <>{kop}{traag && <LijstLaden rijen={5} />}</>
@@ -56,7 +47,7 @@ function Invullijst() {
   const samen = box3Samen(data.posten, jaar)
 
   function vulIn(vak) {
-    if (vak.rekeningId) return navigate('/financien/vermogen')
+    if (vak.rekeningId) return navigate(`/financien/rekening/${vak.rekeningId}`)
     setPost(data.posten.find((p) => p._id === vak.postId) ?? null)
   }
 

@@ -3,7 +3,7 @@ import pytest
 
 from arbeidscontract import ContractGegevens, naar_formulier
 from conftest import dag
-from inkomen import belasting, huidig_contract, jaaroverzicht, netto, uit_dienst
+from inkomen import belasting, huidig_contract, jaaroverzicht, netto, per_maand, uit_dienst
 
 
 def contract(salaris, since, **velden):
@@ -124,6 +124,21 @@ def test_netto_vakantiegeld():
     assert n["year"] == 3_888_000 - n["tax"]
     assert 0 < n["holiday"] < 288_000
     assert netto(t, 2019) is None
+
+
+def test_per_maand_telt_wat_nu_loopt():
+    nu = dag(2026, 12, 21).date()
+    vast = baan(contract(300_000, dag(2024, 1, 1), pension=10_000), contract(350_000, dag(2027, 1, 1)))
+    weg = baan(contract(200_000, dag(2024, 1, 1), until=dag(2026, 6, 30)))
+    m = per_maand([vast, weg], nu)
+    assert m["gross"] == 300_000            # niet het loon van volgend jaar, en niet de oude baan
+    assert m["net"] == round(290_000 - belasting(290_000 * 12, 2026) / 12)
+    assert per_maand([weg], nu) == {"gross": 0, "net": 0}
+
+
+def test_per_maand_met_maandelijks_vakantiegeld():
+    b = baan(contract(100_000, dag(2024, 1, 1), per="4weeks", holidayMonth=None))
+    assert per_maand([b], dag(2026, 12, 21).date())["gross"] == 117_000   # 13/12 en 8% erbij
 
 
 # ---------- Contract gelezen door Claude ----------

@@ -1,5 +1,6 @@
 import { useContext } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { ChevronLeftIcon } from '@heroicons/react/24/outline'
 import { BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, WalletIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { ThemaContext } from '../ui/themaContext'
@@ -20,9 +21,14 @@ const THEMAS = [
 function Instellingen() {
   const { thema, setThema } = useContext(ThemaContext)
   const { melding, toon, sluit } = useMelding()
+  const van = useLocation().state?.van ?? '/'
 
   return (
     <>
+      <Link to={van} className="terug alleen-mobiel">
+        <ChevronLeftIcon aria-hidden />
+        {van.startsWith('/financien') ? 'Mijn financiën' : 'Mijn huis'}
+      </Link>
       <Kop titel="Instellingen" />
 
       <section className="instelling" aria-labelledby="kop-weergave">
@@ -82,7 +88,7 @@ function Instellingen() {
       <section className="instelling" aria-labelledby="kop-rekeningen">
         <div className="instelling__uitleg">
           <h2 id="kop-rekeningen"><WalletIcon aria-hidden />Rekeningen</h2>
-          <p>Je rekeningen beheer je nu bij Financiën, samen met je beleggingen en schulden.</p>
+          <p>Je rekeningen beheer je bij Mijn financiën, samen met je beleggingen en schulden.</p>
         </div>
         <Link className="btn" to="/financien/vermogen">Naar Vermogen</Link>
       </section>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
-import { BanknotesIcon, BriefcaseIcon, BuildingLibraryIcon, ClipboardDocumentCheckIcon, HomeModernIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
+import { ClipboardDocumentCheckIcon, HomeModernIcon } from '@heroicons/react/24/outline'
 import { getAssets, getLabels } from '../api'
 import { useApi } from '../hooks/useApi'
 import { ruimteTekst, ruimtesVan } from '../utils/ruimtes'
@@ -12,9 +12,9 @@ import './Formulier.css'
 import './Lijst.css'
 import './ToevoegenSheet.css'
 
-// De "+": eerst kiezen wat je wilt toevoegen. Zo kan een taak ook vanaf elk scherm,
-// zonder eerst naar het apparaat te navigeren.
-// onKies('rondgang' | 'taak' | 'contract' | 'loondienst' | 'rekening' | 'belasting')
+// De "+" op Mijn huis: eerst kiezen wat je wilt toevoegen. Zo kan een taak ook zonder eerst
+// naar het apparaat te navigeren.
+// onKies('rondgang' | 'taak')
 function ToevoegenSheet({ onKies, onSluit }) {
   return (
     <Sheet titel="Toevoegen" onSluit={onSluit} focusVeld={false}>
@@ -32,38 +32,6 @@ function ToevoegenSheet({ onKies, onSluit }) {
           <span className="toevoegen__tekst">
             <strong>Taak toevoegen</strong>
             <span>Onderhoud voor een apparaat dat er al is</span>
-          </span>
-          <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
-        </button>
-        <button type="button" className="toevoegen__optie" onClick={() => onKies('contract')}>
-          <BanknotesIcon aria-hidden />
-          <span className="toevoegen__tekst">
-            <strong>Contract of abonnement</strong>
-            <span>Energie, verzekering, streaming: wat je vast betaalt</span>
-          </span>
-          <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
-        </button>
-        <button type="button" className="toevoegen__optie" onClick={() => onKies('loondienst')}>
-          <BriefcaseIcon aria-hidden />
-          <span className="toevoegen__tekst">
-            <strong>Loondienst</strong>
-            <span>Je arbeidscontract: loon, vakantiegeld en pensioen</span>
-          </span>
-          <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
-        </button>
-        <button type="button" className="toevoegen__optie" onClick={() => onKies('rekening')}>
-          <BuildingLibraryIcon aria-hidden />
-          <span className="toevoegen__tekst">
-            <strong>Rekening, belegging of schuld</strong>
-            <span>Voor je vermogen en box 3</span>
-          </span>
-          <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
-        </button>
-        <button type="button" className="toevoegen__optie" onClick={() => onKies('belasting')}>
-          <ReceiptPercentIcon aria-hidden />
-          <span className="toevoegen__tekst">
-            <strong>Voor de belasting</strong>
-            <span>Jaaropgave, gift, zorgkosten: bewaren voor de aangifte</span>
           </span>
           <ChevronRightIcon className="toevoegen__pijl" aria-hidden />
         </button>
