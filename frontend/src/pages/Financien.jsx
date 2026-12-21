@@ -36,7 +36,8 @@ function Financien() {
 }
 
 function Tegels({ inkomen, contracten, vermogen, posten, jaar }) {
-  const { gross, net } = inkomen.month
+  // Zonder month: de backend is nog niet bijgewerkt (de app staat bij een update soms eerder live)
+  const { gross, net } = inkomen.month ?? { gross: null, net: null }
   const lopend = contracten.filter(loopt)
   const open = posten.filter((p) => p.status === 'expected').length
   const mist = vermogen.now.missing.length

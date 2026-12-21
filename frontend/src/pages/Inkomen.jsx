@@ -58,7 +58,7 @@ function Inkomen() {
   if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
   if (!data) return <>{kop}{traag && <LijstLaden rijen={3} />}{onder}</>
 
-  const { gross, net } = data.month
+  const { gross, net } = data.month ?? { gross: null, net: null } // zie Financien.jsx
   return (
     <>
       {kop}
