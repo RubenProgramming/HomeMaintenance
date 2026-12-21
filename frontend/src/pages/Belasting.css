@@ -75,3 +75,4 @@
   .belasting__nieuw-knop { display: none; }
   .belasting__deel { padding: var(--r-2) var(--r-3); }
 }
+.belasting__invullen { width: 100%; margin-bottom: var(--r-3); }

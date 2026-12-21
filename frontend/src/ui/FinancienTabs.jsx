@@ -13,7 +13,7 @@ function FinancienTabs() {
   return (
     <nav className="financien-tabs" aria-label="Onderdelen van Financiën">
       {TABS.map(({ naar, label }) => (
-        <NavLink key={naar} to={naar} end className="financien-tabs__tab">{label}</NavLink>
+        <NavLink key={naar} to={naar} end={naar === '/financien'} className="financien-tabs__tab">{label}</NavLink>
       ))}
     </nav>
   )

@@ -30,11 +30,12 @@ class StukGegevens(BaseModel):
     # Alleen bij kind = income; bedragen in euro's
     income: Literal["salary", "business"] | None = Field(description="salary = loon of uitkering (jaaropgave van werkgever of uitkeringsinstantie), business = eigen onderneming of ZZP (winst-en-verliesrekening); null als kind niet income is")
     wageTax: float | None = Field(description="Loon: ingehouden loonheffing (loonbelasting/premie volksverzekeringen) over het jaar, of null")
+    laborCredit: float | None = Field(description="Loon: verrekende arbeidskorting over het jaar, of null")
     taxCredit: bool | None = Field(description="Loon: True als er staat dat de loonheffingskorting is toegepast, False als er staat dat die niet is toegepast, anders null")
     revenue: float | None = Field(description="Onderneming: totale omzet zonder btw over het jaar, of null")
     costs: float | None = Field(description="Onderneming: totale kosten zonder btw (directe en algemene kosten samen) over het jaar, of null")
     # Alleen bij kind = bank (bezit en schulden, box 3); bedragen in euro's
-    asset: Literal["bank", "investment", "debt"] | None = Field(description="bank = bank- of spaarrekening, investment = beleggingsrekening, debt = schuld (bijv. studieschuld DUO); null als kind niet bank is")
+    asset: Literal["bank", "investment", "other", "debt"] | None = Field(description="bank = bank- of spaarrekening, investment = beleggingsrekening, other = ander bezit (bijv. crypto of uitgeleend geld), debt = schuld (bijv. studieschuld DUO); null als kind niet bank is")
     accountNumber: str | None = Field(description="Rekeningnummer (IBAN of rekeningnummer bij de broker), of null")
     endValue: float | None = Field(description="Saldo, waarde of schuld op 31 december van het belastingjaar, of null")
     dividendTaxNl: float | None = Field(description="Ingehouden Nederlandse dividendbelasting, of null")
@@ -64,7 +65,7 @@ bank voor bezit en schulden in box 3: jaaroverzichten van bank-, spaar- en beleg
 en van schulden zoals een studieschuld bij DUO; other voor de rest.
 - Bij kind income: income is salary of business. Loon: amount is het fiscaal loon ("loon voor \
 de loonheffing", "fiscaal loon" of "loon LB/PH"), niet het bruto salaris; wageTax is de \
-ingehouden loonheffing; taxCredit of de loonheffingskorting is toegepast. Onderneming: revenue \
+ingehouden loonheffing; laborCredit de verrekende arbeidskorting; taxCredit of de loonheffingskorting is toegepast. Onderneming: revenue \
 is de totale omzet en costs de totale kosten, allebei zonder btw; amount is het resultaat \
 (omzet min kosten). Bij een ander kind zijn deze velden null.
 - title: kort en herkenbaar, in het Nederlands, zonder bedrijfsnaam (die gaat in counterparty).
@@ -127,7 +128,7 @@ def lees_stuk(data: bytes, soort: str) -> dict:
     wage = business = None
     income = (g.income or "salary") if g.kind == "income" else None
     if income == "salary":
-        wage = {"wageTax": centen(g.wageTax), "taxCredit": g.taxCredit}
+        wage = {"wageTax": centen(g.wageTax), "laborCredit": centen(g.laborCredit), "taxCredit": g.taxCredit}
     elif income == "business":
         business = {"revenue": centen(g.revenue), "costs": centen(g.costs)}
     gift = None

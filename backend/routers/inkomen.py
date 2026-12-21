@@ -5,7 +5,7 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
 from arbeidscontract import lees_arbeidscontract
-from database import documenten, jobs_col
+from database import documenten, jobs_col, tax_items_col
 from handleiding import lees_pdf
 from helpers import find_or_404, parse_object_id
 from inkomen import huidig_contract, jaaroverzicht, netto, tel_op, uit_dienst
@@ -46,6 +46,7 @@ def _verrijk(baan: dict, jaar: int) -> dict:
         "currentTermId": huidig_contract(baan, vandaag())["id"],
         "endDate": als_datetime(uit_dienst(baan)),
         "year": jaaroverzicht(baan, jaar),
+        "actual": (tax_items_col.find_one({"year": jaar, "jobId": baan["_id"]}, {"amount": 1}) or {}).get("amount"),
     }
 
 
@@ -101,6 +102,9 @@ def baan_verwijderen(job_id: str):
     """Echt weg, met alle contracten en documenten. Uit dienst? Zet dan een einddatum op het contract."""
     baan = _baan(job_id)
     jobs_col.delete_one({"_id": baan["_id"]})
+    # Een lege jaaropgave bij Aangifte gaat mee weg; ingevulde blijven, los van de loondienst
+    tax_items_col.delete_many({"jobId": baan["_id"], "amount": None, "documents": []})
+    tax_items_col.update_many({"jobId": baan["_id"]}, {"$set": {"jobId": None}})
     for t in baan["terms"]:
         if t.get("document"):
             _weg(t["document"]["fileId"])

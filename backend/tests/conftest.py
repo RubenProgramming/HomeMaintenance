@@ -23,11 +23,12 @@ def dag(jaar: int, maand: int, d: int) -> datetime:
 
 @pytest.fixture
 def db(monkeypatch):
-    """Lege tax_items en contracts in het geheugen, in plaats van de echte database."""
+    """Lege tax_items, contracts en jobs in het geheugen, in plaats van de echte database."""
     import belasting
 
     client = mongomock.MongoClient(tz_aware=True)
     test_db = client["onderhoud"]
     monkeypatch.setattr(belasting, "tax_items_col", test_db["tax_items"])
     monkeypatch.setattr(belasting, "contracts_col", test_db["contracts"])
+    monkeypatch.setattr(belasting, "jobs_col", test_db["jobs"])
     return test_db

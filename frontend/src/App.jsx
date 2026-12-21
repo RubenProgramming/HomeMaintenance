@@ -9,6 +9,7 @@ import VasteLasten from './pages/VasteLasten'
 // Financiën gebruik je niet elke dag: pas laden als je de tab opent
 const Financien = lazy(() => import('./pages/Financien'))
 const Belasting = lazy(() => import('./pages/Belasting'))
+const Invullijst = lazy(() => import('./pages/Invullijst'))
 
 // Oud adres (bladwijzers en eerdere pushmeldingen): Belasting staat nu bij Financiën
 function NaarAangifte() {
@@ -38,6 +39,7 @@ function App() {
           ['/financien/box2', <Financien key="box2" deel="box2" />],
           ['/financien/vermogen', <Financien key="vermogen" deel="vermogen" />],
           ['/financien/aangifte', <Belasting key="aangifte" />],
+          ['/financien/aangifte/invullen', <Invullijst key="invullen" />],
         ].map(([pad, pagina]) => (
           <Route key={pad} path={pad} element={<Suspense fallback={null}>{pagina}</Suspense>} />
         ))}

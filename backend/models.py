@@ -381,6 +381,7 @@ class LoonCijfers(BaseModel):
     # Loon of uitkering, van de jaaropgave. Het bedrag van de post is het fiscaal loon.
     model_config = ConfigDict(extra="forbid")
     wageTax: int | None = Field(default=None, ge=0, le=MAX_CENTEN)  # ingehouden loonheffing
+    laborCredit: int | None = Field(default=None, ge=0, le=MAX_CENTEN)  # verrekende arbeidskorting
     taxCredit: bool | None = None  # loonheffingskorting toegepast (mag maar bij één werkgever tegelijk)
 
 
@@ -423,6 +424,8 @@ class TaxItem(BaseModel):
     sourceId: pyObjectId | None = None  # klaargezet vanuit deze post van vorig jaar
     contractId: pyObjectId | None = None  # uit Vaste lasten: van dit contract
     accountId: pyObjectId | None = None  # bezit & schulden: de rekening bij Vermogen
+    jobId: pyObjectId | None = None    # jaaropgave van deze loondienst (Inkomen)
+    expectedAmount: int | None = None  # uitgerekend: verwacht fiscaal loon volgens het contract
     linked: bool = False               # het bedrag rekent mee met het contract (telt het nog mee)
     calculatedAmount: int | None = None  # uit Vaste lasten: wat je dat jaar betaalt volgens het contract
     amountOverride: bool = False       # uit Vaste lasten, maar je vulde het bedrag van de jaaropgave in
@@ -543,6 +546,7 @@ class Baan(BaseModel):
     currentTermId: str
     endDate: datetime | None = None
     year: LoonJaar
+    actual: int | None = None              # fiscaal loon van de jaaropgave, als die er al is
 
 
 class BaanWrite(BaseModel):
@@ -576,7 +580,7 @@ class InkomenJaar(BaseModel):
 
 # VERMOGEN (rekeningen, beleggingen, bezit en schulden, zie vermogen.py)
 
-RekeningSoort = Literal["payment", "savings", "investment", "other", "debt", "home", "mortgage", "pension"]
+RekeningSoort = Literal["payment", "savings", "investment", "crypto", "lent", "property", "other", "debt", "home", "mortgage", "pension"]
 
 
 class Balance(BaseModel):

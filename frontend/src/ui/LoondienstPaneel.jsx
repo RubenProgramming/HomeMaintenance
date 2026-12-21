@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { DocumentArrowUpIcon, DocumentTextIcon, PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { addLoonDocument, deleteBaan, deleteLoonContract, getLoonDocumentPdf, updateBaan } from '../api'
 import { dagenTot, euro, naarCenten } from '../utils/geld'
@@ -91,6 +92,11 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, onSluit }) {
               {baan.year.gross > 0
                 ? <LoonOpbouw totaal={baan.year} vakantie={betaaldIn(baan.year.months, 'holiday')} />
                 : <p className="loon__leeg">Geen loon in {jaar}.</p>}
+              {baan.actual != null && (
+                <p className="loon__jaaropgave">
+                  Volgens je <Link to={`/financien/aangifte?jaar=${jaar}&deel=inkomen`}>jaaropgave</Link>: <strong className="cijfers">{euro(baan.actual)}</strong> fiscaal loon.
+                </p>
+              )}
             </section>
 
             <section aria-labelledby="kop-contracten">

@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { ArrowDownTrayIcon, DocumentArrowUpIcon, PlusIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
+import { Link, useSearchParams } from 'react-router'
+import { ArrowDownTrayIcon, ClipboardDocumentListIcon, DocumentArrowUpIcon, PlusIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline'
 import { CheckIcon } from '@heroicons/react/20/solid'
 import { addPostDocument, belastingZipUrl, createPost, getBelastingjaren, getPosten } from '../api'
 import { useApi } from '../hooks/useApi'
@@ -165,6 +165,10 @@ function Belasting() {
         </section>
       ) : (
         <>
+          <Link className="btn belasting__invullen" to={`/financien/aangifte/invullen?jaar=${jaar}`}>
+            <ClipboardDocumentListIcon aria-hidden />
+            Invullijst voor de aangifte
+          </Link>
           <div className="belasting__delen" role="tablist" aria-label="Onderdeel van de aangifte">
             {delen.map((d) => (
               <button
