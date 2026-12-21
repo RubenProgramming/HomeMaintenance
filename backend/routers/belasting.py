@@ -17,6 +17,7 @@ from helpers import find_or_404, parse_object_id, soort_bestand
 from lasten import vandaag
 from models import TaxItem, TaxItemUpdate, TaxItemWrite
 from stukken import lees_stuk
+from vermogen import koppel_posten, post_gewijzigd
 
 router = APIRouter(tags=["Belasting"])
 
@@ -64,7 +65,9 @@ def post_toevoegen(post: TaxItemWrite):
     if status := zzp_status(doc):
         doc["status"] = status
     doc["_id"] = tax_items_col.insert_one(doc).inserted_id
-    return doc
+    if doc["kind"] == "bank":
+        koppel_posten()  # hoort bij een rekening in Vermogen
+    return _post(doc["_id"])
 
 
 @router.patch("/tax/items/{item_id}", response_model=TaxItem)
@@ -90,6 +93,7 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
     if status := zzp_status({**huidig, **velden}):
         velden["status"] = status  # ZZP: binnen als alles er is
     tax_items_col.update_one({"_id": oid}, {"$set": velden})
+    post_gewijzigd(_post(oid))
     return _post(oid)
 
 
@@ -203,7 +207,7 @@ SOORT_MAPPEN = {
     "income": "Inkomen", "pension": "Pensioen en lijfrente", "gift": "Giften", "care": "Zorgkosten",
     "home": "Woning", "bank": "Bezit en schulden", "other": "Overig",
 }
-BOX3_TEKST = {"bank": "bankrekening", "investment": "beleggingen", "debt": "schuld"}
+BOX3_TEKST = {"bank": "bankrekening", "investment": "beleggingen", "other": "ander bezit", "debt": "schuld"}
 AKTE_TEKST = {"notarial": "notarieel", "private": "onderhands"}
 INKOMEN_TEKST = {"salary": "loon", "business": "onderneming (ZZP)"}
 ZZP_VORM_TEKST = {"enterprise": "winst uit onderneming", "other": "overige werkzaamheden"}

@@ -47,3 +47,22 @@
 .loon__regel strong { font-weight: var(--gewicht-medium); }
 .loon__regel span { color: var(--kl-tekst-zwak); }
 .loon__leeg { margin: 0; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
+
+/* Vermogen */
+.vermogen__mist { margin: calc(-1 * var(--r-2)) 0 var(--r-4); color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.vermogen__jaar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--r-2);
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vermogen__jaar > svg { flex: none; width: 20px; height: 20px; color: var(--kl-tekst-zwak); }

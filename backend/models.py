@@ -233,28 +233,10 @@ class LabelUpdate(BaseModel):
     icon: str | None = Field(default=None, max_length=40)
 
 
-# VASTE LASTEN: rekeningen en contracten (zie lasten.py en routers/lasten.py)
+# VASTE LASTEN: contracten (zie lasten.py en routers/lasten.py)
 #
 # Contracten, verzekeringen en abonnementen zijn hetzelfde soort gegeven (kind).
 # Bedragen in centen (14295 = € 142,95): met kommagetallen rekent een computer net niet exact.
-
-class Account(BaseModel):
-    id: pyObjectId = Field(alias="_id")
-    name: str
-    last4: str | None = None          # laatste 4 cijfers van het rekeningnummer, alleen ter herkenning
-    order: int = 0
-    contractCount: int = 0            # lopende contracten die hiervan betaald worden
-
-class AccountWrite(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    name: str = Field(min_length=1, max_length=60)
-    last4: str | None = Field(default=None, pattern=r"^\d{4}$")
-
-class AccountUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    name: str = Field(default=None, min_length=1, max_length=60)
-    last4: str | None = Field(default=None, pattern=r"^\d{4}$")
-
 
 class Price(BaseModel):
     # Een bedrag vanaf een datum. Een nieuw bedrag (premie omhoog) = een nieuwe regel,
@@ -375,7 +357,7 @@ class ContractUpdate(BaseModel):
 # BELASTING (stukken verzamelen voor de aangifte inkomstenbelasting, zie routers/belasting.py)
 
 TaxStatus = Literal["expected", "received", "skipped"]
-Box3Soort = Literal["bank", "investment", "debt"]  # bankrekening, beleggingen, schuld
+Box3Soort = Literal["bank", "investment", "other", "debt"]  # bankrekening, beleggingen, ander bezit, schuld
 
 
 class Box3Cijfers(BaseModel):
@@ -440,6 +422,7 @@ class TaxItem(BaseModel):
     documents: list[TaxDocument] = []
     sourceId: pyObjectId | None = None  # klaargezet vanuit deze post van vorig jaar
     contractId: pyObjectId | None = None  # uit Vaste lasten: van dit contract
+    accountId: pyObjectId | None = None  # bezit & schulden: de rekening bij Vermogen
     linked: bool = False               # het bedrag rekent mee met het contract (telt het nog mee)
     calculatedAmount: int | None = None  # uit Vaste lasten: wat je dat jaar betaalt volgens het contract
     amountOverride: bool = False       # uit Vaste lasten, maar je vulde het bedrag van de jaaropgave in
@@ -589,3 +572,84 @@ class InkomenJaar(BaseModel):
     jobs: list[Baan]
     total: LoonTotaal
     net: NettoSchatting | None = None      # leeg zonder loon, of als we de tarieven van dat jaar niet hebben
+
+
+# VERMOGEN (rekeningen, beleggingen, bezit en schulden, zie vermogen.py)
+
+RekeningSoort = Literal["payment", "savings", "investment", "other", "debt", "home", "mortgage", "pension"]
+
+
+class Balance(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    date: datetime
+    amount: int = Field(ge=0, le=MAX_CENTEN)  # een schuld ook positief: de soort bepaalt het teken
+
+
+class Account(BaseModel):
+    id: pyObjectId = Field(alias="_id")
+    name: str
+    type: RekeningSoort = "payment"
+    provider: str | None = None        # bank, broker of geldverstrekker
+    number: str | None = None          # rekeningnummer of kenmerk
+    last4: str | None = None           # laatste 4 cijfers, ter herkenning
+    closedAt: datetime | None = None   # opgeheven, verkocht of afgelost
+    notes: str | None = None
+    order: int = 0
+    contractCount: int = 0             # lopende contracten die hiervan betaald worden
+
+
+class AccountWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=60)
+    type: RekeningSoort = "payment"
+    provider: str | None = Field(default=None, max_length=80)
+    number: str | None = Field(default=None, max_length=40)
+    last4: str | None = Field(default=None, pattern=r"^\d{4}$")
+    notes: str | None = Field(default=None, max_length=4000)
+    balances: list[Balance] = Field(default=[], max_length=10)
+
+
+class AccountUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(default=None, min_length=1, max_length=60)
+    type: RekeningSoort = None
+    provider: str | None = Field(default=None, max_length=80)
+    number: str | None = Field(default=None, max_length=40)
+    last4: str | None = Field(default=None, pattern=r"^\d{4}$")
+    closedAt: datetime | None = None
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class AccountMerge(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    into: str
+
+
+class RekeningJaar(BaseModel):
+    itemId: pyObjectId                 # de post bij Aangifte
+    year: int
+    start: int | None = None           # stand op 1 januari
+    end: int | None = None             # stand op 31 december
+    status: TaxStatus
+    documents: int
+
+
+class RekeningMetStanden(Account):
+    box3: bool
+    balances: list[Balance]            # tussentijdse standen
+    current: Balance | None = None     # laatst bekende stand
+    years: list[RekeningJaar]
+
+
+class VermogenOp(BaseModel):
+    date: datetime
+    assets: int
+    debts: int
+    total: int
+    missing: list[str]                 # rekeningen waarvan de stand toen niet bekend is
+
+
+class Vermogen(BaseModel):
+    now: VermogenOp
+    accounts: list[RekeningMetStanden]
+    history: list[VermogenOp]          # op 1 januari, nieuwste jaar eerst

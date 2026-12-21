@@ -5,6 +5,7 @@ import { dagenTot, euro, naarCenten } from '../utils/geld'
 import { formatDatum, naarInputDatum, vanInputDatum } from '../utils/datum'
 import { betaaldIn, loonTekst, LOON_PER, MAANDEN } from '../utils/loon'
 import GeldVeld from './GeldVeld'
+import KleinFormulier from './KleinFormulier'
 import LoondienstSheet from './LoondienstSheet'
 import LoonOpbouw from './LoonOpbouw'
 import Popmenu from './Popmenu'
@@ -200,42 +201,6 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, onSluit }) {
         </Suspense>
       )}
     </>
-  )
-}
-
-// Klein formulier in een sheet: opslaan, fout tonen, sluiten. bewaar() doet het werk.
-function KleinFormulier({ titel, bewaar, onSluit, children }) {
-  const [fout, setFout] = useState(null)
-  const [bezig, setBezig] = useState(false)
-  async function opslaan(e, sluit) {
-    e.preventDefault()
-    setBezig(true)
-    try {
-      await bewaar()
-      sluit()
-    } catch (err) {
-      setFout(err.message)
-      setBezig(false)
-    }
-  }
-  return (
-    <Sheet
-      titel={titel}
-      onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="klein-form" className="btn btn--primair" disabled={bezig}>Opslaan</button>
-        </>
-      )}
-    >
-      {({ sluit }) => (
-        <form id="klein-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
-          {children}
-          {fout && <p className="formfout" role="alert">{fout}</p>}
-        </form>
-      )}
-    </Sheet>
   )
 }
 

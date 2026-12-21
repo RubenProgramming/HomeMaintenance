@@ -15,7 +15,7 @@ from lasten import kosten_in_jaar
 # Wat er van een post meegaat naar volgend jaar. Bedrag, datum en documenten niet: die zijn per jaar.
 # Van de box 3-cijfers alleen het rekeningnummer; de gegevens van een gift (akte) blijven gelden.
 # Van een onderneming (ZZP) de vaste gegevens, niet de cijfers of welke stukken je al had.
-MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes", "asset", "gift", "income")
+MEE_NAAR_VOLGEND_JAAR = ("kind", "title", "counterparty", "recurring", "periodic", "notes", "asset", "gift", "income", "accountId")
 ZZP_VAST = ("form", "kvk", "kor")
 
 def zzp_stukken(business: dict) -> list[str]:
