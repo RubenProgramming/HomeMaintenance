@@ -9,9 +9,9 @@ import { AppContext } from '../ui/appContext'
 import { euro } from '../utils/geld'
 import { ACCEPTEER, aangifteGroepen, delenOverzicht, metTeken, standaardJaar, verzamelJaar, voorbereiden } from '../utils/belasting'
 import Kopieer from '../ui/Kopieer'
-import FinancienTabs from '../ui/FinancienTabs'
 import JaarKeuze from '../ui/JaarKeuze'
-import Kop from '../ui/Kop'
+import FinKop from '../ui/FinKop'
+import MeerDetails from '../ui/MeerDetails'
 import PostPaneel from '../ui/PostPaneel'
 import PostSheet from '../ui/PostSheet'
 import Info from '../ui/Info'
@@ -31,10 +31,9 @@ const STARTERS = [
 ]
 
 // Belasting: per belastingjaar wat je verzamelt voor de aangifte inkomstenbelasting.
-// - bovenaan de onderdelen van de aangifte als tabs (inkomen, aftrekposten, box 3), elk met
-//   hoeveel er al binnen is
-// - per tab: de getallen zoals de aangifte ze vraagt, en daaronder de posten (filter: alles of
-//   alleen wat nog nodig is; tik op het icoontje om het document meteen toe te voegen)
+// - bovenaan wat nog nodig is (tik op het icoontje om het document meteen toe te voegen)
+// - daaronder, ingeklapt, alles per onderdeel van de aangifte, met de getallen zoals de
+//   aangifte ze vraagt
 // Terugkerende posten (jaaropgave, WOZ, ...) zet de backend elk jaar vanzelf als verwacht klaar.
 function Belasting() {
   const { versie } = useContext(AppContext)
@@ -55,24 +54,14 @@ function Belasting() {
 
   const jaren = data ? [...new Set([...data.jaren, jaar])].sort((a, b) => b - a) : [jaar]
 
-  const kop = (
-    <>
-      <Kop titel="Financiën">
-        <button type="button" className="btn belasting__nieuw-knop" onClick={() => setFormulier({})}>
-          <PlusIcon aria-hidden />
-          Post toevoegen
-        </button>
-      </Kop>
-      <FinancienTabs />
-    </>
-  )
+  const kop = <FinKop titel="Aangifte" terug={['/financien', 'Mijn financiën']} toevoegen={{ label: 'Post toevoegen', onKies: () => setFormulier({}) }} />
 
   const jaarKiezer = (
     <JaarKeuze
       label="Belastingjaar"
       jaren={jaren}
       jaar={jaar}
-      onKies={(j) => setParams({ jaar: j, ...(params.get('deel') && { deel: params.get('deel') }) }, { replace: true })}
+      onKies={(j) => setParams({ jaar: j }, { replace: true })}
       uitleg={`Aangifte in ${jaar + 1}`}
     />
   )
@@ -98,8 +87,7 @@ function Belasting() {
 
   const paneelPost = paneelId && data.posten.find((p) => p._id === paneelId)
   const delen = delenOverzicht(data.posten)
-  // Gekozen tab (in de adresbalk); anders het eerste onderdeel waar nog iets ontbreekt
-  const deel = delen.find((d) => d.id === params.get('deel')) ?? delen.find((d) => d.nodig > 0) ?? delen[0]
+  const nodig = delen.flatMap((d) => d.posten.filter((p) => p.status === 'expected'))
   const verzamelen = verzamelJaar(jaar)
 
   function kiesVoor(post) {
@@ -165,82 +153,75 @@ function Belasting() {
         </section>
       ) : (
         <>
-          <Link className="btn belasting__invullen" to={`/financien/aangifte/invullen?jaar=${jaar}`}>
+          {nodig.length > 0 ? (
+            <section aria-labelledby="kop-nodig">
+              <h2 id="kop-nodig" className="inkomen__kop belasting__kop">Nog nodig <span className="zwak-tekst cijfers">{nodig.length}</span></h2>
+              <div className="lijst">
+                {nodig.map((p, i) => (
+                  <PostRij key={p._id} post={p} index={i} verzamelen={verzamelen} bezig={bezigMet === p._id} onOpen={() => setPaneelId(p._id)} onUpload={() => kiesVoor(p)} />
+                ))}
+              </div>
+            </section>
+          ) : (
+            <p className="belasting__compleet">
+              <CheckIcon aria-hidden />
+              Alles op je lijst is binnen.
+            </p>
+          )}
+          <Link className={`btn belasting__invullen ${nodig.length ? '' : 'btn--primair'}`} to={`/financien/aangifte/invullen?jaar=${jaar}`}>
             <ClipboardDocumentListIcon aria-hidden />
             Invullijst voor de aangifte
           </Link>
-          <div className="belasting__delen" role="tablist" aria-label="Onderdeel van de aangifte">
-            {delen.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                role="tab"
-                id={`tab-${d.id}`}
-                aria-selected={d.id === deel.id}
-                aria-controls="belasting-deel"
-                className="belasting__deel"
-                onClick={() => setParams({ jaar, deel: d.id }, { replace: true })}
-              >
-                <span className="belasting__deel-naam">{d.label}</span>
-                <strong className="cijfers">{d.totaal === 0 ? '–' : `${d.binnen} van ${d.totaal}`}</strong>
-                <span className="belasting__balk" aria-hidden style={{ '--deel': d.totaal ? d.binnen / d.totaal : 0 }} />
-              </button>
-            ))}
-          </div>
 
-          <section id="belasting-deel" role="tabpanel" aria-labelledby={`tab-${deel.id}`} className="belasting__paneel">
-            {deel.posten.length === 0 ? (
-              <div className="belasting__leeg">
-                <p>{deel.leeg}</p>
-                <button type="button" className="btn" onClick={() => setFormulier({ soort: deel.soorten[0] })}>
-                  <PlusIcon aria-hidden />
-                  Toevoegen
-                </button>
-              </div>
-            ) : (
-                  <div className="lijst">
-                    {aangifteGroepen(deel).map(({ sleutel, label, icoon: Icoon, info, posten, totaal, voet, letOp }) => (
-                      <div key={sleutel} className="groep">
-                        {/* Het totaal staat bij wat het optelt: in de kop van de groep */}
-                        <div className="groep__kop belasting__groep-kop">
-                          {Icoon && <Icoon aria-hidden className="belasting__groep-icoon" />}
-                          <span className="belasting__groep-naam">{label}</span>
-                          <span className="groep__aantal">{posten.length}</span>
-                          {info && <Info>{deel.id === 'box3' ? `Stand op 1 januari ${jaar}. ${info}` : info}</Info>}
-                          {totaal && (
-                            <span className="groep__rechts">
-                              <Kopieer centen={totaal.centen} wat={totaal.wat} aftrek={totaal.aftrek} toon={toon} />
-                            </span>
-                          )}
-                        </div>
-                        {posten.map((p, i) => (
-                          <PostRij
-                            key={p._id}
-                            post={p}
-                            index={i}
-                            verzamelen={verzamelen}
-                            bezig={bezigMet === p._id}
-                            onOpen={() => setPaneelId(p._id)}
-                            onUpload={() => kiesVoor(p)}
-                          />
-                        ))}
-                        {/* Wat de aangifte apart vraagt: gewone en periodieke giften, omzet en kosten, ... */}
-                        {voet.length > 0 && (
-                          <ul className="belasting__voet">
-                            {voet.map((r) => (
-                              <li key={r.label}>
-                                <span>{r.label}</span>
-                                <Kopieer centen={r.centen} wat={r.wat} toon={toon} />
-                              </li>
-                            ))}
-                          </ul>
+          {/* key: een ander jaar begint weer ingeklapt. Via een link naar een onderdeel staat het meteen open. */}
+          <MeerDetails key={jaar} titel="Alles per onderdeel" samenvatting={`${data.posten.length - nodig.length} van ${data.posten.length} klaar`} open={params.has('deel')}>
+            {delen.filter((d) => d.posten.length > 0).map((deel) => (
+              <section key={deel.id} aria-labelledby={`deel-${deel.id}`}>
+                <h2 id={`deel-${deel.id}`} className="inkomen__kop belasting__kop">{deel.label}</h2>
+                <div className="lijst">
+                  {aangifteGroepen(deel).map(({ sleutel, label, icoon: Icoon, info, posten, totaal, voet, letOp }) => (
+                    <div key={sleutel} className="groep">
+                      {/* Het totaal staat bij wat het optelt: in de kop van de groep */}
+                      <div className="groep__kop belasting__groep-kop">
+                        {Icoon && <Icoon aria-hidden className="belasting__groep-icoon" />}
+                        <span className="belasting__groep-naam">{label}</span>
+                        <span className="groep__aantal">{posten.length}</span>
+                        {info && <Info>{deel.id === 'box3' ? `Stand op 1 januari ${jaar}. ${info}` : info}</Info>}
+                        {totaal && (
+                          <span className="groep__rechts">
+                            <Kopieer centen={totaal.centen} wat={totaal.wat} aftrek={totaal.aftrek} toon={toon} />
+                          </span>
                         )}
-                        {letOp && <p className="belasting__let-op">{letOp}</p>}
                       </div>
-                    ))}
-                  </div>
-            )}
-          </section>
+                      {posten.map((p, i) => (
+                        <PostRij
+                          key={p._id}
+                          post={p}
+                          index={i}
+                          verzamelen={verzamelen}
+                          bezig={bezigMet === p._id}
+                          onOpen={() => setPaneelId(p._id)}
+                          onUpload={() => kiesVoor(p)}
+                        />
+                      ))}
+                      {/* Wat de aangifte apart vraagt: gewone en periodieke giften, omzet en kosten, ... */}
+                      {voet.length > 0 && (
+                        <ul className="belasting__voet">
+                          {voet.map((r) => (
+                            <li key={r.label}>
+                              <span>{r.label}</span>
+                              <Kopieer centen={r.centen} wat={r.wat} toon={toon} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {letOp && <p className="belasting__let-op">{letOp}</p>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </MeerDetails>
 
           {/* Voor als de Belastingdienst iets opvraagt, of om alles bij de hand te hebben bij de aangifte */}
           <div className="belasting__download">

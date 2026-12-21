@@ -5,9 +5,28 @@
 const EURO = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' })
 const EURO_ROND = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 
+// Bedragen verbergen (het oogje bij Mijn financiën): als er iemand meekijkt. Alleen op de pagina's van
+// Mijn financiën; wat een klus aan je huis kostte blijft gewoon staan. De keuze blijft op dit apparaat bewaard.
+let verborgen = false
+try {
+  verborgen = localStorage.getItem('bedragen') === 'verborgen'
+} catch {
+  // geen opslag: gewoon tonen
+}
+export const isVerborgen = () => verborgen
+export function zetVerborgen(aan) {
+  verborgen = aan
+  try {
+    localStorage.setItem('bedragen', aan ? 'verborgen' : 'tonen')
+  } catch {
+    // dan geldt het tot je de app sluit
+  }
+}
+
 // 14295 → "€ 142,95". rond: zonder centen (voor grote totalen)
 export function euro(centen, { rond = false } = {}) {
   if (centen == null) return '–'
+  if (verborgen && location.pathname.startsWith('/financien')) return '€ ••••'
   return (rond ? EURO_ROND : EURO).format(centen / 100)
 }
 

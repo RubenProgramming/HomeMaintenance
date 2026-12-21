@@ -9,11 +9,11 @@ import MeerDetails from './MeerDetails'
 
 // Rekening, belegging, bezit of schuld toevoegen (rekening = null) of bewerken.
 // Bij toevoegen meteen de stand van nu en die van 1 januari (die vraagt de aangifte).
-// onOpgeslagen(tekst)
-function RekeningSheet({ rekening = null, onOpgeslagen, onSluit }) {
+// soort: waarmee het formulier begint bij toevoegen. onOpgeslagen(tekst)
+function RekeningSheet({ rekening = null, soort: beginSoort = 'payment', onOpgeslagen, onSluit }) {
   const jaar = new Date().getFullYear()
   const [form, setForm] = useState({
-    type: rekening?.type ?? 'payment',
+    type: rekening?.type ?? beginSoort,
     name: rekening?.name ?? '',
     provider: rekening?.provider ?? '',
     number: rekening?.number ?? '',

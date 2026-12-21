@@ -8,7 +8,7 @@ from arbeidscontract import lees_arbeidscontract
 from database import documenten, jobs_col, tax_items_col
 from handleiding import lees_pdf
 from helpers import find_or_404, parse_object_id
-from inkomen import huidig_contract, jaaroverzicht, netto, tel_op, uit_dienst
+from inkomen import huidig_contract, jaaroverzicht, netto, per_maand, tel_op, uit_dienst
 from lasten import als_dag, als_datetime, vandaag
 from models import Baan, BaanUpdate, BaanWrite, InkomenJaar, LoonContractWrite
 from routers.lasten import _lees_upload, _weg
@@ -68,7 +68,7 @@ def inkomen(year: int = Query(ge=2000, le=2100)):
     nu = vandaag()
     banen.sort(key=lambda b: (b["endDate"] is not None and als_dag(b["endDate"]) < nu, b["employer"].lower()))
     totaal = tel_op([b["year"] for b in banen])
-    return {"year": year, "jobs": banen, "total": totaal, "net": netto(totaal, year) if totaal["gross"] else None}
+    return {"year": year, "month": per_maand(banen, nu), "jobs": banen, "total": totaal, "net": netto(totaal, year) if totaal["gross"] else None}
 
 
 @router.post("/jobs", response_model=Baan, status_code=201)

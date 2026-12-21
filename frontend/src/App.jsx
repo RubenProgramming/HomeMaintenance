@@ -5,16 +5,24 @@ import Kop from './ui/Kop'
 import MijnHuis from './pages/MijnHuis'
 import ApparaatDetail from './pages/ApparaatDetail'
 import Instellingen from './pages/Instellingen'
-import VasteLasten from './pages/VasteLasten'
-// Financiën gebruik je niet elke dag: pas laden als je de tab opent
+// Mijn financiën gebruik je niet elke dag: pas laden als je het opent
+const deel = (laad, naam) => lazy(() => laad().then((m) => ({ default: m[naam] })))
 const Financien = lazy(() => import('./pages/Financien'))
+const Box2 = deel(() => import('./pages/Financien'), 'Box2')
+const Inkomen = lazy(() => import('./pages/Inkomen'))
+const Werkgever = deel(() => import('./pages/Inkomen'), 'Werkgever')
+const Vermogen = lazy(() => import('./pages/Vermogen'))
+const VermogenGroep = deel(() => import('./pages/Vermogen'), 'VermogenGroep')
+const Rekening = deel(() => import('./pages/Vermogen'), 'Rekening')
+const VasteLasten = lazy(() => import('./pages/VasteLasten'))
+const Contract = deel(() => import('./pages/VasteLasten'), 'Contract')
 const Belasting = lazy(() => import('./pages/Belasting'))
 const Invullijst = lazy(() => import('./pages/Invullijst'))
 
-// Oud adres (bladwijzers en eerdere pushmeldingen): Belasting staat nu bij Financiën
-function NaarAangifte() {
+// Oude adressen (bladwijzers en eerdere pushmeldingen): Vaste lasten en Belasting staan nu bij Mijn financiën
+function Verhuisd({ naar }) {
   const { search } = useLocation()
-  return <Navigate to={`/financien/aangifte${search}`} replace />
+  return <Navigate to={`${naar}${search}`} replace />
 }
 
 // De "routekaart" van de app: welke URL toont welke pagina.
@@ -33,17 +41,23 @@ function App() {
         {/* Oude adressen: alles staat nu op Mijn huis */}
         <Route path="/apparaten" element={<Navigate to="/" replace />} />
         <Route path="/taken" element={<Navigate to="/" replace />} />
-        <Route path="/lasten" element={<VasteLasten />} />
         {[
-          ['/financien', <Financien key="inkomen" deel="inkomen" />],
-          ['/financien/box2', <Financien key="box2" deel="box2" />],
-          ['/financien/vermogen', <Financien key="vermogen" deel="vermogen" />],
+          ['/financien', <Financien key="financien" />],
+          ['/financien/inkomen', <Inkomen key="inkomen" />],
+          ['/financien/inkomen/:id', <Werkgever key="werkgever" />],
+          ['/financien/vermogen', <Vermogen key="vermogen" />],
+          ['/financien/vermogen/:groep', <VermogenGroep key="groep" />],
+          ['/financien/rekening/:id', <Rekening key="rekening" />],
+          ['/financien/lasten', <VasteLasten key="lasten" />],
+          ['/financien/lasten/:id', <Contract key="contract" />],
           ['/financien/aangifte', <Belasting key="aangifte" />],
           ['/financien/aangifte/invullen', <Invullijst key="invullen" />],
+          ['/financien/box2', <Box2 key="box2" />],
         ].map(([pad, pagina]) => (
           <Route key={pad} path={pad} element={<Suspense fallback={null}>{pagina}</Suspense>} />
         ))}
-        <Route path="/belasting" element={<NaarAangifte />} />
+        <Route path="/lasten" element={<Verhuisd naar="/financien/lasten" />} />
+        <Route path="/belasting" element={<Verhuisd naar="/financien/aangifte" />} />
         <Route path="/instellingen" element={<Instellingen />} />
         <Route
           path="*"

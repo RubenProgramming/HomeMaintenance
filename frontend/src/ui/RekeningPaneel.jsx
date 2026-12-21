@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { ArrowsPointingInIcon, ChevronRightIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { deleteRekening, deleteStand, getPosten, voegRekeningSamen, zetStand } from '../api'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
@@ -8,15 +9,16 @@ import GeldVeld from './GeldVeld'
 import KleinFormulier from './KleinFormulier'
 import PostSheet from './PostSheet'
 import RekeningSheet from './RekeningSheet'
-import Sheet from './Sheet'
+import DetailPagina from './DetailPagina'
 import './Formulier.css'
 import './ContractPaneel.css'
 import './Financien.css'
 
 // Eén rekening, belegging, bezit of schuld: de stand van nu, per jaar de cijfers voor de aangifte
 // (tik op een jaar om rente, dividend en documenten in te vullen) en de tussentijdse standen.
-// Props: rekening, rekeningen (om mee samen te voegen), onGewijzigd(tekst?), onSluit
-function RekeningPaneel({ rekening, rekeningen, onGewijzigd, onSluit }) {
+// Props: rekening, rekeningen (om mee samen te voegen), onGewijzigd(tekst?), terug: [adres, naam]
+function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
+  const navigate = useNavigate()
   const [sheet, setSheet] = useState(null) // null | 'stand' | 'bewerk' | 'samen' | { post }
   const [fout, setFout] = useState(null)
   const soort = REKENING_SOORTEN[rekening.type]
@@ -59,7 +61,7 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, onSluit }) {
 
   return (
     <>
-      <Sheet titel={rekening.name} onSluit={onSluit} focusVeld={false}>
+      <DetailPagina titel={rekening.name} terug={terug}>
         {({ sluit }) => (
           <div className="contract">
             <section className="contract__bedrag">
@@ -149,7 +151,7 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, onSluit }) {
             </div>
           </div>
         )}
-      </Sheet>
+      </DetailPagina>
 
       {sheet === 'stand' && <StandSheet rekening={rekening} onOpgeslagen={onGewijzigd} onSluit={() => setSheet(null)} />}
       {sheet === 'bewerk' && <RekeningSheet rekening={rekening} onOpgeslagen={onGewijzigd} onSluit={() => setSheet(null)} />}
@@ -157,9 +159,9 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, onSluit }) {
         <SamenvoegenSheet
           rekening={rekening}
           kandidaten={kandidaten}
-          onOpgeslagen={(tekst) => {
-            onGewijzigd(tekst)
-            onSluit()
+          onOpgeslagen={(doel) => {
+            onGewijzigd(`Samengevoegd met ${doel.name}`)
+            navigate(`/financien/rekening/${doel._id}`, { replace: true })
           }}
           onSluit={() => setSheet(null)}
         />
@@ -222,7 +224,7 @@ function SamenvoegenSheet({ rekening, kandidaten, onOpgeslagen, onSluit }) {
 
   async function bewaar() {
     const in_ = await voegRekeningSamen(rekening._id, doel)
-    onOpgeslagen(`Samengevoegd met ${in_.name}`)
+    onOpgeslagen(in_)
   }
 
   return (

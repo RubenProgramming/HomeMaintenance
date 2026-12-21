@@ -137,7 +137,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
             {post.expectedAmount != null && <LoonVergelijk post={post} />}
             {post.linked && !post.amountOverride && (
               <p className="contract__let-op contract__let-op--stil">
-                Uit <Link to="/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
+                Uit <Link to="/financien/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
                 {post.year >= new Date().getFullYear() ? ' (verwacht, tot het eind van het jaar)' : ''} en rekent vanzelf mee.
                 Wijkt de jaaropgave af? Vul dat bedrag in via Bewerken.
               </p>
@@ -145,7 +145,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
             {post.linked && post.amountOverride && (
               <div className="contract__let-op contract__let-op--stil post__eigen-bedrag">
                 <p>
-                  Bedrag van de jaaropgave. Volgens <Link to="/lasten">Vaste lasten</Link> is het{' '}
+                  Bedrag van de jaaropgave. Volgens <Link to="/financien/lasten">Vaste lasten</Link> is het{' '}
                   <strong className="cijfers">{euro(post.calculatedAmount)}</strong>
                   {post.calculatedAmount != null && post.amount != null && (
                     <>
@@ -322,7 +322,7 @@ function LoonVergelijk({ post }) {
   return (
     <p className="contract__let-op contract__let-op--amber">
       Dit is {euro(Math.abs(verschil), { rond: true })} {verschil > 0 ? 'hoger' : 'lager'} dan verwacht ({euro(post.expectedAmount, { rond: true })}).
-      Voor de aangifte telt de jaaropgave. Controleer bij <Link to={`/financien?jaar=${post.year}`}>Inkomen</Link> of je bonussen, pensioenpremie en ingangsdatums kloppen.
+      Voor de aangifte telt de jaaropgave. Controleer bij <Link to={`/financien/inkomen?jaar=${post.year}`}>Inkomen</Link> of je bonussen, pensioenpremie en ingangsdatums kloppen.
     </p>
   )
 }

@@ -10,7 +10,7 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 - **Per apparaat, niet per taak:** je ziet je apparaten en per apparaat of er iets achterstallig is.
   Er is geen apart takenscherm meer.
 - **Eén duim:** de dringendste klus staat bovenaan met één grote knop "Klaar".
-- **Simpel:** maar twee plekken (Mijn huis, Instellingen) plus de "+".
+- **Simpel:** twee werelden, Mijn huis en Mijn financiën. Toevoegen doe je met de "+" op de pagina zelf.
 
 ## Visuele taal
 | Onderwerp | Keuze |
@@ -26,7 +26,8 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 ## Schermen
 | Scherm | Indeling |
 |---|---|
-| Navigatie | Mobiel: **zwevende tabbalk** (pil) Mijn huis · + · Instellingen. Desktop: rustige balk bovenaan met logo, Mijn huis, Instellingen en "Toevoegen". |
+| Navigatie | Mobiel: **zwevende balk** (pil) onderin met Mijn huis · Mijn financiën; instellingen achter het tandwiel bovenin. Desktop: dezelfde twee in de balk bovenaan, met het tandwiel rechts. |
+| Mijn financiën | Tegels met het belangrijkste cijfer: Inkomen, Vermogen, Vaste lasten, Aangifte (Box 2 klein eronder). Doorklikken gaat van groot naar klein: Vermogen (tegel per groep) → groep (lijst) → één rekening op een eigen pagina. Werkgevers en contracten werken net zo. Het oogje verbergt alle bedragen. |
 | Mijn huis (start) | Datum, titel "Mijn huis" en één zin hoe het huis ervoor staat. Daaronder de **Klaar-kaart** (`ui/KlaarKaart.jsx`): de dringendste klus (te laat of deze week) met **Klaar** en **Later**, "1 van 3" om door te bladeren. Niets dringends: groene kaart "Alles is bij" met de volgende klus. Dan alle **apparaattegels** (`ui/HuisTegel.jsx`), gesorteerd op urgentie, met een "+ Apparaat"-tegel en onderaan een link naar het archief. |
 | Apparaatpaneel | Tik op een tegel: sheet met de volgende klus (grote Klaar-knop), handleiding en links, overige taken, "+ Taak" en door naar de apparaatpagina. |
 | Apparaatpagina | Voor logboek, gegevens en bewerken. Statuskaart in dezelfde kleurtaal als de Klaar-kaart, links als pillen, takenlijst, logboek als tijdlijn. |

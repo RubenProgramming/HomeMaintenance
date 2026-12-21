@@ -2,27 +2,6 @@
    Vaste lasten: totaal, filter, en de lijst per categorie of rekening
    ============================================================ */
 
-/* Totaal: per maand en per jaar, als twee tegels (zelfde vorm als de tabs bij Belasting) */
-.lasten__tegels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--r-2); margin-bottom: var(--r-4); }
-.lasten__tegel {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--r-3) var(--r-4);
-  border: var(--rand);
-  border-radius: var(--hoek-groot);
-  background: var(--kl-vlak);
-}
-.lasten__tegel span { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
-.lasten__tegel strong { font-size: var(--tekst-xl); font-weight: var(--gewicht-vet); }
-
-/* Filter: lopend of let op */
-.lasten__filter { margin-bottom: var(--r-3); }
-.lasten__filter-aantal { margin-left: var(--r-1); color: var(--kl-tekst-zwak); }
-.lasten__filter-aantal--amber { color: var(--kl-amber); font-weight: var(--gewicht-vet); }
-.lasten__filter-aantal--rood { color: var(--kl-rood); font-weight: var(--gewicht-vet); }
-
 /* Groepskop met het totaal per maand */
 .lasten__groep-kop { gap: var(--r-1); height: 44px; }
 .lasten__groep-kop .groep__aantal { margin-left: var(--r-1); }
@@ -30,10 +9,14 @@
 .lasten__groep-kop .groep__rechts small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); font-weight: var(--gewicht-normaal); }
 .lasten__groep-naam { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
 
-.lasten__weergave { margin-bottom: var(--r-4); }
+.invoer.lasten__weergave { width: auto; margin-bottom: var(--r-3); }
 
 /* Rij: bedrag rechts, met eronder hoe vaak het afgaat */
-.rij.lasten__rij { padding-right: var(--r-4); }
+.rij.lasten__rij { padding-right: var(--r-3); }
+.rij__pijl { width: 16px; height: 16px; flex: none; margin-left: calc(-1 * var(--r-1)); color: var(--kl-tekst-zwak); }
+/* Een label ("Opzeggen binnen 10 dagen") mag naar een eigen regel, in plaats van afgekapt */
+.lasten__rij .rij__meta { display: flex; flex-wrap: wrap; column-gap: var(--r-2); white-space: normal; }
+.lasten__rij .lasten__label { margin-left: 0; }
 .lasten__bedrag {
   display: flex;
   flex-direction: column;
@@ -72,14 +55,6 @@
 .lasten__welkom > svg { width: 36px; height: 36px; color: var(--kl-accent); }
 .lasten__welkom h2 { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-2xl); font-weight: 500; }
 .lasten__welkom p { margin: 0 0 var(--r-2); color: var(--kl-tekst-gedempt); }
-
-@media (max-width: 767px) {
-  .lasten__tegel strong { font-size: var(--tekst-lg); }
-  /* Op mobiel zit toevoegen in de "+" onderin */
-  .lasten__nieuw-knop { display: none; }
-  /* Drie keuzes naast elkaar: zonder icoontjes past het op één regel */
-  .lasten__weergave .segment__optie svg { display: none; }
-}
 
 /* Per maand: per maand van het jaar wat er afgaat, met een balk; open een maand voor de contracten */
 .maand__jaar { display: flex; align-items: center; gap: var(--r-1); margin-bottom: var(--r-3); }

@@ -185,7 +185,7 @@ def lasten_bericht(meldingen: list[dict]) -> dict:
         tekst = ", ".join(f"{m['naam']} ({m['tekst']})" for m in meldingen[:4])
         if len(meldingen) > 4:
             tekst += f" en nog {len(meldingen) - 4}"
-    return {"titel": titel, "tekst": tekst, "url": "/lasten", "tag": "lasten"}
+    return {"titel": titel, "tekst": tekst, "url": "/financien/lasten", "tag": "lasten"}
 
 
 def belasting_bericht(dag) -> tuple[str, dict] | None:

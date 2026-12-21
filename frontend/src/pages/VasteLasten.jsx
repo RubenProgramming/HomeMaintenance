@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { BanknotesIcon, CalendarDaysIcon, PlusIcon, Squares2X2Icon, WalletIcon } from '@heroicons/react/24/outline'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { BanknotesIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/20/solid'
 import { getContracten, getRekeningen } from '../api'
 import { useApi } from '../hooks/useApi'
@@ -8,7 +8,8 @@ import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { formatDatum } from '../utils/datum'
 import { PER, SOORTEN, aandacht, euro, groepVan, loopt, maandoverzicht, opgezegdPer } from '../utils/geld'
-import Kop from '../ui/Kop'
+import FinKop from '../ui/FinKop'
+import { GrootBedrag } from '../ui/FinTegel'
 import ContractPaneel from '../ui/ContractPaneel'
 import ContractSheet from '../ui/ContractSheet'
 import Melding from '../ui/Melding'
@@ -18,9 +19,10 @@ import '../ui/Lijst.css'
 import './VasteLasten.css'
 
 const WEERGAVEN = [
-  { id: 'overzicht', label: 'Categorie', icoon: Squares2X2Icon },
-  { id: 'rekeningen', label: 'Rekening', icoon: WalletIcon },
-  { id: 'maand', label: 'Per maand', icoon: CalendarDaysIcon },
+  { id: 'overzicht', label: 'Per categorie' },
+  { id: 'rekeningen', label: 'Per rekening' },
+  { id: 'maand', label: 'Per maand' },
+  { id: 'letop', label: 'Let op' },
 ]
 
 const som = (contracten) => contracten.reduce((t, c) => t + c.monthly, 0)
@@ -29,47 +31,39 @@ const som = (contracten) => contracten.reduce((t, c) => t + c.monthly, 0)
 // - bovenaan wat je in totaal per maand en per jaar kwijt bent
 // - per categorie of per rekening (met het totaal in de kop van elke groep), of per maand
 //   (wat er in elke maand van het jaar echt afgaat)
-// - filter: lopend of "let op" (opzegdeadline nadert, of afgelopen); beëindigd ingeklapt onderaan
+// - "let op": alleen wat aandacht vraagt (opzegdeadline nadert, of afgelopen)
+// - beëindigd ingeklapt onderaan; tik op een contract voor de eigen pagina
 // Bedragen die per kwartaal of jaar gaan, rekent de backend om naar per maand (monthly).
-function VasteLasten() {
-  const { versie, ververs } = useContext(AppContext)
-  const { melding, toon, sluit } = useMelding()
-  const [params, setParams] = useSearchParams()
-  const weergave = WEERGAVEN.some((w) => w.id === params.get('weergave')) ? params.get('weergave') : 'overzicht'
-  const [paneelId, setPaneelId] = useState(null)
-  const [formulier, setFormulier] = useState(null) // null | 'nieuw' | { contract, voorinvulling } (bewerken)
-  const [filter, setFilter] = useState('lopend') // 'lopend' | 'letop'
-  const [toonBeeindigd, setToonBeeindigd] = useState(false)
-
-  const { data, traag, fout, herlaad } = useApi(
+function useLasten() {
+  const { versie } = useContext(AppContext)
+  return useApi(
     () => Promise.all([getContracten(true), getRekeningen()]).then(([contracten, rekeningen]) => ({ contracten, rekeningen })),
     versie,
     { bewaar: 'lasten' },
   )
+}
 
-  const kop = (onder) => (
-    <Kop titel="Vaste lasten" onder={onder}>
-      <button type="button" className="btn lasten__nieuw-knop" onClick={() => setFormulier('nieuw')}>
-        <PlusIcon aria-hidden />
-        Contract toevoegen
-      </button>
-    </Kop>
-  )
+function VasteLasten() {
+  const { data, traag, fout, herlaad } = useLasten()
+  const { melding, toon, sluit } = useMelding()
+  const [params, setParams] = useSearchParams()
+  const gekozen = WEERGAVEN.some((w) => w.id === params.get('weergave')) ? params.get('weergave') : 'overzicht'
+  const [formulier, setFormulier] = useState(false)
+  const [toonBeeindigd, setToonBeeindigd] = useState(false)
+
+  const kop = <FinKop titel="Vaste lasten" terug={['/financien', 'Mijn financiën']} toevoegen={{ label: 'Contract toevoegen', onKies: () => setFormulier(true) }} />
   const formulierSheet = formulier && (
     <ContractSheet
-      contract={formulier === 'nieuw' ? null : formulier.contract}
-      voorinvulling={formulier === 'nieuw' ? null : formulier.voorinvulling}
       onOpgeslagen={(c) => {
         herlaad()
-        ververs()
-        toon({ tekst: formulier === 'nieuw' ? `${c.name} toegevoegd` : 'Opgeslagen' })
+        toon({ tekst: `${c.name} toegevoegd` })
       }}
-      onSluit={() => setFormulier(null)}
+      onSluit={() => setFormulier(false)}
     />
   )
 
-  if (fout && !data) return <>{kop()}<LijstFout melding={fout} opnieuw={herlaad} /></>
-  if (!data) return <>{kop()}{traag && <LijstLaden rijen={5} />}{formulierSheet}</>
+  if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
+  if (!data) return <>{kop}{traag && <LijstLaden rijen={5} />}{formulierSheet}</>
 
   const rekeningPerId = Object.fromEntries(data.rekeningen.map((r) => [r._id, r]))
   // Opgezegd per een latere datum telt tot die dag nog mee
@@ -80,79 +74,49 @@ function VasteLasten() {
     .map((c) => ({ contract: c, aandacht: aandacht(c) }))
     .filter((x) => x.aandacht)
     .sort((a, b) => new Date(a.aandacht.datum) - new Date(b.aandacht.datum))
-  const paneelContract = paneelId && data.contracten.find((c) => c._id === paneelId)
 
+  // "Let op" waar niets meer op staat (laatste opgezegd): terug naar het overzicht
+  const weergave = gekozen === 'letop' && letOp.length === 0 ? 'overzicht' : gekozen
+  const kies = (id) => setParams(id === 'overzicht' ? {} : { weergave: id }, { replace: true })
   // Groepen: per categorie (zonder categorie: naar soort), of per rekening
   const groepen = weergave === 'rekeningen' ? perRekening(lopend, data.rekeningen) : perCategorie(lopend)
-  // Een filter dat leeg raakte (laatste opgezegd): terug naar lopend
-  const getoond = filter === 'letop' && letOp.length === 0 ? 'lopend' : filter
-  const FILTERS = [
-    { id: 'lopend', label: 'Lopend', aantal: lopend.length },
-    letOp.length > 0 && { id: 'letop', label: 'Let op', aantal: letOp.length, toon: letOp.some((x) => x.aandacht.toon === 'rood') ? 'rood' : 'amber' },
-  ].filter(Boolean)
 
   return (
     <>
-      {kop(lopend.length > 0 ? `${lopend.length} lopend` : null)}
+      {kop}
 
       {lopend.length === 0 && beeindigd.length === 0 ? (
         <section className="lasten__welkom">
           <BanknotesIcon aria-hidden />
           <h2>Alles wat je vast betaalt, op één plek</h2>
           <p>Energie, verzekeringen, abonnementen. Je ziet wat je per maand kwijt bent, en krijgt een seintje voordat je moet opzeggen.</p>
-          <button type="button" className="btn btn--primair btn--groot" onClick={() => setFormulier('nieuw')}>
+          <button type="button" className="btn btn--primair btn--groot" onClick={() => setFormulier(true)}>
             <PlusIcon aria-hidden />
             Eerste toevoegen
           </button>
         </section>
       ) : (
         <>
-          <section className="lasten__tegels" aria-label="Totaal">
-            <div className="lasten__tegel">
-              <span>Per maand</span>
-              <strong className="cijfers">{euro(perMaand)}</strong>
-            </div>
-            <div className="lasten__tegel">
-              <span>Per jaar</span>
-              <strong className="cijfers">{euro(perMaand * 12, { rond: true })}</strong>
-            </div>
-          </section>
-
-          <div className="segment lasten__weergave" role="radiogroup" aria-label="Weergave">
-            {WEERGAVEN.map(({ id, label, icoon: Icoon }) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={weergave === id}
-                className="segment__optie"
-                onClick={() => setParams(id === 'overzicht' ? {} : { weergave: id }, { replace: true })}
-              >
-                <Icoon aria-hidden />
-                {label}
-              </button>
-            ))}
-          </div>
+          <GrootBedrag bedrag={euro(perMaand)}>per maand, {euro(perMaand * 12, { rond: true })} per jaar</GrootBedrag>
+          {letOp.length > 0 && weergave !== 'letop' && (
+            <button type="button" className="fin-letop" onClick={() => kies('letop')}>
+              <span>{letOp.length === 1 ? `${letOp[0].contract.name} vraagt aandacht` : `${letOp.length} contracten vragen aandacht`}</span>
+              <ChevronRightIcon aria-hidden />
+            </button>
+          )}
+          <select className="invoer lasten__weergave" aria-label="Indeling" value={weergave} onChange={(e) => kies(e.target.value)}>
+            {WEERGAVEN.filter((w) => w.id !== 'letop' || letOp.length > 0).map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
+          </select>
 
           {weergave === 'maand' ? (
-            <PerMaand contracten={data.contracten} onOpen={setPaneelId} />
+            <PerMaand contracten={data.contracten} />
           ) : (
             <>
-              {FILTERS.length > 1 && (
-                <div className="keuzes lasten__filter" role="radiogroup" aria-label="Welke contracten">
-                  {FILTERS.map((f) => (
-                    <button key={f.id} type="button" role="radio" aria-checked={getoond === f.id} className="keuze" onClick={() => setFilter(f.id)}>
-                      {f.label} <span className={`cijfers lasten__filter-aantal ${f.toon ? `lasten__filter-aantal--${f.toon}` : ''}`}>{f.aantal}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {getoond === 'letop' ? (
+              {weergave === 'letop' ? (
                 // Wat het eerst moet bovenaan, met de datum erbij
                 <div className="lijst">
                   {letOp.map(({ contract: c }, i) => (
-                    <ContractRij key={c._id} contract={c} rekening={rekeningPerId[c.accountId]} toonRekening metDatum index={i} onOpen={() => setPaneelId(c._id)} />
+                    <ContractRij key={c._id} contract={c} rekening={rekeningPerId[c.accountId]} toonRekening metDatum index={i} />
                   ))}
                 </div>
 
@@ -180,7 +144,6 @@ function VasteLasten() {
                             rekening={rekeningPerId[c.accountId]}
                             toonRekening={weergave !== 'rekeningen'}
                             index={i}
-                            onOpen={() => setPaneelId(c._id)}
                           />
                         ))}
                       </div>
@@ -197,7 +160,7 @@ function VasteLasten() {
                   {toonBeeindigd && (
                     <div className="lijst">
                       {beeindigd.map((c, i) => (
-                        <ContractRij key={c._id} contract={c} rekening={rekeningPerId[c.accountId]} toonRekening index={i} onOpen={() => setPaneelId(c._id)} />
+                        <ContractRij key={c._id} contract={c} rekening={rekeningPerId[c.accountId]} toonRekening index={i} />
                       ))}
                     </div>
                   )}
@@ -208,28 +171,48 @@ function VasteLasten() {
         </>
       )}
 
-      {paneelContract && (
-        <ContractPaneel
-          // key: na een wijziging met de nieuwe gegevens, zonder het paneel te sluiten
-          key={paneelContract._id}
-          contract={paneelContract}
-          rekening={rekeningPerId[paneelContract.accountId] ?? null}
-          onBewerk={(voorinvulling) => setFormulier({ contract: paneelContract, voorinvulling: voorinvulling ?? null })}
-          onGewijzigd={(tekst) => {
-            herlaad()
-            if (tekst) toon({ tekst })
-          }}
-          onSluit={() => setPaneelId(null)}
-        />
-      )}
       {formulierSheet}
       <Melding melding={melding} sluit={sluit} />
     </>
   )
 }
 
+// Eén contract
+export function Contract() {
+  const { id } = useParams()
+  const { data, laden, traag, fout, herlaad } = useLasten()
+  const { melding, toon, sluit } = useMelding()
+  const [formulier, setFormulier] = useState(null) // null | { voorinvulling }
+  const terug = ['/financien/lasten', 'Vaste lasten']
+  const contract = data?.contracten.find((c) => c._id === id)
+
+  if (!contract) {
+    if (data && !laden) return <Navigate to={terug[0]} replace />
+    return <><FinKop titel="Contract" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} />}</>
+  }
+  function gewijzigd(tekst) {
+    herlaad()
+    if (tekst) toon({ tekst })
+  }
+  return (
+    <>
+      <ContractPaneel
+        contract={contract}
+        rekening={data.rekeningen.find((r) => r._id === contract.accountId) ?? null}
+        terug={terug}
+        onBewerk={(voorinvulling) => setFormulier({ voorinvulling: voorinvulling ?? null })}
+        onGewijzigd={gewijzigd}
+      />
+      {formulier && (
+        <ContractSheet contract={contract} voorinvulling={formulier.voorinvulling} onOpgeslagen={() => gewijzigd('Opgeslagen')} onSluit={() => setFormulier(null)} />
+      )}
+      <Melding melding={melding} sluit={sluit} />
+    </>
+  )
+}
+
 // Eén contract in de lijst: naam, aanbieder en rekening, rechts het bedrag per maand
-function ContractRij({ contract, rekening, toonRekening, metDatum = false, index, onOpen }) {
+function ContractRij({ contract, rekening, toonRekening, metDatum = false, index }) {
   const prijs = contract.currentPrice
   const a = aandacht(contract)
   const per = opgezegdPer(contract)
@@ -240,9 +223,7 @@ function ContractRij({ contract, rekening, toonRekening, metDatum = false, index
       <div className="rij-clip">
         <div className="rij lasten__rij">
           <span className="rij__hoofd">
-            <button type="button" className="rij__titel rij__knop rij__link" onClick={onOpen}>
-              {contract.name}
-            </button>
+            <Link to={`/financien/lasten/${contract._id}`} className="rij__titel rij__link">{contract.name}</Link>
             <span className="rij__meta">
               {meta || SOORTEN[contract.kind].label}
               {a && (
@@ -263,6 +244,7 @@ function ContractRij({ contract, rekening, toonRekening, metDatum = false, index
               </>
             )}
           </span>
+          <ChevronRightIcon aria-hidden className="rij__pijl" />
         </div>
       </div>
     </div>
@@ -274,7 +256,7 @@ const MAANDNAMEN = Array.from({ length: 12 }, (_, m) => new Date(2000, m, 1).toL
 // Per maand: wat er in elke maand van het jaar afgaat. Kwartaal- en jaarbedragen staan in de
 // maand waarin ze betaald worden, dus je ziet welke maanden duur zijn. Tik op een maand voor de
 // contracten. Telt ook beëindigde contracten mee (die kostten toen wel geld).
-function PerMaand({ contracten, onOpen }) {
+function PerMaand({ contracten }) {
   const nu = new Date()
   const [jaar, setJaar] = useState(nu.getFullYear())
   const [open, setOpen] = useState(jaar === nu.getFullYear() ? nu.getMonth() : null)
@@ -319,9 +301,7 @@ function PerMaand({ contracten, onOpen }) {
                 <ul className="maand__posten">
                   {m.posten.map(({ contract, bedrag, per }) => (
                     <li key={contract._id}>
-                      <button type="button" className="rij__link" onClick={() => onOpen(contract._id)}>
-                        {contract.name}
-                      </button>
+                      <Link className="rij__link" to={`/financien/lasten/${contract._id}`}>{contract.name}</Link>
                       {per !== 'month' && <span className="lasten__label lasten__label--stil">{PER[per].label}</span>}
                       <span className="cijfers">{euro(bedrag)}</span>
                     </li>

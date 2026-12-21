@@ -1,51 +1,11 @@
 /* ============================================================
-   Belasting: jaarkeuze, tabs per onderdeel van de aangifte en de lijst
-   (totaalkaart, labels en rijen komen uit VasteLasten.css)
+   Belasting: jaarkeuze, wat nog nodig is en wat al klaar is
+   (labels en rijen komen uit VasteLasten.css)
    ============================================================ */
 
-/* Tabs: de onderdelen van de aangifte, elk met hoeveel er binnen is */
-.belasting__delen { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--r-2); margin-bottom: var(--r-3); }
-.belasting__deel {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--r-3) var(--r-4);
-  border: var(--rand);
-  border-radius: var(--hoek-groot);
-  background: var(--kl-vlak);
-  color: var(--kl-tekst);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.belasting__deel:hover { background: var(--kl-vlak-hover); }
-.belasting__deel[aria-selected='true'] { border-color: var(--kl-accent); background: var(--kl-vlak-actief); }
-.belasting__deel-naam { overflow: hidden; max-width: 100%; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); text-overflow: ellipsis; white-space: nowrap; }
-.belasting__deel strong { font-size: var(--tekst-lg); font-weight: var(--gewicht-vet); }
-.belasting__balk {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 4px;
-  margin-top: var(--r-1);
-  overflow: hidden;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--kl-tekst) 12%, transparent);
-}
-.belasting__balk::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--deel) * 100%);
-  border-radius: inherit;
-  background: var(--kl-accent);
-  transition: width 0.4s ease;
-}
-.belasting__paneel { margin-top: var(--r-4); }
-.belasting__leeg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); padding: var(--r-4) 0; color: var(--kl-tekst-gedempt); }
-.belasting__leeg p { margin: 0; }
+.belasting__kop { margin-top: 0; }
+.belasting__compleet { display: flex; align-items: center; gap: var(--r-2); padding: var(--r-3) var(--r-4); border-radius: var(--hoek); background: var(--kl-goed); color: var(--kl-goed-tekst); }
+.belasting__compleet svg { width: 20px; height: 20px; flex: none; }
 .belasting__upload { flex: none; margin-left: var(--r-1); }
 
 /* Groepskop met het totaal (kopieerbaar), en eronder wat de aangifte apart vraagt */
@@ -69,10 +29,4 @@
 .belasting__download .btn { text-decoration: none; }
 
 .belasting__starters { display: flex; flex-direction: column; gap: var(--r-2); margin-bottom: var(--r-2); }
-
-@media (max-width: 767px) {
-  /* Op mobiel zit toevoegen in de "+" onderin */
-  .belasting__nieuw-knop { display: none; }
-  .belasting__deel { padding: var(--r-2) var(--r-3); }
-}
-.belasting__invullen { width: 100%; margin-bottom: var(--r-3); }
+.belasting__invullen { width: 100%; margin: var(--r-4) 0; }

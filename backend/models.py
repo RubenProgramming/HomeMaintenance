@@ -571,8 +571,14 @@ class NettoSchatting(BaseModel):
     holiday: int
 
 
+class InkomenMaand(BaseModel):
+    gross: int
+    net: int | None = None                 # leeg als we de tarieven van dit jaar niet hebben
+
+
 class InkomenJaar(BaseModel):
     year: int
+    month: InkomenMaand                    # wat er nu per maand binnenkomt, los van het gekozen jaar
     jobs: list[Baan]
     total: LoonTotaal
     net: NettoSchatting | None = None      # leeg zonder loon, of als we de tarieven van dat jaar niet hebben
