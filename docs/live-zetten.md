@@ -185,6 +185,8 @@ jaaropgave, kwitantie of foto daarvan voor de aangifte.
 
 Elk jaar in december: zet de nieuwe tarieven en heffingskortingen van belastingdienst.nl in
 `TARIEVEN` (`backend/inkomen.py`). Zonder die cijfers toont de app voor dat jaar geen netto.
+Zet het heffingsvrij vermogen en de drempel voor schulden (box 3) in `BOX3_GRENZEN`
+(`frontend/src/utils/invullijst.js`).
 
 1. Ga naar **console.anthropic.com**, maak een account en zet onder **Billing** wat tegoed
    (een paar euro is genoeg: één handleiding kost met Sonnet ongeveer € 0,05–0,10).

@@ -31,6 +31,7 @@ function velden(post, jaar, soort) {
     // Inkomen: loon (fiscaal loon = bedrag) of eigen onderneming (winst = omzet − kosten)
     income: post?.income ?? 'salary',
     wageTax: naarInvoer(post?.wage?.wageTax),
+    laborCredit: naarInvoer(post?.wage?.laborCredit),
     taxCredit: post?.wage?.taxCredit ?? null,
     revenue: naarInvoer(post?.business?.revenue),
     costs: naarInvoer(post?.business?.costs),
@@ -47,6 +48,7 @@ function velden(post, jaar, soort) {
 function cijfersGelezen(uit, g) {
   if (g.wage) {
     if (g.wage.wageTax != null) uit.wageTax = naarInvoer(g.wage.wageTax)
+    if (g.wage.laborCredit != null) uit.laborCredit = naarInvoer(g.wage.laborCredit)
     if (g.wage.taxCredit != null) uit.taxCredit = g.wage.taxCredit
   }
   if (g.business) {
@@ -166,7 +168,9 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
     if (form.kind === 'income' && !zzp) {
       const loonheffing = naarCenten(form.wageTax)
       if (form.wageTax.trim() && loonheffing === null) return setFout('Vul bij "Ingehouden loonheffing" een geldig bedrag in')
-      wage = { wageTax: loonheffing, taxCredit: form.taxCredit }
+      const arbeidskorting = naarCenten(form.laborCredit)
+      if (form.laborCredit.trim() && arbeidskorting === null) return setFout('Vul bij "Arbeidskorting" een geldig bedrag in')
+      wage = { wageTax: loonheffing, laborCredit: arbeidskorting, taxCredit: form.taxCredit }
     }
     if (zzp) {
       if (form.revenue.trim() && omzet === null) return setFout('Vul bij "Omzet" een geldig bedrag in')
@@ -412,20 +416,23 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           )}
 
           {inkomen && !zzp && (
-            <label className="veld">
-              <span className="veld__label">
-                Loonheffingskorting <Info>Staat op de jaaropgave. Mag maar bij één werkgever of uitkering tegelijk.</Info>
-              </span>
-              <select
-                className="invoer"
-                value={form.taxCredit === null ? '' : String(form.taxCredit)}
-                onChange={(e) => zet('taxCredit', e.target.value === '' ? null : e.target.value === 'true')}
-              >
-                <option value="true">Ja</option>
-                <option value="false">Nee</option>
-                <option value="">Weet ik niet</option>
-              </select>
-            </label>
+            <div className="velden__rij">
+              <GeldVeld label="Arbeidskorting" waarde={form.laborCredit} onChange={(w) => zet('laborCredit', w)} hint="Op de jaaropgave: verrekende arbeidskorting. Bij een uitkering is er meestal geen." />
+              <label className="veld">
+                <span className="veld__label">
+                  Loonheffingskorting <Info>Staat op de jaaropgave. Mag maar bij één werkgever of uitkering tegelijk.</Info>
+                </span>
+                <select
+                  className="invoer"
+                  value={form.taxCredit === null ? '' : String(form.taxCredit)}
+                  onChange={(e) => zet('taxCredit', e.target.value === '' ? null : e.target.value === 'true')}
+                >
+                  <option value="true">Ja</option>
+                  <option value="false">Nee</option>
+                  <option value="">Weet ik niet</option>
+                </select>
+              </label>
+            </div>
           )}
 
           {box3 && (() => {

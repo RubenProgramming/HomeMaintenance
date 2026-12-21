@@ -77,7 +77,7 @@ ACCOUNTS_SCHEMA = {
         "required": ["name", "order"],
         "properties": {
             "name": {"bsonType": "string", "minLength": 1},
-            "type": {"enum": ["payment", "savings", "investment", "other", "debt", "home", "mortgage", "pension"]},
+            "type": {"enum": ["payment", "savings", "investment", "crypto", "lent", "property", "other", "debt", "home", "mortgage", "pension"]},
             "provider": {"bsonType": ["string", "null"]},
             "number": {"bsonType": ["string", "null"]},
             "last4": {"bsonType": ["string", "null"], "pattern": "^[0-9]{4}$"},
@@ -161,6 +161,7 @@ TAX_ITEMS_SCHEMA = {
             "calculatedAmount": {"bsonType": ["int", "long", "null"]},
             "amountOverride": {"bsonType": "bool"},
             "accountId": {"bsonType": ["objectId", "null"]},
+            "jobId": {"bsonType": ["objectId", "null"]},
             "asset": {"enum": ["bank", "investment", "other", "debt", None]},
             "box3": {"bsonType": ["object", "null"]},
             "gift": {"bsonType": ["object", "null"]},
@@ -290,4 +291,8 @@ def init_db():
     # Een rekening uit Vermogen ook
     tax_items_col.create_index(
         [("year", 1), ("accountId", 1)], unique=True, partialFilterExpression={"accountId": {"$type": "objectId"}}
+    )
+    # En een loondienst heeft één jaaropgave per jaar
+    tax_items_col.create_index(
+        [("year", 1), ("jobId", 1)], unique=True, partialFilterExpression={"jobId": {"$type": "objectId"}}
     )

@@ -106,6 +106,12 @@ export function zzpWinst(business) {
   if (business?.revenue == null || business?.costs == null) return null
   return business.revenue - business.costs
 }
+// Jaaropgave min verwacht fiscaal loon. 0 bij hoogstens 1% verschil, null als een van beide er niet is.
+export function loonVerschil(post) {
+  if (post.amount == null || post.expectedAmount == null) return null
+  const verschil = post.amount - post.expectedAmount
+  return Math.abs(verschil) <= post.expectedAmount / 100 ? 0 : verschil
+}
 const isZzp = (post) => post.kind === 'income' && inkomenType(post) === 'business'
 
 export const box3Label = (v, type) => (typeof v.label === 'function' ? v.label(type) : v.label)

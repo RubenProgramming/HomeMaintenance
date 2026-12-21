@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from bson import ObjectId
 
-from belasting import herinnering, koppel_contracten, schuif_door, zet_klaar, zzp_status, zzp_stukken, zzp_winst
+from belasting import herinnering, koppel_banen, koppel_contracten, met_verwachting, schuif_door, zet_klaar, zzp_status, zzp_stukken, zzp_winst
 from conftest import dag
 
 
@@ -248,3 +248,39 @@ def test_koppel_contracten_andere_soort_zonder_giftgegevens(db):
     post = db.tax_items.find_one({"contractId": cid})
     assert post["kind"] == "care" and post["amount"] == 180_000
     assert post["periodic"] is False and "gift" not in post
+
+
+# ---------- Jaaropgave per loondienst ----------
+
+def _baan(db, werkgever="Voorbeeld BV", **velden):
+    contract = {"id": "1", "since": dag(2025, 1, 1), "until": None, "salary": 300_000, "per": "month",
+                "holidayPct": 8, "holidayMonth": 5, "yearEndPct": 0, "pension": 10_000, **velden}
+    return db.jobs.insert_one({"employer": werkgever, "terms": [contract], "bonuses": []}).inserted_id
+
+
+def test_loondienst_zet_jaaropgave_klaar_met_verwacht_loon(db):
+    baan = _baan(db)
+    koppel_banen(2026, 2026)
+    koppel_banen(2026, 2026)
+    post, = met_verwachting(list(db.tax_items.find()))
+    assert (post["jobId"], post["counterparty"], post["status"]) == (baan, "Voorbeeld BV", "expected")
+    assert post["expectedAmount"] == 3_600_000 + 288_000 - 120_000
+
+
+def test_loondienst_neemt_bestaande_post_over(db):
+    bestaand = db.tax_items.insert_one({
+        "year": 2026, "kind": "income", "title": "Jaaropgave Voorbeeld BV", "recurring": True, "amount": 5, "documents": [],
+    }).inserted_id
+    baan = _baan(db)
+    koppel_banen(2026, 2026)
+    post, = db.tax_items.find()
+    assert (post["_id"], post["jobId"], post["amount"], post["recurring"]) == (bestaand, baan, 5, False)
+
+
+def test_geen_jaaropgave_na_uit_dienst_of_verwijderen(db):
+    baan = _baan(db, until=dag(2025, 12, 31), holidayMonth=None)
+    koppel_banen(2026, 2026)
+    assert db.tax_items.count_documents({}) == 0
+    db.jobs.update_one({"_id": baan}, {"$set": {"taxSkip": [2025]}})
+    koppel_banen(2025, 2026)
+    assert db.tax_items.count_documents({}) == 0

@@ -17,7 +17,8 @@ from lasten import lopend_filter, vandaag
 
 # Soort rekening → type in box 3 (asset van de post). None = hoort niet in box 3.
 SOORTEN = {
-    "payment": "bank", "savings": "bank", "investment": "investment", "other": "other", "debt": "debt",
+    "payment": "bank", "savings": "bank", "investment": "investment", "debt": "debt",
+    "crypto": "other", "lent": "other", "property": "other", "other": "other",
     "home": None, "mortgage": None, "pension": None,
 }
 SCHULDEN = {"debt", "mortgage"}

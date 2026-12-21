@@ -10,8 +10,8 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from belasting import koppel_contracten, schuif_door, zet_klaar, zzp_status, zzp_winst
-from database import contracts_col, documenten, tax_items_col
+from belasting import koppel_banen, koppel_contracten, met_verwachting, schuif_door, zet_klaar, zzp_status, zzp_winst
+from database import contracts_col, documenten, jobs_col, tax_items_col
 from handleiding import MAX_BYTES, lees_pdf
 from helpers import find_or_404, parse_object_id, soort_bestand
 from lasten import vandaag
@@ -52,8 +52,9 @@ def belastingjaren():
 def posten(year: int):
     zet_klaar(year, vandaag().year)
     koppel_contracten(year, vandaag().year)
+    koppel_banen(year, vandaag().year)
     schuif_door(year)
-    return list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
+    return met_verwachting(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])))
 
 
 @router.post("/tax/items", response_model=TaxItem, status_code=201)
@@ -108,6 +109,9 @@ def post_verwijderen(item_id: str):
     if huidig.get("linked"):
         # Uit Vaste lasten: anders komt hij meteen terug. Het contract telt dan niet meer mee.
         contracts_col.update_one({"_id": huidig["contractId"]}, {"$set": {"taxKind": None}})
+    if huidig.get("jobId"):
+        # Van je loondienst: alleen dit jaar niet
+        jobs_col.update_one({"_id": huidig["jobId"]}, {"$addToSet": {"taxSkip": huidig["year"]}})
     tax_items_col.delete_one({"_id": oid})
     for document in huidig.get("documents", []):
         _weg(document["fileId"])
@@ -231,6 +235,7 @@ def jaar_downloaden(year: int):
     (opent in Excel) met elke post, het bedrag en welke bestanden erbij horen."""
     zet_klaar(year, vandaag().year)
     koppel_contracten(year, vandaag().year)
+    koppel_banen(year, vandaag().year)
     schuif_door(year)
     posten = list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
 
@@ -244,7 +249,7 @@ def jaar_downloaden(year: int):
         "Box 3 type", "Rekeningnummer", "Stand 31 december", "Dividendbelasting NL", "Buitenlandse bronbelasting",
         "Dividend", "Rente", "Stortingen", "Opnames",
         "Periodiek", "ANBI", "RSIN", "Akte", "Transactienummer", "Akte vanaf", "Looptijd (jaar)",
-        "Inkomen type", "Ingehouden loonheffing", "Loonheffingskorting", "Omzet (zonder btw)", "Kosten (zonder btw)",
+        "Inkomen type", "Ingehouden loonheffing", "Loonheffingskorting", "Verrekende arbeidskorting", "Omzet (zonder btw)", "Kosten (zonder btw)",
         "Opgave als", "KvK-nummer", "KOR",
     ])
     gebruikt = set()
@@ -285,7 +290,7 @@ def jaar_downloaden(year: int):
                 AKTE_TEKST.get(gift.get("deed"), ""), gift.get("deedNumber") or "",
                 gift["deedStart"].strftime("%d-%m-%Y") if gift.get("deedStart") else "", gift.get("deedYears") or "",
                 INKOMEN_TEKST[post.get("income") or "salary"] if inkomen else "",
-                _euro(loon.get("wageTax")), JA_NEE.get(loon.get("taxCredit"), ""),
+                _euro(loon.get("wageTax")), JA_NEE.get(loon.get("taxCredit"), ""), _euro(loon.get("laborCredit")),
                 _euro(zzp.get("revenue")), _euro(zzp.get("costs")), ZZP_VORM_TEKST.get(zzp.get("form"), ""),
                 zzp.get("kvk") or "", "ja" if zzp.get("kor") else "",
             ])

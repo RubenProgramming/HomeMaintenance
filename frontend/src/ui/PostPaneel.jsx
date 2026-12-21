@@ -14,7 +14,7 @@ import {
 import { addPostDocument, deletePost, deletePostDocument, getPostDocumentPdf, leesPostDocument, postDocumentUrl, updatePost } from '../api'
 import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
-import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, INKOMEN_TYPES, STATUS, ZZP_VORM, box3Label, box3Type, inkomenType, isAfbeelding, voorbereiden, zzpStukken, zzpWinst } from '../utils/belasting'
+import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, INKOMEN_TYPES, loonVerschil, STATUS, ZZP_VORM, box3Label, box3Type, inkomenType, isAfbeelding, voorbereiden, zzpStukken, zzpWinst } from '../utils/belasting'
 import Sheet from './Sheet'
 import Popmenu from './Popmenu'
 import './ContractPaneel.css'
@@ -93,6 +93,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
       ? BOX3_VELDEN.filter((v) => v.types.includes(type) && post.box3?.[v.veld] != null).map((v) => [box3Label(v, type), euro(post.box3[v.veld])])
       : []),
     ['Ingehouden loonheffing', loon?.wageTax != null && euro(loon.wageTax)],
+    ['Arbeidskorting', loon?.laborCredit != null && euro(loon.laborCredit)],
     ['Loonheffingskorting', loon && { true: 'Toegepast', false: 'Niet toegepast' }[loon.taxCredit]],
     ['Omzet', zzp?.revenue != null && `${euro(zzp.revenue)} zonder btw`],
     ['Kosten', zzp?.costs != null && `${euro(zzp.costs)} zonder btw`],
@@ -133,6 +134,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                 <strong>Nog niet binnen.</strong> Voeg het document toe zodra je het hebt. {soort.hint}
               </p>
             )}
+            {post.expectedAmount != null && <LoonVergelijk post={post} />}
             {post.linked && !post.amountOverride && (
               <p className="contract__let-op contract__let-op--stil">
                 Uit <Link to="/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
@@ -273,6 +275,8 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                 onClick={() => {
                   const terug = post.linked
                     ? ' Het contract telt dan niet meer mee voor de belasting.'
+                    : post.jobId
+                      ? ' Dit jaar komt hij niet meer terug.'
                     : post.sourceId
                       ? ' Hij komt ook volgend jaar niet meer terug.'
                       : ''
@@ -305,6 +309,21 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
         </Sheet>
       )}
     </>
+  )
+}
+
+// De jaaropgave naast wat we op grond van je contract verwachtten. Een klein verschil (tot 1%) is afronding.
+function LoonVergelijk({ post }) {
+  const verschil = loonVerschil(post)
+  if (post.amount == null) {
+    return <p className="contract__let-op contract__let-op--stil">Volgens je contract verwacht: ongeveer <strong className="cijfers">{euro(post.expectedAmount, { rond: true })}</strong> fiscaal loon.</p>
+  }
+  if (!verschil) return <p className="contract__let-op contract__let-op--stil">Klopt met wat je volgens je contract zou verdienen.</p>
+  return (
+    <p className="contract__let-op contract__let-op--amber">
+      Dit is {euro(Math.abs(verschil), { rond: true })} {verschil > 0 ? 'hoger' : 'lager'} dan verwacht ({euro(post.expectedAmount, { rond: true })}).
+      Voor de aangifte telt de jaaropgave. Controleer bij <Link to={`/financien?jaar=${post.year}`}>Inkomen</Link> of je bonussen, pensioenpremie en ingangsdatums kloppen.
+    </p>
   )
 }
 

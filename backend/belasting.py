@@ -9,7 +9,8 @@ from datetime import date
 
 from pymongo.errors import DuplicateKeyError
 
-from database import contracts_col, tax_items_col
+from database import contracts_col, jobs_col, tax_items_col
+from inkomen import jaaroverzicht
 from lasten import kosten_in_jaar
 
 # Wat er van een post meegaat naar volgend jaar. Bedrag, datum en documenten niet: die zijn per jaar.
@@ -161,6 +162,48 @@ def koppel_contracten(jaar: int, huidig_jaar: int) -> None:
             tax_items_col.delete_one({"_id": post["_id"]})
 
 
+def _zelfde_werkgever(post: dict, werkgever: str) -> bool:
+    naam = werkgever.strip().lower()
+    return naam in (post.get("counterparty") or "").lower() or naam in post["title"].lower()
+
+
+def koppel_banen(jaar: int, huidig_jaar: int) -> None:
+    """Voor elke loondienst waar je dat jaar loon van krijgt één jaaropgave op de lijst.
+
+    Staat er al een post van die werkgever, dan is dat hem. Die komt voortaan van de loondienst en
+    niet meer van vorig jaar (recurring uit): na je laatste werkdag houdt hij dan vanzelf op.
+    Verwijderde je de post, dan komt hij dat jaar niet terug (taxSkip op de baan).
+    """
+    if jaar > huidig_jaar:
+        return
+    for baan in jobs_col.find():
+        if jaar in (baan.get("taxSkip") or []) or tax_items_col.find_one({"year": jaar, "jobId": baan["_id"]}):
+            continue
+        if jaaroverzicht(baan, jaar)["gross"] <= 0:
+            continue
+        los = tax_items_col.find({"year": jaar, "kind": "income", "income": {"$ne": "business"}, "jobId": None, "contractId": None})
+        bestaand = next((p for p in los if _zelfde_werkgever(p, baan["employer"])), None)
+        try:
+            if bestaand:
+                tax_items_col.update_one({"_id": bestaand["_id"]}, {"$set": {"jobId": baan["_id"], "recurring": False}})
+            else:
+                tax_items_col.insert_one({
+                    "year": jaar, "kind": "income", "income": "salary", "title": "Jaaropgave", "counterparty": baan["employer"],
+                    "amount": None, "date": None, "status": "expected", "recurring": False, "periodic": False,
+                    "notes": None, "documents": [], "sourceId": None, "jobId": baan["_id"],
+                })
+        except DuplicateKeyError:
+            pass  # tegelijk door een ander verzoek gemaakt
+
+
+def met_verwachting(posten: list[dict]) -> list[dict]:
+    """Bij een jaaropgave van een loondienst: het fiscaal loon dat we op grond van het contract verwachten."""
+    for post in posten:
+        if post.get("jobId") and (baan := jobs_col.find_one({"_id": post["jobId"]})):
+            post["expectedAmount"] = jaaroverzicht(baan, post["year"])["taxable"]
+    return posten
+
+
 def herinnering(op: date) -> tuple[str, str, str] | None:
     """(sleutel, titel, tekst) als er vandaag een herinnering hoort, anders None.
 
@@ -173,6 +216,7 @@ def herinnering(op: date) -> tuple[str, str, str] | None:
     jaar = op.year - 1
     zet_klaar(jaar, op.year)
     koppel_contracten(jaar, op.year)
+    koppel_banen(jaar, op.year)
     verwacht = list(tax_items_col.find({"year": jaar, "status": "expected"}, {"title": 1}).sort("title", 1))
     if not verwacht:
         return None
