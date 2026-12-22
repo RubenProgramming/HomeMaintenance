@@ -15,10 +15,11 @@ import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import MeerDetails from '../ui/MeerDetails'
 import Melding from '../ui/Melding'
 import RekeningPaneel from '../ui/RekeningPaneel'
+import Rij from '../ui/Rij'
 import RekeningSheet from '../ui/RekeningSheet'
 import '../ui/Lijst.css'
 import '../ui/Formulier.css' // de uitklapper (MeerDetails)
-import './VasteLasten.css' // rijen en het welkomstvak delen we met Vaste lasten
+import './VasteLasten.css' // het welkomstvak delen we met Vaste lasten
 import '../ui/Financien.css'
 
 // Drie pagina's, van groot naar klein: Vermogen (tegel per groep), een groep (lijst), één rekening.
@@ -162,21 +163,15 @@ function Rekeningen({ rekeningen }) {
       {rekeningen.map((r, i) => {
         const bedrag = bijdrage(r)
         return (
-          <div key={r._id} className="rij-wrap" style={{ '--i': Math.min(i, 12) }}>
-            <div className="rij-clip">
-              <div className="rij lasten__rij">
-                <span className="rij__hoofd">
-                  <Link to={`/financien/rekening/${r._id}`} className="rij__titel rij__link">{r.name}</Link>
-                  {r.closedAt && <span className="rij__meta">Tot {formatDatum(r.closedAt)}</span>}
-                </span>
-                <span className="lasten__bedrag cijfers">
-                  {bedrag === null ? <span className="zwak-tekst">Invullen</span> : rond(bedrag)}
-                  {r.current && <small>{formatDatum(r.current.date)}</small>}
-                </span>
-                <ChevronRightIcon aria-hidden className="rij__pijl" />
-              </div>
-            </div>
-          </div>
+          <Rij
+            key={r._id}
+            index={i}
+            naar={`/financien/rekening/${r._id}`}
+            titel={r.name}
+            meta={r.closedAt && `Tot ${formatDatum(r.closedAt)}`}
+            bedrag={bedrag === null ? <span className="zwak-tekst">Invullen</span> : rond(bedrag)}
+            klein={r.current && formatDatum(r.current.date)}
+          />
         )
       })}
     </div>

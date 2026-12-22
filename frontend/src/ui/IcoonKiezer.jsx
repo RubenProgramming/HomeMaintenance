@@ -35,7 +35,7 @@ function IcoonKiezer({ icoon, naam, onKies }) {
     <div className="icoonkiezer" ref={ref}>
       <button
         type="button"
-        className="icoonkiezer__knop"
+        className="icoonkiezer__knop tikruim"
         onClick={() => setOpen(!open)}
         aria-label={`Icoon voor ${naam} kiezen`}
         aria-expanded={open}

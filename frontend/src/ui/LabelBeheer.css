@@ -2,6 +2,7 @@
 .label-rij__naam {
   flex: 1;
   min-width: 0;
+  min-height: var(--tikdoel);
   padding: 0;
   border: none;
   background: none;

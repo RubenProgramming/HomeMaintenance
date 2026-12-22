@@ -155,7 +155,7 @@ function ApparaatDetail() {
         <div className="banner">
           <span>Gearchiveerd op {formatDatum(apparaat.archivedAt)}. De taken staan stil.</span>
           <div className="banner__knoppen">
-            <button type="button" className="btn btn--stil banner__gevaar" onClick={() => setOpen('definitief')}>
+            <button type="button" className="btn btn--weg" onClick={() => setOpen('definitief')}>
               <TrashIcon aria-hidden />
               Definitief verwijderen
             </button>

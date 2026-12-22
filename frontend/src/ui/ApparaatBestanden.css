@@ -29,6 +29,7 @@
 .bestanden__tekst { display: flex; flex-direction: column; min-width: 0; font-size: var(--tekst-sm); }
 .bestanden__tekst strong { font-weight: var(--gewicht-medium); }
 .bestanden__tekst span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bestanden__snel { display: flex; gap: var(--r-4); margin-top: var(--r-2); }
+.bestanden__snel { display: flex; gap: var(--r-4); }
+.bestanden__snel button { min-height: var(--tikdoel); }
 .bestanden__groot { display: block; max-width: 100%; margin: 0 auto; border-radius: var(--hoek); }
 .bestanden__soorten { display: flex; flex-direction: column; gap: var(--r-2); }

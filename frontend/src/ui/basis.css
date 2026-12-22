@@ -47,7 +47,9 @@ h1, h2, h3, .serif {
   border-radius: var(--hoek-veld);
 }
 
-/* ---------- Knop: pil ---------- */
+/* ---------- Knop: pil ----------
+   Drie niveaus: .btn--primair (één per scherm: wat je hier meestal wilt), .btn (gewoon) en
+   .btn--stil (bijzaak). Verwijderen is .btn--weg, en in het bevestigingsvenster .btn--gevaar. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -75,10 +77,9 @@ h1, h2, h3, .serif {
 .btn--primair { background: var(--kl-accent); border-color: var(--kl-accent); color: var(--kl-accent-tekst); }
 .btn--primair:hover:not(:disabled) { background: var(--kl-accent-hover); border-color: var(--kl-accent-hover); }
 
-/* Inkt: de grote "Klaar"-knop op lichte vlakken */
-.btn--inkt { background: var(--kl-inkt); border-color: var(--kl-inkt); color: var(--kl-inkt-tekst); }
-.btn--inkt:hover:not(:disabled) { background: var(--kl-inkt); filter: brightness(1.15); }
-
+/* Verwijderen: rustig rood op de pagina; het volle rood alleen in het venster dat om bevestiging vraagt */
+.btn--weg { border-color: transparent; background: transparent; color: var(--kl-rood); }
+.btn--weg:hover:not(:disabled) { background: var(--kl-rood-zacht); }
 .btn--gevaar { background: var(--kl-rood); border-color: var(--kl-rood); color: #fff; }
 .btn--gevaar:hover:not(:disabled) { background: var(--kl-rood); filter: brightness(1.1); }
 
@@ -111,7 +112,9 @@ h1, h2, h3, .serif {
   display: inline-flex;
   align-items: center;
   gap: var(--r-0);
-  margin: 0 0 var(--r-3) -4px;
+  position: relative; /* boven de titel eronder, zodat het hele tikvlak werkt */
+  min-height: var(--tikdoel);
+  margin: -12px 0 0 -4px;
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-vet);
@@ -138,6 +141,10 @@ h1, h2, h3, .serif {
 .tag--amber { background: var(--kl-amber-zacht); color: var(--kl-amber); }
 .tag--info { background: var(--kl-info-zacht); color: var(--kl-info); }
 .tag svg { width: var(--icoon-sm); height: var(--icoon-sm); }
+
+/* Klein om te zien, groot genoeg om te raken: het tikvlak loopt onzichtbaar door tot 44px */
+.tikruim { position: relative; }
+.tikruim::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
 
 /* Statusbolletje */
 .stip {
@@ -205,7 +212,7 @@ html.rustig .klaarkaart { animation: none; }
 
 @media (max-width: 767px) {
   .segment { display: flex; justify-self: stretch; align-self: stretch; }
-  .segment__optie { flex: 1; justify-content: center; height: 40px; }
+  .segment__optie { flex: 1; justify-content: center; height: 44px; }
 }
 
 /* Alleen op brede schermen (op mobiel doet de tabbalk of een menu het al) */

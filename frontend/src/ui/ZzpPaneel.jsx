@@ -114,7 +114,7 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
               </button>
               <button
                 type="button"
-                className="btn btn--stil contract__gevaar"
+                className="btn btn--weg"
                 onClick={() =>
                   window.confirm(`${bedrijf.name} verwijderen, met alle ontvangsten en kosten van alle jaren? Dit kan niet ongedaan worden.`) &&
                   doe(() => deleteBedrijf(bedrijf._id), `${bedrijf.name} verwijderd`, sluit)

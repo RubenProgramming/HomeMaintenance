@@ -14,8 +14,8 @@ import ContractPaneel from '../ui/ContractPaneel'
 import ContractSheet from '../ui/ContractSheet'
 import Melding from '../ui/Melding'
 import Info from '../ui/Info'
+import Rij, { GroepKop, Label } from '../ui/Rij'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
-import '../ui/Lijst.css'
 import './VasteLasten.css'
 
 const WEERGAVEN = [
@@ -128,15 +128,13 @@ function VasteLasten() {
                     .filter((g) => g.contracten.length > 0)
                     .map((g) => (
                       <div key={g.sleutel} className="groep">
-                        {/* Het totaal staat bij wat het optelt: in de kop van de groep */}
-                        <div className="groep__kop lasten__groep-kop">
-                          <span className="lasten__groep-naam">{g.titel}</span>
-                          <span className="groep__aantal">{g.contracten.length}</span>
-                          {g.sleutel === 'geen' && <Info>Kies bij een contract de rekening waar het van afgaat, dan zie je per rekening wat eraf gaat.</Info>}
-                          <span className="groep__rechts cijfers">
-                            {euro(g.totaal)} <small>p/m</small>
-                          </span>
-                        </div>
+                        <GroepKop
+                          titel={g.titel}
+                          aantal={g.contracten.length}
+                          info={g.sleutel === 'geen' && <Info>Kies bij een contract de rekening waar het van afgaat, dan zie je per rekening wat eraf gaat.</Info>}
+                        >
+                          {euro(g.totaal)} <small>p/m</small>
+                        </GroepKop>
                         {g.contracten.map((c, i) => (
                           <ContractRij
                             key={c._id}
@@ -218,36 +216,22 @@ function ContractRij({ contract, rekening, toonRekening, metDatum = false, index
   const per = opgezegdPer(contract)
   // In de lijst "Let op" de datum waar het om gaat, in plaats van aanbieder en rekening
   const meta = metDatum && a ? formatDatum(a.datum) : [contract.provider, toonRekening && rekening?.name].filter(Boolean).join(' · ')
+  const lopend = loopt(contract)
   return (
-    <div className="rij-wrap" style={{ '--i': Math.min(index, 12) }}>
-      <div className="rij-clip">
-        <div className="rij lasten__rij">
-          <span className="rij__hoofd">
-            <Link to={`/financien/lasten/${contract._id}`} className="rij__titel rij__link">{contract.name}</Link>
-            <span className="rij__meta">
-              {meta || SOORTEN[contract.kind].label}
-              {a && (
-                <span className={`lasten__label lasten__label--${a.toon}`}>
-                  {a.tekst}
-                </span>
-              )}
-              {per && <span className="lasten__label lasten__label--stil">Opgezegd per {formatDatum(per)}</span>}
-            </span>
-          </span>
-          <span className="lasten__bedrag cijfers">
-            {!loopt(contract) ? (
-              <span className="zwak-tekst">beëindigd</span>
-            ) : (
-              <>
-                {euro(contract.monthly)}
-                <small>{prijs && prijs.per !== 'month' ? `${euro(prijs.amount)} ${PER[prijs.per].kort}` : 'p/m'}</small>
-              </>
-            )}
-          </span>
-          <ChevronRightIcon aria-hidden className="rij__pijl" />
-        </div>
-      </div>
-    </div>
+    <Rij
+      index={index}
+      naar={`/financien/lasten/${contract._id}`}
+      titel={contract.name}
+      meta={meta || SOORTEN[contract.kind].label}
+      labels={
+        <>
+          {a && <Label toon={a.toon}>{a.tekst}</Label>}
+          {per && <Label>Opgezegd per {formatDatum(per)}</Label>}
+        </>
+      }
+      bedrag={lopend ? euro(contract.monthly) : <span className="zwak-tekst">beëindigd</span>}
+      klein={lopend && (prijs && prijs.per !== 'month' ? `${euro(prijs.amount)} ${PER[prijs.per].kort}` : 'p/m')}
+    />
   )
 }
 
@@ -291,7 +275,7 @@ function PerMaand({ contracten }) {
               <button type="button" className="maand__rij" onClick={() => setOpen(isOpen ? null : m.maand)} aria-expanded={isOpen} disabled={m.posten.length === 0}>
                 <span className="maand__naam">
                   {MAANDNAMEN[m.maand]}
-                  {isNu && <span className="lasten__label lasten__label--stil">nu</span>}
+                  {isNu && <Label>nu</Label>}
                 </span>
                 <span className="maand__balk" aria-hidden style={{ '--deel': m.totaal / max }} />
                 <span className="maand__bedrag cijfers">{m.totaal ? euro(m.totaal) : '–'}</span>
@@ -302,7 +286,7 @@ function PerMaand({ contracten }) {
                   {m.posten.map(({ contract, bedrag, per }) => (
                     <li key={contract._id}>
                       <Link className="rij__link" to={`/financien/lasten/${contract._id}`}>{contract.name}</Link>
-                      {per !== 'month' && <span className="lasten__label lasten__label--stil">{PER[per].label}</span>}
+                      {per !== 'month' && <Label>{PER[per].label}</Label>}
                       <span className="cijfers">{euro(bedrag)}</span>
                     </li>
                   ))}

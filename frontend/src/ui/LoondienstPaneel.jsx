@@ -173,7 +173,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
               </button>
               <button
                 type="button"
-                className="btn btn--stil contract__gevaar"
+                className="btn btn--weg"
                 onClick={() =>
                   window.confirm(`${baan.employer} verwijderen, met alle contracten en documenten? Dit kan niet ongedaan worden. Ben je uit dienst, vul dan liever een laatste dag in bij het contract.`) &&
                   doe(() => deleteBaan(baan._id), `${baan.employer} verwijderd`, sluit)

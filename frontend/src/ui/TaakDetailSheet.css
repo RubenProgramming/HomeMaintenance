@@ -63,7 +63,6 @@
 /* Acties: groot "Afgerond", daaronder drie kleinere naast elkaar */
 .taakdetail__knoppen { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--r-2); width: 100%; }
 .taakdetail__klaar { grid-column: 1 / -1; }
-.taakdetail__weg { color: var(--kl-rood); }
 .sheet__voet .taakdetail__knoppen .btn { height: 44px; }
 
 @media (max-width: 767px) {

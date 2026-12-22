@@ -18,6 +18,7 @@ const Rekening = deel(() => import('./pages/Vermogen'), 'Rekening')
 const VasteLasten = lazy(() => import('./pages/VasteLasten'))
 const Contract = deel(() => import('./pages/VasteLasten'), 'Contract')
 const Belasting = lazy(() => import('./pages/Belasting'))
+const Bouwstenen = lazy(() => import('./pages/Bouwstenen'))
 const Invullijst = lazy(() => import('./pages/Invullijst'))
 
 // Oude adressen (bladwijzers en eerdere pushmeldingen): Vaste lasten en Belasting staan nu bij Mijn financiën
@@ -61,6 +62,8 @@ function App() {
         <Route path="/lasten" element={<Verhuisd naar="/financien/lasten" />} />
         <Route path="/belasting" element={<Verhuisd naar="/financien/aangifte" />} />
         <Route path="/instellingen" element={<Instellingen />} />
+        {/* Alle bouwstenen naast elkaar, om te vergelijken bij het ontwerpen. Staat in geen enkel menu. */}
+        <Route path="/bouwstenen" element={<Suspense fallback={null}><Bouwstenen /></Suspense>} />
         <Route
           path="*"
           element={

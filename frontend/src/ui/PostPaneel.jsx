@@ -285,7 +285,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
               )}
               <button
                 type="button"
-                className="btn btn--stil contract__gevaar"
+                className="btn btn--weg"
                 onClick={() => {
                   const terug = post.linked
                     ? ' Het contract telt dan niet meer mee voor de belasting.'

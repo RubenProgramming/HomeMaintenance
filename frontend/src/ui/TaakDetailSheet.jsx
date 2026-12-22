@@ -88,7 +88,7 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
               <PencilSquareIcon aria-hidden />
               Bewerken
             </button>
-            <button type="button" className="btn taakdetail__weg" onClick={async () => (await acties.verwijderen(taak)) && sluit()}>
+            <button type="button" className="btn btn--weg" onClick={async () => (await acties.verwijderen(taak)) && sluit()}>
               <TrashIcon aria-hidden />
               Verwijderen
             </button>

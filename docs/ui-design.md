@@ -23,6 +23,8 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 | Iconen | Heroicons, drie maten (16, 20, 24). Gevuld in rijen en knoppen, lijn in navigatie en tegels. |
 | Vorm | Zacht en rond: vier afrondingen: kaarten 22px, blokken in een kaart 14px, velden 10px, knoppen als pil. Geen randen maar een zachte schaduw op kaarten. |
 | Soortkleuren | Aardetinten per categorie (`ui/categorieIconen.js`), getint in een rond-vierkant icoonvakje. |
+| Bouwstenen | Knoppen: `.btn--primair` (één per scherm), `.btn`, `.btn--stil`; verwijderen is `.btn--weg`, en `.btn--gevaar` alleen in het bevestigingsvenster. Lijsten: `ui/Rij.jsx` (`Rij`, `GroepKop`, `Label`), behalve taken (`ui/TaakRij.jsx`). Alles naast elkaar op `/bouwstenen`. |
+| Tikvlak | Minstens 44px op de telefoon. Kleine iconen krijgen `.tikruim`. Velden blijven bewust 40px hoog. |
 | Animatie | Kaarten en tegels komen gestaffeld binnen, knoppen veren bij indrukken. Uit bij `prefers-reduced-motion`. |
 | Techniek | Gewone CSS met tokens (`ui/tokens.css`); dezelfde variabelenamen als eerst, zodat elk component het thema volgt. |
 

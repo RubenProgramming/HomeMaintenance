@@ -87,7 +87,7 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
                               .filter(Boolean).join(' · ') || 'Rente, dividend en jaaroverzicht'}
                           </span>
                         </span>
-                        <span className="lasten__bedrag cijfers">
+                        <span className="rij__bedrag cijfers">
                           {j.start != null ? euro(j.start) : 'Invullen'}
                           <small>op 1 januari</small>
                         </span>
@@ -144,7 +144,7 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
                   Samenvoegen
                 </button>
               )}
-              <button type="button" className="btn btn--stil contract__gevaar" onClick={() => verwijder(sluit)}>
+              <button type="button" className="btn btn--weg" onClick={() => verwijder(sluit)}>
                 <TrashIcon aria-hidden />
                 Verwijderen
               </button>

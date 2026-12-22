@@ -155,7 +155,7 @@ select.invoer {
 .meer-details summary {
   display: flex;
   gap: var(--r-2);
-  min-height: 36px;
+  min-height: var(--tikdoel);
   align-items: center;
   list-style: none;
   color: var(--kl-tekst);
