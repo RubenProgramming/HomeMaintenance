@@ -11,6 +11,7 @@ import LoondienstSheet from './LoondienstSheet'
 import LoonOpbouw from './LoonOpbouw'
 import Popmenu from './Popmenu'
 import DetailPagina from './DetailPagina'
+import VerwijderSheet from './VerwijderSheet'
 import './Formulier.css'
 import './ContractPaneel.css'
 import './Financien.css'
@@ -24,18 +25,18 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
   const [sheet, setSheet] = useState(null) // null | 'contract' | 'bonus' | 'baan' | { contract }
   const [lezer, setLezer] = useState(null) // contract waarvan het document open is
   const [uploadVoor, setUploadVoor] = useState(null)
+  const [weg, setWeg] = useState(null) // wat je wilt verwijderen (zie VerwijderSheet)
   const [fout, setFout] = useState(null)
   const kiezer = useRef(null)
   const nu = baan.terms.find((t) => t.id === baan.currentTermId)
   const bonussen = baan.bonuses.filter((b) => Number(b.date.slice(0, 4)) === jaar)
   const dagenTotEinde = dagenTot(baan.endDate)
 
-  async function doe(actie, tekst, sluit) {
+  async function doe(actie, tekst) {
     setFout(null)
     try {
       await actie()
-      onGewijzigd(tekst)
-      sluit?.()
+      if (tekst) onGewijzigd(tekst)
     } catch (err) {
       setFout(err.message)
     }
@@ -48,6 +49,16 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
     if (f.size > MAX_MB * 1024 * 1024) return setFout(`Dit bestand is groter dan ${MAX_MB} MB`)
     doe(() => addLoonDocument(baan._id, uploadVoor.id, f), 'Document bewaard')
   }
+
+  // Een bonus is zo weer teruggezet, dus zonder vraag en met "Ongedaan maken"
+  const verwijderBonus = (b) =>
+    doe(async () => {
+      const over = await updateBaan(baan._id, { bonuses: baan.bonuses.filter((x) => x !== b) })
+      onGewijzigd('Bonus verwijderd', async () => {
+        await updateBaan(baan._id, { bonuses: [...over.bonuses, b] })
+        onGewijzigd('Bonus teruggezet')
+      })
+    })
 
   const acties = (t) => [
     t.document && { label: 'Document bekijken', icoon: DocumentTextIcon, onKies: () => setLezer(t) },
@@ -63,9 +74,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
     baan.terms.length > 1 && {
       label: 'Verwijderen',
       icoon: TrashIcon,
-      onKies: () =>
-        window.confirm(`Contract vanaf ${formatDatum(t.since)} verwijderen${t.document ? ', met het document' : ''}?`) &&
-        doe(() => deleteLoonContract(baan._id, t.id), 'Contract verwijderd'),
+      onKies: () => setWeg({ contract: t }),
     },
   ].filter(Boolean)
 
@@ -148,7 +157,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
                         type="button"
                         className="btn btn--stil btn--icoon"
                         aria-label={`${b.name} verwijderen`}
-                        onClick={() => doe(() => updateBaan(baan._id, { bonuses: baan.bonuses.filter((x) => x !== b) }), 'Bonus verwijderd')}
+                        onClick={() => verwijderBonus(b)}
                       >
                         <XMarkIcon aria-hidden />
                       </button>
@@ -174,15 +183,33 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
               <button
                 type="button"
                 className="btn btn--weg"
-                onClick={() =>
-                  window.confirm(`${baan.employer} verwijderen, met alle contracten en documenten? Dit kan niet ongedaan worden. Ben je uit dienst, vul dan liever een laatste dag in bij het contract.`) &&
-                  doe(() => deleteBaan(baan._id), `${baan.employer} verwijderd`, sluit)
-                }
+                onClick={() => setWeg({ baan })}
               >
                 <TrashIcon aria-hidden />
                 Verwijderen
               </button>
             </div>
+            {weg?.contract && (
+              <VerwijderSheet
+                titel="Contract verwijderen?"
+                actie={() => deleteLoonContract(baan._id, weg.contract.id)}
+                onVerwijderd={() => onGewijzigd('Contract verwijderd')}
+                onSluit={() => setWeg(null)}
+              >
+                Het contract vanaf <strong>{formatDatum(weg.contract.since)}</strong> verdwijnt definitief{weg.contract.document && ', met het document'}.
+              </VerwijderSheet>
+            )}
+            {weg?.baan && (
+              <VerwijderSheet
+                titel="Werkgever verwijderen?"
+                actie={() => deleteBaan(baan._id)}
+                onVerwijderd={() => sluit(`${baan.employer} verwijderd`)}
+                onSluit={() => setWeg(null)}
+                tip="Ben je uit dienst, vul dan liever een laatste dag in bij het contract."
+              >
+                <strong>{baan.employer}</strong> verdwijnt definitief, met alle contracten en documenten.
+              </VerwijderSheet>
+            )}
           </div>
         )}
       </DetailPagina>
@@ -224,7 +251,7 @@ function BonusSheet({ baan, jaar, onOpgeslagen, onSluit }) {
   }
 
   return (
-    <KleinFormulier titel={`Bonus in ${jaar}`} bewaar={bewaar} onSluit={onSluit}>
+    <KleinFormulier titel={`Bonus in ${jaar} toevoegen`} bewaar={bewaar} onSluit={onSluit} knop="Toevoegen">
       <GeldVeld label="Bruto bedrag" waarde={bedrag} onChange={setBedrag} required />
       <label className="veld">
         <span className="veld__label">Uitbetaald in</span>

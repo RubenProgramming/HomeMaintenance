@@ -80,7 +80,7 @@ h1, h2, h3, .serif {
 /* Verwijderen: rustig rood op de pagina; het volle rood alleen in het venster dat om bevestiging vraagt */
 .btn--weg { border-color: transparent; background: transparent; color: var(--kl-rood); }
 .btn--weg:hover:not(:disabled) { background: var(--kl-rood-zacht); }
-.btn--gevaar { background: var(--kl-rood); border-color: var(--kl-rood); color: #fff; }
+.btn--gevaar { background: var(--kl-rood); border-color: var(--kl-rood); color: var(--kl-accent-tekst); }
 .btn--gevaar:hover:not(:disabled) { background: var(--kl-rood); filter: brightness(1.1); }
 
 .btn--stil { border-color: transparent; background: transparent; color: var(--kl-tekst-gedempt); }

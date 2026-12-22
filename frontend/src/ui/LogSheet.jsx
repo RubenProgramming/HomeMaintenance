@@ -6,7 +6,9 @@ import { bewaarLogFotos } from '../utils/bestanden'
 import DatumVeld from './DatumVeld'
 import DoorWieVeld from './DoorWieVeld'
 import GeldVeld from './GeldVeld'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
+import VerwijderSheet from './VerwijderSheet'
 import FotoKiezer from './FotoKiezer'
 import './Formulier.css'
 
@@ -96,16 +98,9 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
 
   return (
     <Sheet
-      titel={nieuw ? 'Onderhoud vastleggen' : 'Logregel bewerken'}
+      titel={nieuw ? 'Onderhoud toevoegen' : 'Logregel bewerken'}
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="log-form" className="btn btn--primair" disabled={bezig}>
-            {klaar ? 'Sluiten' : bezig ? 'Opslaan…' : nieuw ? 'Vastleggen' : 'Opslaan'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="log-form" knop={klaar ? 'Sluiten' : nieuw ? 'Toevoegen' : 'Opslaan'} bezig={bezig} />}
     >
       {({ sluit }) => (
         <form id="log-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
@@ -135,7 +130,7 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
             <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} rows={3} />
           </label>
           <FotoKiezer bestaand={blijven} onBestaand={setBlijven} nieuw={nieuweFotos} onNieuw={setNieuweFotos} />
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>
@@ -146,48 +141,16 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
 // - titel: wat er in de regel staat (eigen titel of taaknaam)
 // - onVerwijderd(): na verwijderen, bijv. herlaad()
 export function LogVerwijderenSheet({ log, titel, onVerwijderd, onSluit }) {
-  const [bezig, setBezig] = useState(false)
-  const [fout, setFout] = useState(null)
-
-  async function verwijder(sluit) {
-    setBezig(true)
-    setFout(null)
-    try {
-      await deleteLog(log._id)
-      onVerwijderd?.()
-      sluit()
-    } catch (err) {
-      setFout(err.message)
-      setBezig(false)
-    }
-  }
-
   return (
-    <Sheet
-      titel="Logregel verwijderen"
+    <VerwijderSheet
+      titel="Logregel verwijderen?"
+      actie={() => deleteLog(log._id)}
+      onVerwijderd={onVerwijderd}
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="button" className="btn btn--gevaar" disabled={bezig} onClick={() => verwijder(sluit)}>
-            {bezig ? 'Verwijderen…' : 'Verwijderen'}
-          </button>
-        </>
-      )}
+      tip={log.taskId && 'Was dit de laatste keer dat de taak is afgevinkt, dan springt de volgende datum terug naar wat hij daarvoor was.'}
     >
-      <div className="velden">
-        <p>
-          <strong>{titel}</strong> van {formatDatum(log.doneAt)} verdwijnt definitief uit het logboek.
-        </p>
-        {log.taskId && (
-          <p className="zwak-tekst">
-            Was dit de laatste keer dat de taak is afgevinkt, dan springt de volgende datum van de taak
-            terug naar wat hij daarvoor was.
-          </p>
-        )}
-        {fout && <p className="formfout">{fout}</p>}
-      </div>
-    </Sheet>
+      <strong>{titel}</strong> van {formatDatum(log.doneAt)} verdwijnt definitief uit het logboek.
+    </VerwijderSheet>
   )
 }
 

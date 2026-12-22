@@ -5,6 +5,7 @@ import { interval } from '../utils/datum'
 import { eersteKeer, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import IntervalVeld from './IntervalVeld'
 import MeerDetails from './MeerDetails'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import LaatstGedaan from './LaatstGedaan'
 import LinksVelden from './LinksVelden'
@@ -112,37 +113,28 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
 
   return (
     <Sheet
-      titel={bewerken ? 'Taak bewerken' : 'Onderhoudstaak toevoegen'}
+      titel={bewerken ? 'Taak bewerken' : 'Taak toevoegen'}
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="taak-form" className="btn btn--primair" disabled={bezig}>
-            {bezig ? 'Opslaan…' : bewerken ? 'Opslaan' : 'Toevoegen'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="taak-form" knop={bewerken ? 'Opslaan' : 'Toevoegen'} bezig={bezig} />}
     >
       {({ sluit }) => (
         <form id="taak-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
           {apparaat && <p className="gedempt-tekst">{apparaat.name}</p>}
           {voorstellen.length > 0 && (
-            <div className="veld">
-              <span className="veld__label">Voorstellen</span>
-              <div className="keuzes">
-                {voorstellen.map((v) => (
-                  <button
-                    key={v.title}
-                    type="button"
-                    className="keuze"
-                    aria-pressed={taak.title === v.title}
-                    onClick={() => kiesVoorstel(v)}
-                  >
-                    {v.title}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <label className="veld">
+              <span className="veld__label">Voorstel</span>
+              <select
+                className="invoer"
+                value={voorstellen.some((v) => v.title === taak.title) ? taak.title : ''}
+                onChange={(e) => {
+                  const v = voorstellen.find((x) => x.title === e.target.value)
+                  if (v) kiesVoorstel(v)
+                }}
+              >
+                <option value="">Kies een voorstel, of typ hieronder zelf</option>
+                {voorstellen.map((v) => <option key={v.title} value={v.title}>{v.title}</option>)}
+              </select>
+            </label>
           )}
           <label className="veld">
             <span className="veld__label">Wat moet er gebeuren?</span>
@@ -202,7 +194,7 @@ function TaakSheet({ apparaat, taak: bestaand, onOpgeslagen, onSluit }) {
             <LinksVelden links={taak.links} onChange={(links) => setTaak({ ...taak, links })} />
           </MeerDetails>
 
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>

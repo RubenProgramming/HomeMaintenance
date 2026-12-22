@@ -6,6 +6,7 @@ import { naarInputDatum, vanInputDatum } from '../utils/datum'
 import { rijenNaarSpecs, specOnderwerpen, specsNaarRijen } from '../utils/specs'
 import KeuzeVeld from './KeuzeVeld'
 import MeerDetails from './MeerDetails'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import SpecsVelden from './SpecsVelden'
 import RuimteVelden from './RuimteVelden'
@@ -84,16 +85,9 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
 
   return (
     <Sheet
-      titel={nieuw ? 'Nieuw apparaat' : 'Apparaat bewerken'}
+      titel={nieuw ? 'Apparaat toevoegen' : 'Apparaat bewerken'}
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="apparaat-form" className="btn btn--primair" disabled={bezig}>
-            {bezig ? 'Opslaan…' : nieuw ? 'Toevoegen' : 'Opslaan'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="apparaat-form" knop={nieuw ? 'Toevoegen' : 'Opslaan'} bezig={bezig} />}
     >
       {({ sluit }) => (
         <form id="apparaat-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
@@ -142,7 +136,7 @@ function ApparaatSheet({ apparaat = null, onOpgeslagen, onSluit }) {
             </fieldset>
           </MeerDetails>
 
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>

@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { ArrowPathIcon, BookOpenIcon, PlusIcon, SparklesIcon, TrashIcon } from '@heroicons/react/20/solid'
 import { deleteHandleiding } from '../api'
 import Popmenu from './Popmenu'
-import Sheet from './Sheet'
+import VerwijderSheet from './VerwijderSheet'
 import HandleidingToevoegenSheet from './HandleidingToevoegenSheet'
 import HandleidingVoorstellenSheet from './HandleidingVoorstellenSheet'
 import './HandleidingKaart.css'
@@ -117,41 +117,16 @@ function HandleidingKaart({ apparaat, taken, gearchiveerd, onGewijzigd }) {
 }
 
 function VerwijderenSheet({ apparaat, onVerwijderd, onSluit }) {
-  const [bezig, setBezig] = useState(false)
-  const [fout, setFout] = useState(null)
-
-  async function verwijder(sluit) {
-    setBezig(true)
-    try {
-      await deleteHandleiding(apparaat._id)
-      onVerwijderd()
-      sluit()
-    } catch (err) {
-      setFout(err.message)
-      setBezig(false)
-    }
-  }
-
   return (
-    <Sheet
+    <VerwijderSheet
       titel="Handleiding verwijderen?"
+      actie={() => deleteHandleiding(apparaat._id)}
+      onVerwijderd={onVerwijderd}
       onSluit={onSluit}
-      focusVeld={false}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="button" className="btn btn--gevaar" onClick={() => verwijder(sluit)} disabled={bezig}>
-            {bezig ? 'Verwijderen…' : 'Verwijderen'}
-          </button>
-        </>
-      )}
+      tip="Je taken blijven staan, maar verwijzen dan niet meer naar een pagina."
     >
-      <p>
-        De PDF bij <strong>{apparaat.name}</strong> verdwijnt definitief. Je taken blijven staan, maar verwijzen dan niet
-        meer naar een pagina.
-      </p>
-      {fout && <p className="formfout">{fout}</p>}
-    </Sheet>
+      De PDF bij <strong>{apparaat.name}</strong> verdwijnt definitief.
+    </VerwijderSheet>
   )
 }
 

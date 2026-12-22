@@ -11,6 +11,7 @@ import GeldVeld from './GeldVeld'
 import Info from './Info'
 import KeuzeVeld from './KeuzeVeld'
 import MeerDetails from './MeerDetails'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './ContractSheet.css'
@@ -204,17 +205,10 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
 
   return (
     <Sheet
-      titel={nieuw ? 'Nieuw contract of abonnement' : `${SOORTEN[form.kind].label} bewerken`}
+      titel={nieuw ? 'Contract of abonnement toevoegen' : `${SOORTEN[form.kind].label} bewerken`}
       onSluit={onSluit}
       focusVeld={!nieuw}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="contract-form" className="btn btn--primair" disabled={bezig || lezen === 'bezig'}>
-            {bezig ? 'Opslaan…' : nieuw ? 'Toevoegen' : 'Opslaan'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="contract-form" knop={nieuw ? 'Toevoegen' : 'Opslaan'} bezig={bezig} uit={lezen === 'bezig'} />}
     >
       {({ sluit }) => (
         <form id="contract-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
@@ -417,7 +411,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             </label>
           </MeerDetails>
 
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>

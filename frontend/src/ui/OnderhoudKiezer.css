@@ -48,5 +48,4 @@
 
 @media (max-width: 767px) {
   .kiezer__knoppen .btn { flex: 1; height: 48px; font-size: var(--tekst-md); }
-  .kiezer .keuze { height: 36px; }
 }

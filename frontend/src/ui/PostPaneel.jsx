@@ -16,6 +16,7 @@ import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
 import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, INKOMEN_TYPES, loonVerschil, STATUS, ZZP_VORM, box3Label, box3Type, inkomenType, isAfbeelding, voorbereiden, zzpStukken, zzpWinst } from '../utils/belasting'
 import Sheet from './Sheet'
+import VerwijderSheet from './VerwijderSheet'
 import Popmenu from './Popmenu'
 import './ContractPaneel.css'
 import './Belasting.css'
@@ -27,6 +28,7 @@ const PdfLezer = lazy(() => import('./HandleidingLezer'))
 // Wat je ziet als je op een post tikt: bedrag, status, de documenten en wat je ermee kunt.
 // Props: post, onBewerk(voorinvulling?), onGewijzigd(tekst?), onSluit
 function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
+  const [weg, setWeg] = useState(null) // wat je wilt verwijderen (zie VerwijderSheet)
   const [fout, setFout] = useState(null)
   const [uploaden, setUploaden] = useState(false)
   const [leest, setLeest] = useState(null) // fileId dat Claude nu leest
@@ -35,12 +37,11 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
   const soort = BELASTING_SOORTEN[post.kind]
   const meta = [soort.label, post.counterparty, `belastingjaar ${post.year}`].filter(Boolean).join(' · ')
 
-  async function doe(actie, tekst, sluit) {
+  async function doe(actie, tekst) {
     setFout(null)
     try {
       await actie()
       onGewijzigd(tekst)
-      sluit?.()
     } catch (err) {
       setFout(err.message)
     }
@@ -244,9 +245,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                             {
                               label: 'Verwijderen',
                               icoon: TrashIcon,
-                              onKies: () =>
-                                window.confirm(`${d.filename} verwijderen? Dit kan niet ongedaan worden.`) &&
-                                doe(() => deletePostDocument(post._id, d.fileId), 'Document verwijderd'),
+                              onKies: () => setWeg({ document: d }),
                             },
                           ]}
                         />
@@ -264,7 +263,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
               </section>
             )}
 
-            {fout && <p className="formfout">{fout}</p>}
+            {fout && <p className="formfout" role="alert">{fout}</p>}
 
             <div className="contract__acties">
               <button type="button" className="btn" onClick={() => onBewerk()}>
@@ -286,24 +285,37 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
               <button
                 type="button"
                 className="btn btn--weg"
-                onClick={() => {
-                  const terug = post.linked
-                    ? ' Het contract telt dan niet meer mee voor de belasting.'
-                    : post.jobId || post.businessId
-                      ? ' Dit jaar komt hij niet meer terug.'
-                    : post.sourceId
-                      ? ' Hij komt ook volgend jaar niet meer terug.'
-                      : ''
-                  const docs = post.documents.length ? `, met ${post.documents.length === 1 ? 'het document' : `${post.documents.length} documenten`}` : ''
-                  if (window.confirm(`${post.title} verwijderen${docs}?${terug} Dit kan niet ongedaan worden.`)) {
-                    doe(() => deletePost(post._id), `${post.title} verwijderd`, sluit)
-                  }
-                }}
+                onClick={() => setWeg({ post })}
               >
                 <TrashIcon aria-hidden />
                 Verwijderen
               </button>
             </div>
+            {weg?.document && (
+              <VerwijderSheet
+                titel="Document verwijderen?"
+                actie={() => deletePostDocument(post._id, weg.document.fileId)}
+                onVerwijderd={() => onGewijzigd('Document verwijderd')}
+                onSluit={() => setWeg(null)}
+              >
+                <strong>{weg.document.filename}</strong> verdwijnt definitief.
+              </VerwijderSheet>
+            )}
+            {weg?.post && (
+              <VerwijderSheet
+                titel="Post verwijderen?"
+                actie={() => deletePost(post._id)}
+                onVerwijderd={() => {
+                  sluit()
+                  onGewijzigd(`${post.title} verwijderd`)
+                }}
+                onSluit={() => setWeg(null)}
+                tip={nietTerug(post)}
+              >
+                <strong>{post.title}</strong> verdwijnt definitief
+                {post.documents.length > 0 && `, met ${post.documents.length === 1 ? 'het document' : `${post.documents.length} documenten`}`}.
+              </VerwijderSheet>
+            )}
           </div>
         )}
       </Sheet>
@@ -324,6 +336,14 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
       )}
     </>
   )
+}
+
+// Wat verwijderen betekent voor later: posten die anders vanzelf terugkomen, blijven weg
+function nietTerug(post) {
+  if (post.linked) return 'Het contract telt dan niet meer mee voor de belasting.'
+  if (post.jobId || post.businessId) return 'Dit jaar komt hij niet meer terug.'
+  if (post.sourceId) return 'Hij komt ook volgend jaar niet meer terug.'
+  return null
 }
 
 // De jaaropgave naast wat we op grond van je contract verwachtten. Een klein verschil (tot 1%) is afronding.

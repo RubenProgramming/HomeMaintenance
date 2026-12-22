@@ -23,11 +23,21 @@ export function zetVerborgen(aan) {
   }
 }
 
-// 14295 → "€ 142,95". rond: zonder centen (voor grote totalen)
-export function euro(centen, { rond = false } = {}) {
+// 14295 → "€ 142,95", -14295 → "− € 142,95" (een echt minteken, los van het bedrag).
+// - rond: zonder centen (voor grote totalen)
+// - plus: ook een + ervoor, voor een verschil ("+ € 120")
+export function euro(centen, { rond = false, plus = false } = {}) {
   if (centen == null) return '–'
   if (verborgen && location.pathname.startsWith('/financien')) return '€ ••••'
-  return (rond ? EURO_ROND : EURO).format(centen / 100)
+  const bedrag = rond ? Math.round(centen / 100) : centen / 100
+  const teken = bedrag < 0 ? '−\u00a0' : plus && bedrag > 0 ? '+\u00a0' : ''
+  return teken + (rond ? EURO_ROND : EURO).format(Math.abs(bedrag))
+}
+
+// Een verschil als percentage, met hetzelfde teken als bij bedragen: 0,031 → "+ 3,1%"
+export function procent(deel) {
+  const getal = Math.abs(deel * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })
+  return `${deel < 0 ? '−' : '+'}\u00a0${getal}%`
 }
 
 // Wat je intypt → centen. "142,95", "142.95", "€ 1.234,50", "3.250", "15" → 14295, 14295, 123450, 325000, 1500.

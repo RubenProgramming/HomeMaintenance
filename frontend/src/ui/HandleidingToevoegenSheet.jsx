@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { DocumentArrowUpIcon } from '@heroicons/react/20/solid'
 import { addHandleiding } from '../api'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import './Formulier.css'
 
@@ -50,14 +51,7 @@ function HandleidingToevoegenSheet({ apparaat, onToegevoegd, onSluit }) {
       titel={apparaat.manual ? 'Andere handleiding' : 'Handleiding toevoegen'}
       onSluit={onSluit}
       focusVeld={false}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="handleiding-form" className="btn btn--primair" disabled={bezig}>
-            {bezig ? (bestand ? 'Uploaden…' : 'Ophalen…') : 'Toevoegen'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="handleiding-form" knop="Toevoegen" bezig={bezig} bezigTekst={bestand ? 'Uploaden…' : 'Ophalen…'} />}
     >
       {({ sluit }) => (
         <form id="handleiding-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
@@ -91,7 +85,7 @@ function HandleidingToevoegenSheet({ apparaat, onToegevoegd, onSluit }) {
           </label>
 
           {apparaat.manual && <p className="veld__hint">De huidige handleiding wordt vervangen.</p>}
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>

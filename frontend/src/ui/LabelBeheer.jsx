@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi'
 import { AppContext } from './appContext'
 import Popmenu from './Popmenu'
 import IcoonKiezer from './IcoonKiezer'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import { LijstFout, LijstLaden } from './LijstStatus'
 import './Lijst.css'
@@ -194,19 +195,7 @@ function VerplaatsSheet({ label, anderen, enkelvoud, verplaatsenVerplicht, item,
     <Sheet
       titel={`${enkelvoud[0].toUpperCase()}${enkelvoud.slice(1)} verwijderen`}
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button
-            type="submit"
-            form="verplaats-form"
-            className="btn btn--gevaar"
-            disabled={bezig || (verplaatsenVerplicht && !naar)}
-          >
-            Verplaatsen en verwijderen
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="verplaats-form" knop="Verplaatsen en verwijderen" bezigTekst="Verwijderen…" bezig={bezig} uit={verplaatsenVerplicht && !naar} gevaar />}
     >
       {({ sluit }) => (
         <form id="verplaats-form" className="velden" onSubmit={(e) => bevestig(e, sluit)}>
@@ -225,7 +214,7 @@ function VerplaatsSheet({ label, anderen, enkelvoud, verplaatsenVerplicht, item,
             </select>
           </label>
           {verplaatsenVerplicht && anderen.length === 0 && (
-            <p className="formfout">Er is geen andere {enkelvoud}. Voeg er eerst een toe.</p>
+            <p className="formfout" role="alert">Er is geen andere {enkelvoud}. Voeg er eerst een toe.</p>
           )}
         </form>
       )}

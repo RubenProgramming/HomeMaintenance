@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
-import { deleteBedrijf, deleteBoeking } from '../api'
+import { createBoeking, deleteBedrijf, deleteBoeking } from '../api'
 import { ZZP_VORM } from '../utils/belasting'
 import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
 import { bedragInJaar } from '../utils/loon'
 import DetailPagina from './DetailPagina'
 import JaarKeuze from './JaarKeuze'
+import VerwijderSheet from './VerwijderSheet'
 import { BedrijfSheet, BoekingSheet } from './ZzpSheets'
 import './Formulier.css'
 import './ContractPaneel.css'
@@ -17,6 +18,7 @@ import './Financien.css'
 // Props: bedrijf, jaar, jaren, onKiesJaar(jaar), onGewijzigd(tekst?), terug: [adres, naam]
 function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
   const [sheet, setSheet] = useState(null) // null | 'bedrijf' | { soort, boeking? }
+  const [weg, setWeg] = useState(false) // het venster "Verwijderen?"
   const [fout, setFout] = useState(null)
   const { revenue, costs, profit } = bedrijf.year
   const boekingen = bedrijf.entries.filter((b) => bedragInJaar(b, jaar))
@@ -27,12 +29,15 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
     ['Notities', bedrijf.notes],
   ].filter(([, waarde]) => waarde)
 
-  async function doe(actie, tekst, sluit) {
+  // Eén boeking is zo weer teruggezet, dus zonder vraag en met "Ongedaan maken"
+  async function verwijderBoeking({ id, kind, amount, date, description }, naam) {
     setFout(null)
     try {
-      await actie()
-      onGewijzigd(tekst)
-      sluit?.()
+      await deleteBoeking(bedrijf._id, id)
+      onGewijzigd(`${naam} verwijderd`, async () => {
+        await createBoeking(bedrijf._id, { kind, amount, date, description })
+        onGewijzigd(`${naam} teruggezet`)
+      })
     } catch (err) {
       setFout(err.message)
     }
@@ -75,13 +80,13 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
                             <strong>{naam}</strong>
                             <span>{formatDatum(b.date)}</span>
                           </span>
-                          <span className="cijfers">{b.kind === 'cost' && '− '}{euro(b.amount)}</span>
+                          <span className="cijfers">{euro(b.kind === 'cost' ? -b.amount : b.amount)}</span>
                         </button>
                         <button
                           type="button"
                           className="btn btn--stil btn--icoon"
                           aria-label={`${naam} van ${formatDatum(b.date)} verwijderen`}
-                          onClick={() => window.confirm(`${naam} van ${euro(b.amount)} verwijderen?`) && doe(() => deleteBoeking(bedrijf._id, b.id), 'Verwijderd')}
+                          onClick={() => verwijderBoeking(b, naam)}
                         >
                           <XMarkIcon aria-hidden />
                         </button>
@@ -115,15 +120,22 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
               <button
                 type="button"
                 className="btn btn--weg"
-                onClick={() =>
-                  window.confirm(`${bedrijf.name} verwijderen, met alle ontvangsten en kosten van alle jaren? Dit kan niet ongedaan worden.`) &&
-                  doe(() => deleteBedrijf(bedrijf._id), `${bedrijf.name} verwijderd`, sluit)
-                }
+                onClick={() => setWeg(true)}
               >
                 <TrashIcon aria-hidden />
                 Verwijderen
               </button>
             </div>
+            {weg && (
+              <VerwijderSheet
+                titel="ZZP verwijderen?"
+                actie={() => deleteBedrijf(bedrijf._id)}
+                onVerwijderd={() => sluit(`${bedrijf.name} verwijderd`)}
+                onSluit={() => setWeg(false)}
+              >
+                <strong>{bedrijf.name}</strong> verdwijnt definitief, met alle ontvangsten en kosten van alle jaren.
+              </VerwijderSheet>
+            )}
           </div>
         )}
       </DetailPagina>

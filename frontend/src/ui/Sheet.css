@@ -60,6 +60,19 @@
 @keyframes sheet-rechts-in { from { transform: translateX(24px); opacity: 0; } }
 @keyframes sheet-onder-in { from { transform: translateY(100%); } }
 
+/* Korte vraag ("Verwijderen?"): op desktop een venster in het midden */
+@media (min-width: 768px) {
+  .sheet__paneel--klein {
+    inset: 0;
+    width: min(420px, calc(100vw - 2 * var(--r-6)));
+    height: fit-content;
+    margin: auto;
+    animation-name: sheet-midden-in;
+  }
+  .sheet--sluitend .sheet__paneel--klein { animation-name: sheet-midden-in; }
+}
+@keyframes sheet-midden-in { from { transform: scale(0.97); opacity: 0; } }
+
 /* Mobiel: sheet van onderen, knoppen binnen duimbereik */
 /* Breed paneel (handleiding lezen) */
 .sheet__paneel--breed { width: min(880px, calc(100vw - 2 * var(--r-2))); }

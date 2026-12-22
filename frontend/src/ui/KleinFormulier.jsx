@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import './Formulier.css'
 
@@ -22,12 +23,7 @@ function KleinFormulier({ titel, bewaar, onSluit, knop = 'Opslaan', children }) 
     <Sheet
       titel={titel}
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="klein-form" className="btn btn--primair" disabled={bezig}>{knop}</button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="klein-form" knop={knop} bezig={bezig} />}
     >
       {({ sluit }) => (
         <form id="klein-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>

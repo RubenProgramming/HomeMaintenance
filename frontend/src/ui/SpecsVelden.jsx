@@ -9,10 +9,11 @@ import { PlusIcon, XMarkIcon } from '@heroicons/react/20/solid'
 // Bij opslaan gaat de hele lijst naar de backend, dus weghalen en hernoemen werken ook.
 //
 // onderwerpen: namen die al bij andere apparaten voorkomen (specOnderwerpen in utils/specs.js).
-// - Die staan als knopjes klaar: één tik = rij met die naam, je typt alleen de waarde.
+// - Die staan in de dropdown onderaan: kiezen = rij met die naam, je typt alleen de waarde.
 // - Het naamveld stelt ze ook voor tijdens het typen.
 // - Een nieuwe naam typen mag altijd; die komt daarna vanzelf in de lijst.
-const MAX_KNOPJES = 8
+
+const NIEUW = '__nieuw'
 
 function SpecsVelden({ rijen, onChange, onderwerpen = [] }) {
   // De rij die net is toegevoegd: daar gaat de cursor naartoe
@@ -69,24 +70,25 @@ function SpecsVelden({ rijen, onChange, onderwerpen = [] }) {
         {beschikbaar.map((naam) => <option key={naam} value={naam} />)}
       </datalist>
 
-      {beschikbaar.length > 0 && (
-        <div className="specs__onderwerpen">
-          <span className="veld__hint">Gebruikt bij je andere apparaten</span>
-          <div className="keuzes">
-            {beschikbaar.slice(0, MAX_KNOPJES).map((naam) => (
-              <button key={naam} type="button" className="keuze keuze--plus" onClick={() => voegToe(naam)}>
-                <PlusIcon aria-hidden />
-                {naam}
-              </button>
-            ))}
-          </div>
-        </div>
+      {beschikbaar.length > 0 ? (
+        <select
+          className="invoer"
+          value=""
+          aria-label="Specificatie toevoegen"
+          onChange={(e) => voegToe(e.target.value === NIEUW ? '' : e.target.value)}
+        >
+          <option value="" disabled>Specificatie toevoegen…</option>
+          <optgroup label="Gebruikt bij je andere apparaten">
+            {beschikbaar.map((naam) => <option key={naam} value={naam}>{naam}</option>)}
+          </optgroup>
+          <option value={NIEUW}>Iets anders…</option>
+        </select>
+      ) : (
+        <button type="button" className="btn btn--stil specs__toevoegen" onClick={() => voegToe()}>
+          <PlusIcon aria-hidden />
+          Specificatie toevoegen
+        </button>
       )}
-
-      <button type="button" className="btn btn--stil specs__toevoegen" onClick={() => voegToe()}>
-        <PlusIcon aria-hidden />
-        {onderwerpen.length > 0 ? 'Nieuw onderwerp' : 'Specificatie toevoegen'}
-      </button>
     </div>
   )
 }

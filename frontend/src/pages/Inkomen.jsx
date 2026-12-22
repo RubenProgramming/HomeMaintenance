@@ -41,7 +41,7 @@ function useInkomen(elkJaar = false) {
 // het jaar is opgebouwd. ZZP komt los binnen, dus dat telt niet mee in het bedrag per maand.
 function Inkomen() {
   const { data, traag, fout, herlaad, jaren, jaar, ditJaar, kiesJaar } = useInkomen()
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const navigate = useNavigate()
   const [nieuw, setNieuw] = useState(null) // null | 'loon' | 'zzp'
 
@@ -65,7 +65,7 @@ function Inkomen() {
       )}
       {/* Meteen naar de onderneming: daar zet je de eerste ontvangst erbij */}
       {nieuw === 'zzp' && <BedrijfSheet onOpgeslagen={(b) => navigate(`/financien/inkomen/zzp/${b._id}`)} onSluit={() => setNieuw(null)} />}
-      <Melding melding={melding} sluit={sluit} />
+      <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
   )
 
@@ -179,7 +179,7 @@ function ZzpOpbouw({ bedrijven, winst }) {
 export function Zzp() {
   const { id } = useParams()
   const { data, laden, traag, fout, herlaad, jaar, ditJaar, kiesJaar } = useInkomen(true)
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const terug = [`/financien/inkomen?jaar=${jaar}`, 'Inkomen']
   const bedrijf = data?.businesses?.find((b) => b._id === id)
 
@@ -195,12 +195,12 @@ export function Zzp() {
         jaren={[...new Set([jaar, ...zzpJaren(bedrijf, ditJaar)])].sort((a, b) => b - a)}
         onKiesJaar={kiesJaar}
         terug={terug}
-        onGewijzigd={(tekst) => {
+        onGewijzigd={(tekst, ongedaan) => {
           herlaad()
-          if (tekst) toon({ tekst })
+          if (tekst) toon({ tekst, ongedaan })
         }}
       />
-      <Melding melding={melding} sluit={sluit} />
+      <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
   )
 }
@@ -209,7 +209,7 @@ export function Zzp() {
 export function Werkgever() {
   const { id } = useParams()
   const { data, laden, traag, fout, herlaad, jaar } = useInkomen()
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const terug = [`/financien/inkomen?jaar=${jaar}`, 'Inkomen']
   const baan = data?.jobs.find((b) => b._id === id)
 
@@ -223,12 +223,12 @@ export function Werkgever() {
         baan={baan}
         jaar={jaar}
         terug={terug}
-        onGewijzigd={(tekst) => {
+        onGewijzigd={(tekst, ongedaan) => {
           herlaad()
-          if (tekst) toon({ tekst })
+          if (tekst) toon({ tekst, ongedaan })
         }}
       />
-      <Melding melding={melding} sluit={sluit} />
+      <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
   )
 }

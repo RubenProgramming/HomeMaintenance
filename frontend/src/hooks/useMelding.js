@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 
 export const MELDING_DUUR = 5000 // ms dat een melding (en "Ongedaan maken") zichtbaar blijft
 
+// Melding voor de volgende pagina: na verwijderen ga je terug naar de lijst, en daar hoort hij te staan.
+let straks = null
+export function meldStraks(tekst) {
+  straks = { tekst, id: Date.now() }
+}
+
 // Korte melding onderin, voor de <Melding>-component.
 //
 // Gebruik:  const { melding, toon, sluit, ongedaan } = useMelding()
@@ -14,7 +20,7 @@ export const MELDING_DUUR = 5000 // ms dat een melding (en "Ongedaan maken") zic
 // hoe hij ongedaan gemaakt wordt, zodat dezelfde <Melding> voor elke actie werkt.
 // De functie ongedaan() hieronder voert hem uit voor de knop in <Melding>.
 export function useMelding() {
-  const [melding, setMelding] = useState(null)
+  const [melding, setMelding] = useState(() => straks)
   const timer = useRef(null)
 
   function toon(nieuweMelding) {
@@ -41,8 +47,14 @@ export function useMelding() {
     }
   }
 
-  // Timer opruimen als de pagina verdwijnt
-  useEffect(() => () => clearTimeout(timer.current), [])
+  // Meegekregen melding (meldStraks) na een tijdje weg, en de timer opruimen als de pagina verdwijnt
+  useEffect(() => {
+    if (straks) {
+      straks = null
+      timer.current = setTimeout(() => setMelding(null), MELDING_DUUR)
+    }
+    return () => clearTimeout(timer.current)
+  }, [])
 
   return { melding, toon, sluit, ongedaan }
 }

@@ -45,7 +45,7 @@ function useLasten() {
 
 function VasteLasten() {
   const { data, traag, fout, herlaad } = useLasten()
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const [params, setParams] = useSearchParams()
   const gekozen = WEERGAVEN.some((w) => w.id === params.get('weergave')) ? params.get('weergave') : 'overzicht'
   const [formulier, setFormulier] = useState(false)
@@ -170,7 +170,7 @@ function VasteLasten() {
       )}
 
       {formulierSheet}
-      <Melding melding={melding} sluit={sluit} />
+      <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
   )
 }
@@ -179,7 +179,7 @@ function VasteLasten() {
 export function Contract() {
   const { id } = useParams()
   const { data, laden, traag, fout, herlaad } = useLasten()
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const [formulier, setFormulier] = useState(null) // null | { voorinvulling }
   const terug = ['/financien/lasten', 'Vaste lasten']
   const contract = data?.contracten.find((c) => c._id === id)
@@ -188,9 +188,9 @@ export function Contract() {
     if (data && !laden) return <Navigate to={terug[0]} replace />
     return <><FinKop titel="Contract" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} />}</>
   }
-  function gewijzigd(tekst) {
+  function gewijzigd(tekst, ongedaan) {
     herlaad()
-    if (tekst) toon({ tekst })
+    if (tekst) toon({ tekst, ongedaan })
   }
   return (
     <>
@@ -204,7 +204,7 @@ export function Contract() {
       {formulier && (
         <ContractSheet contract={contract} voorinvulling={formulier.voorinvulling} onOpgeslagen={() => gewijzigd('Opgeslagen')} onSluit={() => setFormulier(null)} />
       )}
-      <Melding melding={melding} sluit={sluit} />
+      <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
   )
 }

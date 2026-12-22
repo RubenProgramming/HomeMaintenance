@@ -6,11 +6,13 @@ import { euro } from '../utils/geld'
 import GeldVeld from '../ui/GeldVeld'
 import HuisTegel from '../ui/HuisTegel'
 import Info from '../ui/Info'
+import KeuzeLijst from '../ui/KeuzeLijst'
 import KeuzeVeld from '../ui/KeuzeVeld'
 import Kop from '../ui/Kop'
 import Kopieer from '../ui/Kopieer'
 import Melding from '../ui/Melding'
 import Rij, { GroepKop, Label } from '../ui/Rij'
+import VerwijderSheet from '../ui/VerwijderSheet'
 import '../ui/Formulier.css'
 import './Bouwstenen.css'
 
@@ -19,10 +21,11 @@ import './Bouwstenen.css'
 const over = (dagen) => ({ title: 'Filter schoonmaken', nextDue: new Date(Date.now() + dagen * 86400000).toISOString() })
 
 function Bouwstenen() {
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const [naam, setNaam] = useState('')
   const [bedrag, setBedrag] = useState('')
   const [categorie, setCategorie] = useState('Energie')
+  const [weg, setWeg] = useState(false)
   const niets = () => {}
 
   return (
@@ -88,7 +91,33 @@ function Bouwstenen() {
         </div>
       </Deel>
 
-      <Melding melding={melding} sluit={sluit} />
+      <Deel titel="Een paar keuzes">
+        <KeuzeLijst
+          label="Voorbeeld"
+          opties={[
+            { label: 'Morgen', bij: '23 dec 2026', onKies: niets },
+            { label: 'Over 1 week', bij: '29 dec 2026', gekozen: true, onKies: niets },
+            { label: 'Andere datum…', onKies: niets },
+          ]}
+        />
+      </Deel>
+
+      <Deel titel="Verwijderen">
+        <div className="bouw__regel">
+          <button type="button" className="btn btn--weg" onClick={() => setWeg(true)}><TrashIcon aria-hidden />Eerst vragen</button>
+          <button type="button" className="btn btn--weg" onClick={() => toon({ tekst: 'Bonus verwijderd', ongedaan: async () => toon({ tekst: 'Bonus teruggezet' }) })}>
+            <TrashIcon aria-hidden />
+            Meteen, met ongedaan maken
+          </button>
+        </div>
+      </Deel>
+
+      {weg && (
+        <VerwijderSheet titel="Rekening verwijderen?" actie={async () => {}} onSluit={() => setWeg(false)} tip="Heb je hem niet meer, vul dan liever een einddatum in.">
+          <strong>Spaarrekening</strong> verdwijnt definitief, met de cijfers bij Aangifte.
+        </VerwijderSheet>
+      )}
+      <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
   )
 }
