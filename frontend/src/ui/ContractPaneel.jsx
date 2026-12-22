@@ -175,84 +175,87 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
               </div>
             )}
 
-            <Gegevens rijen={gegevens} />
-
-            <section aria-labelledby="kop-bedragen">
-              <div className="contract__kop">
-                <h3 id="kop-bedragen">Bedragen</h3>
-                {!beeindigd && (
-                  <button type="button" className="btn btn--stil" onClick={() => setNieuwBedrag(true)}>
-                    <PlusIcon aria-hidden />
-                    Nieuw bedrag
-                  </button>
-                )}
-              </div>
-              <ul className="contract__prijzen">
-                {geschiedenis.map((p) => (
-                  <li key={`${p.since}-${p.index}`} className={p.index === nuIndex ? 'contract__prijs--nu' : undefined}>
-                    <span className="contract__prijs-datum">vanaf {formatDatum(p.since)}</span>
-                    <span className="contract__prijs-bedrag cijfers">
-                      {euro(p.amount)} <small>{PER[p.per].kort}</small>
-                    </span>
-                    {p.verschil != null && Math.abs(p.verschil) >= 0.005 && (
-                      <span className={`contract__prijs-verschil cijfers ${p.verschil > 0 ? 'contract__prijs-verschil--op' : ''}`}>
-                        {procent(p.verschil)}
-                      </span>
-                    )}
-                    {contract.prices.length > 1 && !beeindigd && (
-                      <button type="button" className="btn btn--stil btn--icoon contract__prijs-weg" onClick={() => verwijderPrijs(p.index)} aria-label={`Bedrag vanaf ${formatDatum(p.since)} verwijderen`}>
-                        <XMarkIcon aria-hidden />
+            <div className="kolommen">
+              <div className="kolommen__zij"><Gegevens rijen={gegevens} /></div>
+              <div className="kolommen__hoofd">
+                <section aria-labelledby="kop-bedragen">
+                  <div className="contract__kop">
+                    <h3 id="kop-bedragen">Bedragen</h3>
+                    {!beeindigd && (
+                      <button type="button" className="btn btn--stil" onClick={() => setNieuwBedrag(true)}>
+                        <PlusIcon aria-hidden />
+                        Nieuw bedrag
                       </button>
                     )}
-                  </li>
-                ))}
-              </ul>
-            </section>
+                  </div>
+                  <ul className="contract__prijzen">
+                    {geschiedenis.map((p) => (
+                      <li key={`${p.since}-${p.index}`} className={p.index === nuIndex ? 'contract__prijs--nu' : undefined}>
+                        <span className="contract__prijs-datum">vanaf {formatDatum(p.since)}</span>
+                        <span className="contract__prijs-bedrag cijfers">
+                          {euro(p.amount)} <small>{PER[p.per].kort}</small>
+                        </span>
+                        {p.verschil != null && Math.abs(p.verschil) >= 0.005 && (
+                          <span className={`contract__prijs-verschil cijfers ${p.verschil > 0 ? 'contract__prijs-verschil--op' : ''}`}>
+                            {procent(p.verschil)}
+                          </span>
+                        )}
+                        {contract.prices.length > 1 && !beeindigd && (
+                          <button type="button" className="btn btn--stil btn--icoon contract__prijs-weg" onClick={() => verwijderPrijs(p.index)} aria-label={`Bedrag vanaf ${formatDatum(p.since)} verwijderen`}>
+                            <XMarkIcon aria-hidden />
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
 
-            <section aria-labelledby="kop-document">
-              <div className="contract__kop">
-                <h3 id="kop-document">Document</h3>
-                {!doc && (
-                  <button type="button" className="btn btn--stil" onClick={() => kiezer.current?.click()} disabled={docBezig !== null}>
-                    <DocumentArrowUpIcon aria-hidden />
-                    {docBezig === 'upload' ? 'Bewaren…' : 'Toevoegen'}
-                  </button>
-                )}
-              </div>
-              <input ref={kiezer} type="file" accept="application/pdf,.pdf" hidden onChange={kiesDocument} />
-              {doc ? (
-                <div className="contract__document">
-                  <button type="button" className="contract__document-naam" onClick={() => setLezer(suggestiePagina(doc) ?? 1)}>
-                    <DocumentTextIcon aria-hidden />
-                    <span>
-                      <strong>{doc.filename}</strong>
-                      <span className="zwak-tekst cijfers">
-                        {doc.pages} {doc.pages === 1 ? 'pagina' : "pagina's"} · {formatDatum(doc.uploadedAt)}
-                      </span>
-                    </span>
-                  </button>
-                  {!beeindigd && (
-                    <button type="button" className="btn" onClick={uitlezen} disabled={docBezig !== null}>
-                      <SparklesIcon aria-hidden className={docBezig === 'lezen' ? 'polis__bezig' : undefined} />
-                      {docBezig === 'lezen' ? 'Claude leest…' : 'Gegevens uitlezen'}
-                    </button>
+                <section aria-labelledby="kop-document">
+                  <div className="contract__kop">
+                    <h3 id="kop-document">Document</h3>
+                    {!doc && (
+                      <button type="button" className="btn btn--stil" onClick={() => kiezer.current?.click()} disabled={docBezig !== null}>
+                        <DocumentArrowUpIcon aria-hidden />
+                        {docBezig === 'upload' ? 'Bewaren…' : 'Toevoegen'}
+                      </button>
+                    )}
+                  </div>
+                  <input ref={kiezer} type="file" accept="application/pdf,.pdf" hidden onChange={kiesDocument} />
+                  {doc ? (
+                    <div className="contract__document">
+                      <button type="button" className="contract__document-naam" onClick={() => setLezer(suggestiePagina(doc) ?? 1)}>
+                        <DocumentTextIcon aria-hidden />
+                        <span>
+                          <strong>{doc.filename}</strong>
+                          <span className="zwak-tekst cijfers">
+                            {doc.pages} {doc.pages === 1 ? 'pagina' : "pagina's"} · {formatDatum(doc.uploadedAt)}
+                          </span>
+                        </span>
+                      </button>
+                      {!beeindigd && (
+                        <button type="button" className="btn" onClick={uitlezen} disabled={docBezig !== null}>
+                          <SparklesIcon aria-hidden className={docBezig === 'lezen' ? 'polis__bezig' : undefined} />
+                          {docBezig === 'lezen' ? 'Claude leest…' : 'Gegevens uitlezen'}
+                        </button>
+                      )}
+                      <Popmenu
+                        label="Acties voor het document"
+                        items={[
+                          { label: 'Vervangen', icoon: DocumentArrowUpIcon, onKies: () => kiezer.current?.click() },
+                          {
+                            label: 'Verwijderen',
+                            icoon: TrashIcon,
+                            onKies: () => setWeg('document'),
+                          },
+                        ]}
+                      />
+                    </div>
+                  ) : (
+                    <p className="loon__leeg">De polis of het contract als PDF. Claude kan de gegevens eruit halen.</p>
                   )}
-                  <Popmenu
-                    label="Acties voor het document"
-                    items={[
-                      { label: 'Vervangen', icoon: DocumentArrowUpIcon, onKies: () => kiezer.current?.click() },
-                      {
-                        label: 'Verwijderen',
-                        icoon: TrashIcon,
-                        onKies: () => setWeg('document'),
-                      },
-                    ]}
-                  />
-                </div>
-              ) : (
-                <p className="loon__leeg">De polis of het contract als PDF. Claude kan de gegevens eruit halen.</p>
-              )}
-            </section>
+                </section>
+              </div>
+            </div>
 
             {fout && <p className="formfout" role="alert">{fout}</p>}
 

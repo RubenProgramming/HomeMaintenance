@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import { Link, useLocation } from 'react-router'
-import { BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, WalletIcon } from '@heroicons/react/20/solid'
+import { BanknotesIcon, BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { ThemaContext } from '../ui/themaContext'
 import Kop from '../ui/Kop'
@@ -54,42 +54,35 @@ function Instellingen() {
       <section className="instelling" aria-labelledby="kop-meldingen">
         <div className="instelling__uitleg">
           <h2 id="kop-meldingen"><BellIcon aria-hidden />Meldingen</h2>
-          <p>Elke ochtend om 08:00 een melding op je telefoon als er die dag iets moet of iets te laat is, en twee weken voordat je een contract moet opzeggen.</p>
+          <p>Om 08:00, als er die dag iets moet of iets te laat is. En twee weken voordat je een contract moet opzeggen.</p>
         </div>
         <PushInstelling toon={toon} />
       </section>
 
-      <section className="instelling" aria-labelledby="kop-ruimtes">
+      <section className="instelling" aria-labelledby="kop-namen">
         <div className="instelling__uitleg">
-          <h2 id="kop-ruimtes"><MapPinIcon aria-hidden />Ruimtes</h2>
-          <p>Tik op een naam om hem te hernoemen. Dezelfde naam als een andere ruimte voegt ze samen.</p>
+          <h2 id="kop-namen"><TagIcon aria-hidden />Ruimtes en categorieën</h2>
+          <p>Tik op een naam om hem te hernoemen. Kies je een naam die al bestaat, dan worden ze samengevoegd.</p>
         </div>
-        <LabelBeheer soort="rooms" enkelvoud="ruimte" verplaatsenVerplicht toon={toon} />
+        <div className="instelling__lijsten">
+          <LabelBeheer titel="Ruimtes" icoon={MapPinIcon} soort="rooms" enkelvoud="ruimte" verplaatsenVerplicht toon={toon} />
+          <LabelBeheer
+            titel="Categorieën apparaten"
+            icoon={TagIcon}
+            uitleg="Het icoon zie je terug bij elk apparaat in die categorie."
+            soort="categories"
+            enkelvoud="categorie"
+            verplaatsenVerplicht={false}
+            metIcoon
+            toon={toon}
+          />
+          <LabelBeheer titel="Categorieën vaste lasten" icoon={BanknotesIcon} soort="contract-categories" enkelvoud="categorie" verplaatsenVerplicht={false} item={['contract', 'contracten']} toon={toon} />
+        </div>
       </section>
 
-      <section className="instelling" aria-labelledby="kop-categorieen">
-        <div className="instelling__uitleg">
-          <h2 id="kop-categorieen"><TagIcon aria-hidden />Categorieën</h2>
-          <p>Optioneel per apparaat. Het icoon zie je terug bij elk apparaat in die categorie.</p>
-        </div>
-        <LabelBeheer soort="categories" enkelvoud="categorie" verplaatsenVerplicht={false} metIcoon toon={toon} />
-      </section>
-
-      <section className="instelling" aria-labelledby="kop-lasten-categorieen">
-        <div className="instelling__uitleg">
-          <h2 id="kop-lasten-categorieen"><TagIcon aria-hidden />Categorieën vaste lasten</h2>
-          <p>Om je vaste lasten te groeperen. Hernoemen past alle contracten aan; dezelfde naam als een andere categorie voegt ze samen.</p>
-        </div>
-        <LabelBeheer soort="contract-categories" enkelvoud="categorie" verplaatsenVerplicht={false} item={['contract', 'contracten']} toon={toon} />
-      </section>
-
-      <section className="instelling" aria-labelledby="kop-rekeningen">
-        <div className="instelling__uitleg">
-          <h2 id="kop-rekeningen"><WalletIcon aria-hidden />Rekeningen</h2>
-          <p>Je rekeningen beheer je bij Mijn financiën, samen met je beleggingen en schulden.</p>
-        </div>
-        <Link className="btn" to="/financien/vermogen">Naar Vermogen</Link>
-      </section>
+      <p className="instelling__voet">
+        Je rekeningen beheer je bij <Link to="/financien/vermogen">Vermogen</Link>.
+      </p>
 
       <Melding melding={melding} sluit={sluit} />
     </>

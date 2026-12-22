@@ -6,7 +6,6 @@
 
 .lasten__beeindigd { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); margin-top: var(--r-6); }
 .lasten__beeindigd .lijst { align-self: stretch; }
-.lasten__leeg { color: var(--kl-tekst-gedempt); }
 
 .lasten__welkom {
   display: flex;

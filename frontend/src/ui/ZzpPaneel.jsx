@@ -70,47 +70,51 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
               </button>
             </div>
 
-            <section aria-labelledby="kop-boekingen">
-              <div className="contract__kop">
-                <h3 id="kop-boekingen">Ontvangsten en kosten</h3>
-                <JaarKeuze jaren={jaren} jaar={jaar} onKies={onKiesJaar} />
-              </div>
-              {boekingen.length === 0 ? (
-                <p className="loon__leeg">Nog niets in {jaar}. Komt er geld binnen, zet het er dan bij.</p>
-              ) : (
-                <ul className="loon__lijst">
-                  {boekingen.map((b) => {
-                    const naam = b.description || (b.kind === 'revenue' ? 'Ontvangst' : 'Kosten')
-                    return (
-                      <li key={b.id}>
-                        <button type="button" className="vermogen__jaar" onClick={() => setSheet({ soort: b.kind, boeking: b })}>
-                          <span className="loon__regel">
-                            <strong>{naam}</strong>
-                            <span>{formatDatum(b.date)}</span>
-                          </span>
-                          <span className="cijfers">{euro(b.kind === 'cost' ? -b.amount : b.amount)}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--stil btn--icoon"
-                          aria-label={`${naam} van ${formatDatum(b.date)} verwijderen`}
-                          onClick={() => verwijderBoeking(b, naam)}
-                        >
-                          <XMarkIcon aria-hidden />
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-              {boekingen.length > 0 && jaar <= new Date().getFullYear() && (
-                <p className="loon__jaaropgave">
-                  Deze cijfers staan ook bij <Link to={`/financien/aangifte?jaar=${jaar}&deel=inkomen`}>Aangifte</Link>.
-                </p>
-              )}
-            </section>
+            <div className="kolommen">
+              <div className="kolommen__hoofd">
+                <section aria-labelledby="kop-boekingen">
+                  <div className="contract__kop">
+                    <h3 id="kop-boekingen">Ontvangsten en kosten</h3>
+                    <JaarKeuze jaren={jaren} jaar={jaar} onKies={onKiesJaar} />
+                  </div>
+                  {boekingen.length === 0 ? (
+                    <p className="loon__leeg">Nog niets in {jaar}. Komt er geld binnen, zet het er dan bij.</p>
+                  ) : (
+                    <ul className="loon__lijst">
+                      {boekingen.map((b) => {
+                        const naam = b.description || (b.kind === 'revenue' ? 'Ontvangst' : 'Kosten')
+                        return (
+                          <li key={b.id}>
+                            <button type="button" className="vermogen__jaar" onClick={() => setSheet({ soort: b.kind, boeking: b })}>
+                              <span className="loon__regel">
+                                <strong>{naam}</strong>
+                                <span>{formatDatum(b.date)}</span>
+                              </span>
+                              <span className="cijfers">{euro(b.kind === 'cost' ? -b.amount : b.amount)}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--stil btn--icoon"
+                              aria-label={`${naam} van ${formatDatum(b.date)} verwijderen`}
+                              onClick={() => verwijderBoeking(b, naam)}
+                            >
+                              <XMarkIcon aria-hidden />
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                  {boekingen.length > 0 && jaar <= new Date().getFullYear() && (
+                    <p className="loon__jaaropgave">
+                      Deze cijfers staan ook bij <Link to={`/financien/aangifte?jaar=${jaar}&deel=inkomen`}>Aangifte</Link>.
+                    </p>
+                  )}
+                </section>
 
-            <Gegevens rijen={gegevens} />
+              </div>
+              <div className="kolommen__zij"><Gegevens rijen={gegevens} /></div>
+            </div>
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
             {weg && (

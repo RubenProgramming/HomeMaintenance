@@ -10,7 +10,7 @@ import { AppContext } from '../ui/appContext'
 import FinKop from '../ui/FinKop'
 import FinTegel from '../ui/FinTegel'
 import Voortgang from '../ui/Voortgang'
-import { LijstFout, LijstLaden } from '../ui/LijstStatus'
+import { LijstFout, TegelsLaden } from '../ui/LijstStatus'
 
 const VANDAAG = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
 const rond = (centen) => euro(centen, { rond: true })
@@ -32,7 +32,7 @@ function Financien() {
   return (
     <>
       <FinKop titel="Mijn financiën" boven={VANDAAG.format(new Date())} />
-      {data ? <Tegels {...data} jaar={aangifteJaar} /> : fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={4} />}
+      {data ? <Tegels {...data} jaar={aangifteJaar} /> : fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <TegelsLaden />}
     </>
   )
 }

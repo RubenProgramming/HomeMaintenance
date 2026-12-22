@@ -70,7 +70,7 @@ function Inkomen() {
   )
 
   if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
-  if (!data) return <>{kop}{traag && <LijstLaden rijen={3} />}{onder}</>
+  if (!data) return <>{kop}{traag && <LijstLaden rijen={3} bedrag />}{onder}</>
 
   const bedrijven = data.businesses ?? []
   const winst = zzpWinstSamen(bedrijven)
@@ -101,24 +101,28 @@ function Inkomen() {
           ) : (
             <GrootBedrag bedrag={rond(winst ?? 0)}>winst in {jaar}</GrootBedrag>
           )}
-          <div className="lijst">
-            {data.jobs.map((b, i) => <BaanRij key={b._id} baan={b} index={i} jaar={jaar} />)}
-            {bedrijven.map((b, i) => <BedrijfRij key={b._id} bedrijf={b} index={data.jobs.length + i} jaar={jaar} ditJaar={ditJaar} />)}
+          <div className="kolommen">
+            <div className="lijst">
+              {data.jobs.map((b, i) => <BaanRij key={b._id} baan={b} index={i} jaar={jaar} />)}
+              {bedrijven.map((b, i) => <BedrijfRij key={b._id} bedrijf={b} index={data.jobs.length + i} jaar={jaar} ditJaar={ditJaar} />)}
+            </div>
+            <div className="kolommen__zij">
+              <h2 className="inkomen__kop">Het hele jaar</h2>
+              <JaarKeuze jaren={jaren} jaar={jaar} onKies={kiesJaar} uitleg={data.jobs.length > 0 ? 'Verwacht, op basis van je contracten' : null} />
+              {data.total.gross > 0 ? (
+                <LoonOpbouw
+                  totaal={data.total}
+                  vakantie={data.jobs.length === 1 ? betaaldIn(data.jobs[0].year.months, 'holiday') : null}
+                  net={data.net}
+                  winst={winst}
+                />
+              ) : winst !== null ? (
+                <ZzpOpbouw bedrijven={bedrijven} winst={winst} />
+              ) : (
+                <p className="loon__leeg">Geen inkomen in {jaar}.</p>
+              )}
+            </div>
           </div>
-          <h2 className="inkomen__kop">Het hele jaar</h2>
-          <JaarKeuze jaren={jaren} jaar={jaar} onKies={kiesJaar} uitleg={data.jobs.length > 0 ? 'Verwacht, op basis van je contracten' : null} />
-          {data.total.gross > 0 ? (
-            <LoonOpbouw
-              totaal={data.total}
-              vakantie={data.jobs.length === 1 ? betaaldIn(data.jobs[0].year.months, 'holiday') : null}
-              net={data.net}
-              winst={winst}
-            />
-          ) : winst !== null ? (
-            <ZzpOpbouw bedrijven={bedrijven} winst={winst} />
-          ) : (
-            <p className="loon__leeg">Geen inkomen in {jaar}.</p>
-          )}
         </>
       )}
       <p className="inkomen__uitleg inkomen__toevoegen">
@@ -185,7 +189,7 @@ export function Zzp() {
 
   if (!bedrijf) {
     if (data && !laden) return <Navigate to={terug[0]} replace />
-    return <><FinKop titel="ZZP" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} />}</>
+    return <><FinKop titel="ZZP" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} bedrag />}</>
   }
   return (
     <>
@@ -215,7 +219,7 @@ export function Werkgever() {
 
   if (!baan) {
     if (data && !laden) return <Navigate to={terug[0]} replace />
-    return <><FinKop titel="Werkgever" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} />}</>
+    return <><FinKop titel="Werkgever" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} bedrag />}</>
   }
   return (
     <>

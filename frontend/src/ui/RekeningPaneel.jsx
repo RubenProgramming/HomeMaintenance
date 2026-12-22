@@ -81,55 +81,59 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
             </GrootBedrag>
             <button type="button" className="btn btn--primair" onClick={() => setSheet('stand')}>Stand bijwerken</button>
 
-            {rekening.years.length > 0 && (
-              <section aria-labelledby="kop-jaren">
-                <h3 id="kop-jaren" className="contract__kop">Voor de aangifte</h3>
-                <ul className="loon__lijst">
-                  {rekening.years.map((j) => (
-                    <li key={j.itemId}>
-                      <button type="button" className="vermogen__jaar" onClick={() => openJaar(j)}>
-                        <span className="loon__regel">
-                          <strong>{j.year}</strong>
-                          <span>
-                            {[j.end != null && `31 dec: ${euro(j.end)}`, j.documents > 0 && `${j.documents} ${j.documents === 1 ? 'document' : 'documenten'}`]
-                              .filter(Boolean).join(' · ') || 'Rente, dividend en jaaroverzicht'}
-                          </span>
-                        </span>
-                        <span className="rij__bedrag cijfers">
-                          {j.start != null ? euro(j.start) : 'Invullen'}
-                          <small>op 1 januari</small>
-                        </span>
-                        <ChevronRightIcon aria-hidden />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            <div className="kolommen">
+              <div className="kolommen__hoofd">
+                {rekening.years.length > 0 && (
+                  <section aria-labelledby="kop-jaren">
+                    <h3 id="kop-jaren" className="contract__kop">Voor de aangifte</h3>
+                    <ul className="loon__lijst">
+                      {rekening.years.map((j) => (
+                        <li key={j.itemId}>
+                          <button type="button" className="vermogen__jaar" onClick={() => openJaar(j)}>
+                            <span className="loon__regel">
+                              <strong>{j.year}</strong>
+                              <span>
+                                {[j.end != null && `31 dec: ${euro(j.end)}`, j.documents > 0 && `${j.documents} ${j.documents === 1 ? 'document' : 'documenten'}`]
+                                  .filter(Boolean).join(' · ') || 'Rente, dividend en jaaroverzicht'}
+                              </span>
+                            </span>
+                            <span className="rij__bedrag cijfers">
+                              {j.start != null ? euro(j.start) : 'Invullen'}
+                              <small>op 1 januari</small>
+                            </span>
+                            <ChevronRightIcon aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-            {rekening.balances.length > 0 && (
-              <section aria-labelledby="kop-standen">
-                <h3 id="kop-standen" className="contract__kop">{rekening.years.length ? 'Tussentijdse standen' : 'Standen'}</h3>
-                <ul className="loon__lijst">
-                  {nieuwsteEerst(rekening.balances).map((s) => (
-                    <li key={s.date}>
-                      <span className="loon__regel">{formatDatum(s.date)}</span>
-                      <span className="cijfers">{euro(s.amount)}</span>
-                      <button
-                        type="button"
-                        className="btn btn--stil btn--icoon"
-                        aria-label={`Stand van ${formatDatum(s.date)} verwijderen`}
-                        onClick={() => verwijderStand(s)}
-                      >
-                        <XMarkIcon aria-hidden />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+                {rekening.balances.length > 0 && (
+                  <section aria-labelledby="kop-standen">
+                    <h3 id="kop-standen" className="contract__kop">{rekening.years.length ? 'Tussentijdse standen' : 'Standen'}</h3>
+                    <ul className="loon__lijst">
+                      {nieuwsteEerst(rekening.balances).map((s) => (
+                        <li key={s.date}>
+                          <span className="loon__regel">{formatDatum(s.date)}</span>
+                          <span className="cijfers">{euro(s.amount)}</span>
+                          <button
+                            type="button"
+                            className="btn btn--stil btn--icoon"
+                            aria-label={`Stand van ${formatDatum(s.date)} verwijderen`}
+                            onClick={() => verwijderStand(s)}
+                          >
+                            <XMarkIcon aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-            <Gegevens rijen={gegevens} />
+              </div>
+              <div className="kolommen__zij"><Gegevens rijen={gegevens} /></div>
+            </div>
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
             {weg && (

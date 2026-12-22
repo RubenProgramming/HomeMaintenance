@@ -2,36 +2,43 @@
 // Elke functie hier hoort bij precies één endpoint in backend/routers/*.py.
 // Pagina's roepen deze functies aan en hoeven zelf niets van URL's te weten.
 
+import { foutTekst, geenVerbinding } from './utils/verbinding'
+
 const BASIS = '/api' // zie de proxy in vite.config.js
 
 async function verzoek(pad, { methode = 'GET', body } = {}) {
   // FormData (bestand uploaden): de browser zet zelf het juiste Content-Type
   const formulier = body instanceof FormData
-  const response = await fetch(BASIS + pad, {
+  const response = await haal(BASIS + pad, {
     method: methode,
     headers: body && !formulier ? { 'Content-Type': 'application/json' } : undefined,
     body: formulier ? body : body ? JSON.stringify(body) : undefined,
   })
 
-  if (!response.ok) {
-    // FastAPI stuurt fouten terug als { "detail": "..." }.
-    // Bij validatiefouten (422) is detail een lijst met per veld wat er mis is.
-    let melding = `Server gaf ${response.status}`
-    try {
-      const fout = await response.json()
-      if (typeof fout.detail === 'string') melding = fout.detail
-      else if (Array.isArray(fout.detail)) {
-        melding = fout.detail.map((d) => `${d.loc.at(-1)}: ${d.msg}`).join(', ')
-      }
-    } catch {
-      // geen JSON in de foutmelding, dan houden we de standaardmelding
-    }
-    throw new Error(melding)
-  }
-
   // 204 No Content (bijv. bij archiveren) heeft geen body
   if (response.status === 204) return null
-  return response.json()
+  try {
+    return await response.json()
+  } catch {
+    throw new Error(geenVerbinding()) // geen JSON maar bijvoorbeeld een inlogpagina
+  }
+}
+
+// Een PDF ophalen, voor de lezer in de app
+const haalPdf = (adres) => haal(adres).then((response) => response.arrayBuffer())
+
+// fetch met foutmeldingen die je kunt lezen (utils/verbinding.js)
+async function haal(adres, opties) {
+  let response
+  try {
+    response = await fetch(adres, opties)
+  } catch {
+    throw new Error(geenVerbinding())
+  }
+  if (response.ok) return response
+  // FastAPI stuurt fouten terug als { "detail": "..." }; een storing ervoor geeft geen JSON
+  const fout = await response.json().catch(() => null)
+  throw new Error(foutTekst(response.status, fout?.detail))
 }
 
 // ---------- Apparaten (routers/assets.py) ----------
@@ -91,11 +98,7 @@ export const deleteLogFoto = (logId, fileId) =>
 
 // Adres van een bestand of logfoto zelf (voor <img> of om te openen; de sleutel zet de proxy erbij)
 export const bestandUrl = (fileId) => `${BASIS}/bestanden/${fileId}`
-export async function getBestandPdf(fileId) {
-  const response = await fetch(bestandUrl(fileId))
-  if (!response.ok) throw new Error(`Server gaf ${response.status}`)
-  return response.arrayBuffer()
-}
+export const getBestandPdf = (fileId) => haalPdf(bestandUrl(fileId))
 
 // ---------- Handleiding (routers/handleiding.py) ----------
 
@@ -116,11 +119,7 @@ export const getHandleidingVoorstellen = (assetId, opnieuw = false) =>
   verzoek(`/assets/${assetId}/handleiding/voorstellen?opnieuw=${opnieuw}`, { methode: 'POST' })
 
 // De PDF zelf (voor de lezer in de app)
-export async function getHandleidingPdf(assetId) {
-  const response = await fetch(`${BASIS}/assets/${assetId}/handleiding`)
-  if (!response.ok) throw new Error(response.status === 404 ? 'Geen handleiding bij dit apparaat' : `Server gaf ${response.status}`)
-  return response.arrayBuffer()
-}
+export const getHandleidingPdf = (assetId) => haalPdf(`${BASIS}/assets/${assetId}/handleiding`)
 
 // ---------- Taken (routers/tasks.py) ----------
 
@@ -244,11 +243,7 @@ export const deleteContractDocument = (id) => verzoek(`/contracts/${id}/document
 export const leesContractDocument = (id, opnieuw = false) =>
   verzoek(`/contracts/${id}/document/lezen?opnieuw=${opnieuw}`, { methode: 'POST' })
 
-export async function getContractDocumentPdf(id) {
-  const response = await fetch(`${BASIS}/contracts/${id}/document`)
-  if (!response.ok) throw new Error(response.status === 404 ? 'Geen document bij dit contract' : `Server gaf ${response.status}`)
-  return response.arrayBuffer()
-}
+export const getContractDocumentPdf = (id) => haalPdf(`${BASIS}/contracts/${id}/document`)
 
 // ---------- Belasting (routers/belasting.py) ----------
 
@@ -270,11 +265,7 @@ export function addPostDocument(id, bestand) {
 export const deletePostDocument = (id, fileId) => verzoek(`/tax/items/${id}/documents/${fileId}`, { methode: 'DELETE' })
 // Adres van het bestand zelf (voor <img> of om te openen; de sleutel zet de proxy erbij)
 export const postDocumentUrl = (id, fileId) => `${BASIS}/tax/items/${id}/documents/${fileId}`
-export async function getPostDocumentPdf(id, fileId) {
-  const response = await fetch(postDocumentUrl(id, fileId))
-  if (!response.ok) throw new Error(`Server gaf ${response.status}`)
-  return response.arrayBuffer()
-}
+export const getPostDocumentPdf = (id, fileId) => haalPdf(postDocumentUrl(id, fileId))
 
 // Claude leest een jaaropgave, kwitantie of rekening (PDF of foto); er wordt niets opgeslagen.
 // → { kind, title, counterparty, amount, date, year, periodic, notes }
@@ -317,11 +308,7 @@ export function addLoonDocument(baanId, id, bestand) {
   formulier.append('bestand', bestand)
   return verzoek(`/jobs/${baanId}/terms/${id}/document`, { methode: 'POST', body: formulier })
 }
-export async function getLoonDocumentPdf(baanId, id) {
-  const response = await fetch(`${BASIS}/jobs/${baanId}/terms/${id}/document`)
-  if (!response.ok) throw new Error(response.status === 404 ? 'Geen document bij dit contract' : `Server gaf ${response.status}`)
-  return response.arrayBuffer()
-}
+export const getLoonDocumentPdf = (baanId, id) => haalPdf(`${BASIS}/jobs/${baanId}/terms/${id}/document`)
 
 // ---------- Eigen onderneming (ZZP) ----------
 // Losse ontvangsten en kosten op datum. Alles geeft de onderneming terug, met de cijfers van dit jaar.

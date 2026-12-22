@@ -42,12 +42,22 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 | Vaste lasten | Een kop met totaal alleen boven een categorie met meer dan één contract; de rest staat bij elkaar met de categorie in de rij. "Per maand" staat alleen bovenaan. |
 | Rekening, werkgever, ZZP, contract | `ui/DetailPagina.jsx`: hoofdcijfer, wat je er het vaakst doet als knop, de onderdelen als kaarten, en alles om na te lezen in één kaart (`ui/Gegevens.jsx`). Bewerken en verwijderen zitten in het ⋯-menu naast de titel, net als bij een apparaat. |
 | Aangifte en invullijst | Bovenaan hoe ver je bent, daaronder wat nog nodig is. Boven een post hooguit één melding (het belangrijkste eerst); waar een bedrag vandaan komt is een gewone regel eronder. |
+| Instellingen | Weergave, meldingen, en ruimtes en categorieën als ingeklapte lijsten met het aantal erbij. |
+| Breed scherm | Inhoud hooguit 1080px. Vanaf 900px twee kolommen (`.kolommen` in `basis.css`): hoofdzaak links, naslag of jaaroverzicht rechts. Op een telefoon onder elkaar, in de volgorde van de code. |
 | Mijn huis (start) | Datum, titel "Mijn huis" en één zin hoe het huis ervoor staat. Daaronder de **Klaar-kaart** (`ui/KlaarKaart.jsx`): de dringendste klus (te laat of deze week) met **Klaar** en **Later**, "1 van 3" om door te bladeren. Niets dringends: groene kaart "Alles is bij" met de volgende klus. Dan alle **apparaattegels** (`ui/HuisTegel.jsx`), gesorteerd op urgentie, te laat met een lichte tint en een uitroepteken, met een "+ Apparaat"-tegel en onderaan een link naar het archief. |
 | Apparaatpaneel | Tik op een tegel: sheet met de volgende klus (`ui/KlusKaart.jsx`: Klaar, Later en een ⋯-menu), handleiding en links, overige taken, "+ Taak" en door naar de apparaatpagina. |
 | Planning | Alle taken per tijdvak. Op een telefoon staat onder de taak alleen het apparaat; ruimte en interval staan er op een breed scherm bij, en altijd in het taakoverzicht. |
 | Apparaatpagina | Bovenaan Onderhoud: de volgende klus als dezelfde `KlusKaart`, de overige taken als lijst eronder, zodat elke klus er één keer staat. Dan links en handleiding (nog geen: één regel), logboek als tijdlijn met de totale kosten, gegevens en bestanden. |
 | Archief | `/archief`: dezelfde tegels voor gearchiveerde apparaten; tik = apparaatpagina (terugzetten of definitief verwijderen). |
 | Toevoegen ("+") | Ongewijzigde flow (rondgang per ruimte of taak bij bestaand apparaat), in de nieuwe stijl. |
+
+## Laden, leeg en fout
+- **Laden:** grijze vormen op de plek van wat er komt (`LijstLaden`, `TegelsLaden`), pas na 0,3 seconde.
+- **Leeg:** zeg wat hier hoort te staan en geef een knop om verder te gaan (`LijstLeeg`).
+- **Fout:** een Nederlandse zin zonder techniek, met "Opnieuw proberen" (`LijstFout`, teksten in `utils/verbinding.js`). Geeft de app geen antwoord terwijl er internet is, dan laadt die knop de hele pagina opnieuw: zo kom je weer langs de inlogpagina als je bent uitgelogd.
+- **Verversen mislukt:** wat er stond blijft staan, met een balk erboven dat het verouderd kan zijn.
+- **Pagina kan niet openen** (bijvoorbeeld net na een nieuwe versie): `ui/Vangnet.jsx` in plaats van een wit scherm.
+- **Beweging:** alles gaat uit bij "minder beweging", ook soepel scrollen.
 
 ---
 

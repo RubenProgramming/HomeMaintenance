@@ -15,7 +15,7 @@ import ContractSheet from '../ui/ContractSheet'
 import Melding from '../ui/Melding'
 import Info from '../ui/Info'
 import Rij, { GroepKop, Label } from '../ui/Rij'
-import { LijstFout, LijstLaden } from '../ui/LijstStatus'
+import { LijstFout, LijstLaden, LijstLeeg } from '../ui/LijstStatus'
 import './VasteLasten.css'
 
 const WEERGAVEN = [
@@ -63,7 +63,7 @@ function VasteLasten() {
   )
 
   if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
-  if (!data) return <>{kop}{traag && <LijstLaden rijen={5} />}{formulierSheet}</>
+  if (!data) return <>{kop}{traag && <LijstLaden rijen={5} bedrag />}{formulierSheet}</>
 
   const rekeningPerId = Object.fromEntries(data.rekeningen.map((r) => [r._id, r]))
   // Opgezegd per een latere datum telt tot die dag nog mee
@@ -121,7 +121,12 @@ function VasteLasten() {
                 </div>
 
               ) : lopend.length === 0 ? (
-                <p className="lasten__leeg">Geen lopende contracten.</p>
+                <LijstLeeg
+                  titel="Geen lopende contracten"
+                  knop={<button type="button" className="btn" onClick={() => setFormulier(true)}><PlusIcon aria-hidden />Contract toevoegen</button>}
+                >
+                  Alles wat je had is beëindigd.
+                </LijstLeeg>
               ) : (
                 <div className="lijst">
                   {groepen
@@ -189,7 +194,7 @@ export function Contract() {
 
   if (!contract) {
     if (data && !laden) return <Navigate to={terug[0]} replace />
-    return <><FinKop titel="Contract" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} />}</>
+    return <><FinKop titel="Contract" terug={terug} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} bedrag />}</>
   }
   function gewijzigd(tekst, ongedaan) {
     herlaad()

@@ -165,6 +165,8 @@ h1, h2, h3, .serif {
   background: var(--kl-vlak-actief);
   animation: skelet-in 400ms var(--curve) both, skelet-adem 2.4s ease-in-out 400ms infinite;
 }
+.skelet--tegel { height: 148px; border-radius: var(--hoek-groot); }
+.skelet--kaart { height: 168px; margin-bottom: var(--r-6); border-radius: var(--hoek-groot); }
 @keyframes skelet-in { from { opacity: 0; } }
 @keyframes skelet-adem { 50% { opacity: 0.65; } }
 @media (prefers-reduced-motion: reduce) { .skelet { animation: none; } }
@@ -228,4 +230,22 @@ html.rustig .klaarkaart { animation: none; }
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* Twee kolommen op een breed scherm: hoofdzaak links, naslag of overzicht rechts. Op een telefoon
+   gewoon onder elkaar, in de volgorde van de code. Is een van de twee leeg, dan blijft het één kolom. */
+.kolommen { display: flex; flex-direction: column; }
+.kolommen__zij, .kolommen__hoofd { min-width: 0; }
+.kolommen__zij:empty, .kolommen__hoofd:empty { display: none; }
+@media (min-width: 900px) {
+  .kolommen:not(:has(> :empty)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--r-8);
+    align-items: start;
+  }
+  .kolommen:not(:has(> :empty)) > * { grid-column: 1; }
+  .kolommen:not(:has(> :empty)) > .kolommen__zij { grid-row: 1 / span 2; grid-column: 2; }
+  .kolommen__zij > .inkomen__kop:first-child { margin-top: 0; }
 }

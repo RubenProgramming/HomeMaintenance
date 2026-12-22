@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { startVerzoek, verzoekKlaar } from '../utils/start'
+import { zetStoring } from '../utils/verbinding'
 
 // Een eigen "hook": herbruikbare logica voor data ophalen.
 // Elke pagina heeft dezelfde drie toestanden nodig: laden, fout, of data.
@@ -53,9 +54,13 @@ export function useApi(laadFunctie, sleutel = null, { bewaar } = {}) {
         if (!actief) return
         setAntwoord({ bewaar, data: resultaat })
         setFout(null)
+        zetStoring(null)
       })
       .catch((err) => {
-        if (actief) setFout(err.message)
+        if (!actief) return
+        setFout(err.message)
+        // Staat er nog wat we onthouden hadden, dan toont de pagina dat; AppShell zegt dat het oud kan zijn
+        if (bewaar && geheugen.has(bewaar)) zetStoring(err.message)
       })
       .finally(() => {
         clearTimeout(klok)
