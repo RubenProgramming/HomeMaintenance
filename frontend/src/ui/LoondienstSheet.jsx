@@ -6,6 +6,7 @@ import { contractNaarForm, contractUitForm, LOON_PER, MAANDEN, vulAan } from '..
 import GeldVeld from './GeldVeld'
 import Info from './Info'
 import MeerDetails from './MeerDetails'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './ContractSheet.css'
@@ -74,7 +75,7 @@ function LoondienstSheet({ baan = null, contract = null, onOpgeslagen, onSluit }
           term: gegevens,
         })
       }
-      let tekst = bewerken ? 'Opgeslagen' : baan ? 'Nieuw contract toegevoegd' : `${resultaat.employer} toegevoegd`
+      let tekst = bewerken ? 'Opgeslagen' : baan ? 'Contract toegevoegd' : `${resultaat.employer} toegevoegd`
       // Het document pas bewaren als het contract er is. Mislukt dat, dan staat het contract er wel.
       if (bestand) {
         try {
@@ -96,17 +97,10 @@ function LoondienstSheet({ baan = null, contract = null, onOpgeslagen, onSluit }
 
   return (
     <Sheet
-      titel={bewerken ? 'Contract bewerken' : baan ? `Nieuw contract bij ${baan.employer}` : 'Loondienst toevoegen'}
+      titel={bewerken ? 'Contract bewerken' : baan ? `Contract bij ${baan.employer} toevoegen` : 'Loondienst toevoegen'}
       onSluit={onSluit}
       focusVeld={false}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="loon-form" className="btn btn--primair" disabled={bezig || lezen === 'bezig'}>
-            {bezig ? 'Opslaan…' : bewerken ? 'Opslaan' : 'Toevoegen'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="loon-form" knop={bewerken ? 'Opslaan' : 'Toevoegen'} bezig={bezig} uit={lezen === 'bezig'} />}
     >
       {({ sluit }) => (
         <form id="loon-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>

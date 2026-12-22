@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { dagenTot, formatDatum, naarInputDatum, vandaagInput, vanInputDatum, verschuif } from '../utils/datum'
+import FormVoet from './FormVoet'
+import KeuzeLijst from './KeuzeLijst'
 import Sheet from './Sheet'
 import './Formulier.css'
-import './UitstelSheet.css'
 
 // "Uitstellen": de taak schuift op zonder dat hij als gedaan in het logboek komt.
 // Een snelkeuze slaat meteen op (één tik); "Andere datum…" opent pas het datumveld.
@@ -10,7 +11,7 @@ import './UitstelSheet.css'
 // Vanaf welke datum tellen we?
 // - te laat (of vandaag): vanaf vandaag. "Over 1 week" = een week na vandaag.
 // - nog niet aan de beurt: vanaf de huidige datum van de taak, dus "1 week later".
-//   Daarom heten de knoppen dan anders, zodat er niet "Morgen" staat terwijl het
+//   Daarom heten de keuzes dan anders, zodat er niet "Morgen" staat terwijl het
 //   een dag na de geplande datum wordt.
 //
 // Props: taak, onUitstellen(taak, datum "2026-01-13") → Promise<boolean>, onSluit
@@ -42,16 +43,11 @@ function UitstelSheet({ taak, onUitstellen, onSluit }) {
       titel="Uitstellen"
       onSluit={onSluit}
       focusVeld={false} // eerst de snelkeuzes, niet meteen het datumveld
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          {andere && (
-            <button type="submit" form="uitstel-form" className="btn btn--primair" disabled={bezig || !eigenDatum}>
-              {bezig ? 'Opslaan…' : 'Uitstellen'}
-            </button>
-          )}
-        </>
-      )}
+      voet={
+        andere
+          ? ({ sluit }) => <FormVoet sluit={sluit} form="uitstel-form" knop="Uitstellen" bezig={bezig} uit={!eigenDatum} />
+          : undefined
+      }
     >
       {({ sluit }) => (
         <form
@@ -70,22 +66,16 @@ function UitstelSheet({ taak, onUitstellen, onSluit }) {
             </p>
           </div>
 
-          <div className="uitstel__keuzes">
-            {keuzes.map((k) => (
-              <button
-                key={k.label}
-                type="button"
-                className="keuze uitstel__keuze"
-                disabled={bezig}
-                onClick={() => stelUit(k.datum, sluit)}
-              >
-                <span>{k.label}</span>
-                <span className="uitstel__datum cijfers">{formatDatum(vanInputDatum(k.datum))}</span>
-              </button>
-            ))}
-          </div>
+          <KeuzeLijst
+            label="Uitstellen tot"
+            uit={bezig}
+            opties={[
+              ...keuzes.map((k) => ({ label: k.label, bij: formatDatum(vanInputDatum(k.datum)), onKies: () => stelUit(k.datum, sluit) })),
+              ...(andere ? [] : [{ label: 'Andere datum…', onKies: () => setAndere(true) }]),
+            ]}
+          />
 
-          {andere ? (
+          {andere && (
             <label className="veld">
               <span className="veld__label">Andere datum</span>
               <input
@@ -97,10 +87,6 @@ function UitstelSheet({ taak, onUitstellen, onSluit }) {
                 autoFocus
               />
             </label>
-          ) : (
-            <button type="button" className="keuze uitstel__keuze" onClick={() => setAndere(true)} disabled={bezig}>
-              <span>Andere datum…</span>
-            </button>
           )}
         </form>
       )}

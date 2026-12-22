@@ -10,6 +10,7 @@ import KleinFormulier from './KleinFormulier'
 import PostSheet from './PostSheet'
 import RekeningSheet from './RekeningSheet'
 import DetailPagina from './DetailPagina'
+import VerwijderSheet from './VerwijderSheet'
 import './Formulier.css'
 import './ContractPaneel.css'
 import './Financien.css'
@@ -20,6 +21,7 @@ import './Financien.css'
 function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
   const navigate = useNavigate()
   const [sheet, setSheet] = useState(null) // null | 'stand' | 'bewerk' | 'samen' | { post }
+  const [weg, setWeg] = useState(false) // het venster "Verwijderen?"
   const [fout, setFout] = useState(null)
   const soort = REKENING_SOORTEN[rekening.type]
   const kandidaten = rekeningen.filter((r) => r._id !== rekening._id && r.box3 === rekening.box3 && REKENING_SOORTEN[r.type].groep === soort.groep)
@@ -32,12 +34,11 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
     ['Notities', rekening.notes],
   ].filter(([, waarde]) => waarde)
 
-  async function doe(actie, tekst, sluit) {
+  async function doe(actie, tekst) {
     setFout(null)
     try {
       await actie()
       if (tekst) onGewijzigd(tekst)
-      sluit?.()
     } catch (err) {
       setFout(err.message)
     }
@@ -50,14 +51,15 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
       setSheet({ post })
     })
 
-  function verwijder(sluit) {
-    const gevolg = [
-      rekening.box3 && rekening.years.length > 0 && 'De cijfers bij Aangifte gaan ook weg.',
-      contracten > 0 && 'De contracten blijven bestaan, maar zonder rekening.',
-      'Heb je hem niet meer, vul dan liever bij Bewerken een einddatum in.',
-    ].filter(Boolean).join(' ')
-    if (window.confirm(`${rekening.name} verwijderen? ${gevolg}`)) doe(() => deleteRekening(rekening._id), `${rekening.name} verwijderd`, sluit)
-  }
+  // Eén stand is zo weer teruggezet, dus zonder vraag en met "Ongedaan maken"
+  const verwijderStand = (s) =>
+    doe(async () => {
+      await deleteStand(rekening._id, naarInputDatum(s.date))
+      onGewijzigd('Stand verwijderd', async () => {
+        await zetStand(rekening._id, { amount: s.amount, date: s.date })
+        onGewijzigd('Stand teruggezet')
+      })
+    })
 
   return (
     <>
@@ -111,7 +113,7 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
                         type="button"
                         className="btn btn--stil btn--icoon"
                         aria-label={`Stand van ${formatDatum(s.date)} verwijderen`}
-                        onClick={() => doe(() => deleteStand(rekening._id, naarInputDatum(s.date)), 'Stand verwijderd')}
+                        onClick={() => verwijderStand(s)}
                       >
                         <XMarkIcon aria-hidden />
                       </button>
@@ -144,11 +146,24 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
                   Samenvoegen
                 </button>
               )}
-              <button type="button" className="btn btn--weg" onClick={() => verwijder(sluit)}>
+              <button type="button" className="btn btn--weg" onClick={() => setWeg(true)}>
                 <TrashIcon aria-hidden />
                 Verwijderen
               </button>
             </div>
+            {weg && (
+              <VerwijderSheet
+                titel={`${soort.label} verwijderen?`}
+                actie={() => deleteRekening(rekening._id)}
+                onVerwijderd={() => sluit(`${rekening.name} verwijderd`)}
+                onSluit={() => setWeg(false)}
+                tip="Heb je hem niet meer, vul dan liever bij Bewerken een einddatum in."
+              >
+                <strong>{rekening.name}</strong> verdwijnt definitief
+                {rekening.box3 && rekening.years.length > 0 && ', met de cijfers bij Aangifte'}.
+                {contracten > 0 && ' De contracten blijven bestaan, maar zonder rekening.'}
+              </VerwijderSheet>
+            )}
           </div>
         )}
       </DetailPagina>
@@ -196,7 +211,7 @@ function StandSheet({ rekening, onOpgeslagen, onSluit }) {
   }
 
   return (
-    <KleinFormulier titel={`Stand van ${rekening.name}`} bewaar={bewaar} onSluit={onSluit}>
+    <KleinFormulier titel="Stand bijwerken" bewaar={bewaar} onSluit={onSluit}>
       <div className="velden__rij">
         <GeldVeld label="Stand" waarde={bedrag} onChange={setBedrag} required />
         <label className="veld">

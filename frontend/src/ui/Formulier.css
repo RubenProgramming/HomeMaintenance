@@ -66,10 +66,6 @@ select.invoer {
 .specs { display: flex; flex-direction: column; gap: var(--r-2); }
 .specs__rij { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--r-2); align-items: center; }
 .specs__toevoegen { align-self: flex-start; margin-left: calc(-1 * var(--r-3)); }
-/* Onderwerpen van andere apparaten, als knopjes om over te nemen */
-.specs__onderwerpen { display: flex; flex-direction: column; gap: var(--r-2); }
-.keuze--plus { display: inline-flex; align-items: center; gap: var(--r-1); padding-left: var(--r-3); }
-.keuze--plus svg { width: var(--icoon-sm); height: var(--icoon-sm); color: var(--kl-accent); }
 
 /* Ruimtes kiezen: gekozen ruimtes als lijst, plus een dropdown om toe te voegen */
 .ruimte-velden { display: flex; flex-direction: column; gap: var(--r-3); }
@@ -105,6 +101,8 @@ select.invoer {
 /* Groep velden met een kopje (serif), gescheiden door een dunne lijn */
 .veldgroep { display: flex; flex-direction: column; gap: var(--r-3); margin: 0; padding: var(--r-3) 0 0; border: none; border-top: var(--rand); }
 .veldgroep__titel {
+  float: left; /* een legend staat anders midden op de lijn erboven */
+  width: 100%;
   padding: 0;
   margin-bottom: var(--r-1);
   color: var(--kl-tekst);
@@ -114,26 +112,37 @@ select.invoer {
 }
 .veldgroep__titel small { font-family: var(--font); font-size: var(--tekst-xs); font-weight: var(--gewicht-vet); }
 
-/* Snelkeuzes, bijv. "Elk jaar" bij een nieuwe taak */
-.keuzes { display: flex; flex-wrap: wrap; gap: var(--r-2); }
-.keuze {
-  height: 36px;
-  padding: 0 var(--r-4);
-  border: 1px solid var(--kl-rand-sterk);
-  border-radius: var(--hoek-pil);
+/* Een paar keuzes onder elkaar (ui/KeuzeLijst.jsx): één wit blok met dunne lijnen */
+.keuzelijst { margin: 0; padding: 0; overflow: hidden; list-style: none; border: 1px solid var(--kl-rand); border-radius: var(--hoek); background: var(--kl-vlak); }
+.keuzelijst li + li { border-top: 1px solid var(--kl-rand); }
+.keuzelijst__optie {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--r-2) var(--r-4);
+  border: none;
   background: transparent;
-  color: var(--kl-tekst-gedempt);
-  font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-vet);
+  color: var(--kl-tekst);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: background var(--duur-snel), color var(--duur-snel), border-color var(--duur-snel);
+  transition: background var(--duur-snel);
 }
-.keuze:hover { color: var(--kl-tekst); background: var(--kl-vlak-hover); }
-.keuze[aria-pressed='true'],
-.keuze[aria-checked='true'] { border-color: var(--kl-inkt); background: var(--kl-inkt); color: var(--kl-inkt-tekst); }
+.keuzelijst__optie:hover:not(:disabled) { background: var(--kl-vlak-hover); }
+.keuzelijst__optie:focus-visible { outline-offset: -3px; }
+.keuzelijst__optie:disabled { opacity: 0.5; cursor: default; }
+.keuzelijst__optie svg { flex: none; width: var(--icoon-md); height: var(--icoon-md); color: var(--kl-accent); }
+.keuzelijst__label { flex: 1; min-width: 0; }
+.keuzelijst__bij { flex: none; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
+
+/* Bevestigingsvenster */
+.verwijder__tekst { margin: 0; overflow-wrap: anywhere; }
 
 .interval { display: grid; grid-template-columns: 88px 1fr; gap: var(--r-2); }
 
+.uitstel__uitleg { margin: var(--r-1) 0 0; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
 .afronden__taak { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-xl); font-weight: var(--gewicht-medium); }
 
 .formfout {
@@ -147,7 +156,6 @@ select.invoer {
 
 @media (max-width: 767px) {
   .invoer { font-size: var(--tekst-md); } /* 16px: iOS zoomt dan niet in */
-  .keuze { height: 36px; }
 }
 
 /* "Meer details": optionele velden ingeklapt */

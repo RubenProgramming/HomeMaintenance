@@ -11,8 +11,10 @@ import {
 import { addAssetBestand, bestandUrl, deleteAssetBestand, getBestandPdf, updateAssetBestand } from '../api'
 import { formatDatum } from '../utils/datum'
 import { ACCEPTEER, BESTAND_SOORTEN, isAfbeelding, voorbereiden } from '../utils/bestanden'
+import KeuzeLijst from './KeuzeLijst'
 import Popmenu from './Popmenu'
 import Sheet from './Sheet'
+import VerwijderSheet from './VerwijderSheet'
 import './Formulier.css'
 import './ApparaatBestanden.css'
 
@@ -28,6 +30,7 @@ function ApparaatBestanden({ apparaat, gearchiveerd, onGewijzigd }) {
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
   const [open, setOpen] = useState(null) // bestand dat je bekijkt
+  const [weg, setWeg] = useState(null) // bestand dat je wilt verwijderen
   const [soortVan, setSoortVan] = useState(null) // bestand waarvan je de soort wijzigt
 
   async function doe(actie) {
@@ -119,9 +122,7 @@ function ApparaatBestanden({ apparaat, gearchiveerd, onGewijzigd }) {
                           {
                             label: 'Verwijderen',
                             icoon: TrashIcon,
-                            onKies: () =>
-                              window.confirm(`${naam} (${b.filename}) verwijderen? Dit kan niet ongedaan worden.`) &&
-                              doe(() => deleteAssetBestand(apparaat._id, b.fileId)),
+                            onKies: () => setWeg(b),
                           },
                         ]),
                   ]}
@@ -131,7 +132,7 @@ function ApparaatBestanden({ apparaat, gearchiveerd, onGewijzigd }) {
           })}
         </ul>
       )}
-      {fout && <p className="formfout">{fout}</p>}
+      {fout && <p className="formfout" role="alert">{fout}</p>}
 
       {open && !isAfbeelding(open) && (
         <Suspense fallback={null}>
@@ -147,26 +148,30 @@ function ApparaatBestanden({ apparaat, gearchiveerd, onGewijzigd }) {
           <img className="bestanden__groot" src={bestandUrl(open.fileId)} alt={open.filename} />
         </Sheet>
       )}
+      {weg && (
+        <VerwijderSheet
+          titel="Bestand verwijderen?"
+          actie={() => deleteAssetBestand(apparaat._id, weg.fileId)}
+          onVerwijderd={onGewijzigd}
+          onSluit={() => setWeg(null)}
+        >
+          <strong>{BESTAND_SOORTEN[weg.kind] ?? 'Bestand'}</strong> ({weg.filename}) verdwijnt definitief.
+        </VerwijderSheet>
+      )}
       {soortVan && (
         <Sheet titel="Soort wijzigen" onSluit={() => setSoortVan(null)}>
           {({ sluit }) => (
-            <div className="bestanden__soorten" role="radiogroup" aria-label="Soort bestand">
-              {Object.entries(BESTAND_SOORTEN).map(([s, label]) => (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={soortVan.kind === s}
-                  className={`btn ${soortVan.kind === s ? 'btn--primair' : ''}`}
-                  onClick={() => {
-                    if (s !== soortVan.kind) doe(() => updateAssetBestand(apparaat._id, soortVan.fileId, s))
-                    sluit()
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <KeuzeLijst
+              label="Soort bestand"
+              opties={Object.entries(BESTAND_SOORTEN).map(([s, label]) => ({
+                label,
+                gekozen: soortVan.kind === s,
+                onKies: () => {
+                  if (s !== soortVan.kind) doe(() => updateAssetBestand(apparaat._id, soortVan.fileId, s))
+                  sluit()
+                },
+              }))}
+            />
           )}
         </Sheet>
       )}

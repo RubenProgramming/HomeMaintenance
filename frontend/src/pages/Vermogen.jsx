@@ -39,13 +39,13 @@ const groepAdres = (id) => `/financien/vermogen/${id}`
 
 function useVermogen() {
   const { versie } = useContext(AppContext)
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const api = useApi(getVermogen, versie, { bewaar: 'vermogen' })
-  function gewijzigd(tekst) {
+  function gewijzigd(tekst, ongedaan) {
     api.herlaad()
-    if (tekst) toon({ tekst })
+    if (tekst) toon({ tekst, ongedaan })
   }
-  return { ...api, gewijzigd, meldingen: <Melding melding={melding} sluit={sluit} /> }
+  return { ...api, gewijzigd, meldingen: <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} /> }
 }
 
 function Vermogen() {
@@ -83,7 +83,7 @@ function Vermogen() {
     <>
       {kop}
       <GrootBedrag bedrag={rond(data.now.total)}>
-        {verschil === null ? 'na aftrek van schulden' : `${verschil < 0 ? '−' : '+'} ${rond(Math.abs(verschil))} sinds 1 januari`}
+        {verschil === null ? 'na aftrek van schulden' : `${euro(verschil, { rond: true, plus: true })} sinds 1 januari`}
       </GrootBedrag>
       {mist.length > 0 && <p className="vermogen__mist">Nog zonder stand, dus niet meegeteld: {mist.join(', ')}.</p>}
       {oud && (

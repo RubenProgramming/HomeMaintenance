@@ -1,6 +1,6 @@
 // Rekenregels van Vaste lasten in de app (geld.js). Draaien met: npm test
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aandacht, loopt, maandoverzicht, naarCenten, naarInvoer, termijn } from './geld'
+import { aandacht, euro, loopt, maandoverzicht, naarCenten, naarInvoer, procent, termijn } from './geld'
 
 const dag = (iso) => `${iso}T00:00:00Z`
 const prijs = (amount, perr = 'month', since = '2020-01-01') => ({ amount, per: perr, since: dag(since) })
@@ -24,6 +24,25 @@ describe('naarCenten', () => {
 
   it.each(['', null, 'abc', '1,234', '12,345', '-5', '1.2.3'])('%s is geen bedrag', (tekst) => {
     expect(naarCenten(tekst)).toBeNull()
+  })
+})
+
+describe('euro en procent', () => {
+  // euro kijkt welke pagina open is (het oogje); in de test is er geen pagina nodig zolang niets verborgen is
+  const kaal = (tekst) => tekst.replace(/\u00a0/g, ' ')
+  it('zet het minteken voor het euroteken', () => {
+    expect(kaal(euro(14295))).toBe('€ 142,95')
+    expect(kaal(euro(-14295))).toBe('− € 142,95')
+    expect(euro(null)).toBe('–')
+  })
+  it('toont een plus alleen als je erom vraagt, en nooit een teken bij nul', () => {
+    expect(kaal(euro(12000, { rond: true, plus: true }))).toBe('+ € 120')
+    expect(kaal(euro(-12000, { rond: true, plus: true }))).toBe('− € 120')
+    expect(kaal(euro(-30, { rond: true, plus: true }))).toBe('€ 0')
+  })
+  it('gebruikt bij procenten dezelfde tekens', () => {
+    expect(kaal(procent(0.031))).toBe('+ 3,1%')
+    expect(kaal(procent(-0.2))).toBe('− 20%')
   })
 })
 

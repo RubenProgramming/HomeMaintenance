@@ -4,6 +4,7 @@ import { naarCenten } from '../utils/geld'
 import DatumVeld from './DatumVeld'
 import DoorWieVeld from './DoorWieVeld'
 import GeldVeld from './GeldVeld'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import FotoKiezer from './FotoKiezer'
 import './Formulier.css'
@@ -41,14 +42,7 @@ function AfrondenSheet({ taak, onAfvinken, onSluit }) {
     <Sheet
       titel="Afronden"
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="afronden-form" className="btn btn--primair" disabled={bezig}>
-            {bezig ? 'Opslaan…' : 'Afronden'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="afronden-form" knop="Afronden" bezig={bezig} />}
     >
       {({ sluit }) => (
         <form id="afronden-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
@@ -63,7 +57,7 @@ function AfrondenSheet({ taak, onAfvinken, onSluit }) {
             <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} rows={3} />
           </label>
           <FotoKiezer nieuw={fotos} onNieuw={setFotos} />
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>

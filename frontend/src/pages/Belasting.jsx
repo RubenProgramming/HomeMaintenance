@@ -16,6 +16,7 @@ import PostPaneel from '../ui/PostPaneel'
 import Rij, { GroepKop, Label } from '../ui/Rij'
 import PostSheet from '../ui/PostSheet'
 import Info from '../ui/Info'
+import KeuzeLijst from '../ui/KeuzeLijst'
 import Melding from '../ui/Melding'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
@@ -100,7 +101,7 @@ function Belasting() {
     const { bestanden: gekozen, fout: f } = await voorbereiden(e.target.files)
     e.target.value = ''
     const post = uploadVoor
-    if (f) return toon({ tekst: f })
+    if (f) return toon({ tekst: f, fout: true })
     if (!post || gekozen.length === 0) return
     setBezigMet(post._id)
     try {
@@ -108,7 +109,7 @@ function Belasting() {
       toon({ tekst: `${post.title}: binnen` })
       herlaad()
     } catch (err) {
-      toon({ tekst: err.message })
+      toon({ tekst: err.message, fout: true })
     }
     setBezigMet(null)
   }
@@ -118,7 +119,7 @@ function Belasting() {
       await createPost({ ...starter, year: jaar, status: 'expected', recurring: true })
       herlaad()
     } catch (err) {
-      toon({ tekst: err.message })
+      toon({ tekst: err.message, fout: true })
     }
   }
 
@@ -138,14 +139,7 @@ function Belasting() {
           </p>
           <div className="belasting__starters">
             <span className="veld__label">Snel beginnen</span>
-            <div className="keuzes">
-              {STARTERS.map((s) => (
-                <button key={s.title} type="button" className="keuze keuze--plus" onClick={() => voegStarterToe(s)}>
-                  <PlusIcon aria-hidden />
-                  {s.title}
-                </button>
-              ))}
-            </div>
+            <KeuzeLijst label="Snel beginnen" opties={STARTERS.map((s) => ({ label: s.title, icoon: PlusIcon, onKies: () => voegStarterToe(s) }))} />
           </div>
           <button type="button" className="btn btn--primair btn--groot" onClick={() => setFormulier({})}>
             <PlusIcon aria-hidden />

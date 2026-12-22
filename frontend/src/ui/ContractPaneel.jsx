@@ -12,9 +12,11 @@ import {
 } from '../api'
 import { formatDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { BELASTING_SOORTEN } from '../utils/belasting'
-import { PER, SOORTEN, aandacht, euro, loopt, looptijdTekst, naarCenten, opgezegdPer, termijn } from '../utils/geld'
+import { PER, SOORTEN, aandacht, euro, loopt, looptijdTekst, naarCenten, opgezegdPer, procent, termijn } from '../utils/geld'
 import DetailPagina from './DetailPagina'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
+import VerwijderSheet from './VerwijderSheet'
 import Popmenu from './Popmenu'
 import './Formulier.css'
 import './ContractPaneel.css'
@@ -29,6 +31,7 @@ const MAX_MB = 30
 // Props: contract, rekening (of null), onBewerk(voorinvulling?), onGewijzigd(tekst?), terug: [adres, naam]
 function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   const [nieuwBedrag, setNieuwBedrag] = useState(false)
+  const [weg, setWeg] = useState(null) // null | 'document' | 'contract': het venster "Verwijderen?"
   const [fout, setFout] = useState(null)
   const [lezer, setLezer] = useState(null) // null of paginanummer
   const [docBezig, setDocBezig] = useState(null) // null | 'upload' | 'lezen'
@@ -41,12 +44,11 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   const [beeindigen, setBeeindigen] = useState(false)
   const meta = [SOORTEN[contract.kind].label, contract.provider, contract.category].filter(Boolean).join(' · ')
 
-  async function doe(actie, tekst, sluit) {
+  async function doe(actie, tekst) {
     setFout(null)
     try {
       await actie()
-      onGewijzigd(tekst)
-      sluit?.()
+      if (tekst) onGewijzigd(tekst)
     } catch (err) {
       setFout(err.message)
     }
@@ -78,7 +80,13 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   // Een bedrag uit de geschiedenis weghalen (een tikfout); het laatste blijft altijd staan
   function verwijderPrijs(index) {
     const prijzen = contract.prices.filter((_, i) => i !== index)
-    return doe(() => updateContract(contract._id, { prices: prijzen }), 'Bedrag verwijderd')
+    return doe(async () => {
+      await updateContract(contract._id, { prices: prijzen })
+      onGewijzigd('Bedrag verwijderd', async () => {
+        await updateContract(contract._id, { prices: contract.prices })
+        onGewijzigd('Bedrag teruggezet')
+      })
+    })
   }
 
   const gegevens = [
@@ -174,8 +182,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
                     </span>
                     {p.verschil != null && Math.abs(p.verschil) >= 0.005 && (
                       <span className={`contract__prijs-verschil cijfers ${p.verschil > 0 ? 'contract__prijs-verschil--op' : ''}`}>
-                        {p.verschil > 0 ? '+' : ''}
-                        {(p.verschil * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}%
+                        {procent(p.verschil)}
                       </span>
                     )}
                     {contract.prices.length > 1 && !beeindigd && (
@@ -215,7 +222,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
                       {
                         label: 'Verwijderen',
                         icoon: TrashIcon,
-                        onKies: () => window.confirm(`${doc.filename} verwijderen?`) && doe(() => deleteContractDocument(contract._id), 'Document verwijderd'),
+                        onKies: () => setWeg('document'),
                       },
                     ]}
                   />
@@ -235,23 +242,22 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
               </section>
             )}
 
-            {fout && <p className="formfout">{fout}</p>}
+            {fout && <p className="formfout" role="alert">{fout}</p>}
 
             <div className="contract__acties">
               {beeindigd ? (
                 <>
-                  <button type="button" className="btn" onClick={() => doe(() => herstelContract(contract._id), `${contract.name} loopt weer`, sluit)}>
+                  <button type="button" className="btn" onClick={() => doe(async () => {
+                    await herstelContract(contract._id)
+                    sluit(`${contract.name} loopt weer`)
+                  })}>
                     <ArrowUturnLeftIcon aria-hidden />
                     Terugzetten
                   </button>
                   <button
                     type="button"
                     className="btn btn--weg"
-                    onClick={() => {
-                      if (window.confirm(`${contract.name} definitief verwijderen, met alle bedragen${contract.document ? ' en het document' : ''}? Dit kan niet ongedaan worden.`)) {
-                        doe(() => deleteContractDefinitief(contract._id), `${contract.name} verwijderd`, sluit)
-                      }
-                    }}
+                    onClick={() => setWeg('contract')}
                   >
                     <TrashIcon aria-hidden />
                     Definitief verwijderen
@@ -276,6 +282,27 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
                 </>
               )}
             </div>
+            {weg === 'document' && (
+              <VerwijderSheet
+                titel="Document verwijderen?"
+                actie={() => deleteContractDocument(contract._id)}
+                onVerwijderd={() => onGewijzigd('Document verwijderd')}
+                onSluit={() => setWeg(null)}
+              >
+                <strong>{doc?.filename}</strong> verdwijnt definitief. Het contract zelf blijft staan.
+              </VerwijderSheet>
+            )}
+            {weg === 'contract' && (
+              <VerwijderSheet
+                titel="Definitief verwijderen?"
+                actie={() => deleteContractDefinitief(contract._id)}
+                onVerwijderd={() => sluit(`${contract.name} verwijderd`)}
+                onSluit={() => setWeg(null)}
+                tip="In het jaaroverzicht tellen de kosten van eerder dan ook niet meer mee."
+              >
+                <strong>{contract.name}</strong> verdwijnt definitief, met alle bedragen{doc && ' en het document'}.
+              </VerwijderSheet>
+            )}
           </div>
         )}
       </DetailPagina>
@@ -302,7 +329,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
       {nieuwBedrag && (
         <PrijsSheet
           contract={contract}
-          onOpgeslagen={() => onGewijzigd('Nieuw bedrag opgeslagen')}
+          onOpgeslagen={() => onGewijzigd('Bedrag toegevoegd')}
           onSluit={() => setNieuwBedrag(false)}
         />
       )}
@@ -312,12 +339,20 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
 
 // Opgezegd of beëindigd: per welke datum? Voorstellen: vandaag, of de einddatum als die nog komt.
 // Een latere datum mag: tot dan telt het contract nog mee (december betaal je nog).
+const ANDERE_DATUM = 'anders'
+
 function BeeindigSheet({ contract, onBeeindigd, onSluit }) {
   const einde = contract.nextEnd && contract.nextEnd.slice(0, 10) > vandaagInput() ? contract.nextEnd.slice(0, 10) : null
   const [per, setPer] = useState(opgezegdPer(contract)?.slice(0, 10) ?? einde ?? vandaagInput())
   const [fout, setFout] = useState(null)
   const [bezig, setBezig] = useState(false)
+  const [keuze, setKeuze] = useState(per === einde || per === vandaagInput() ? per : ANDERE_DATUM)
   const inToekomst = per > vandaagInput()
+
+  function kies(waarde) {
+    setKeuze(waarde)
+    if (waarde !== ANDERE_DATUM) setPer(waarde)
+  }
 
   async function opslaan(e, sluit) {
     e.preventDefault()
@@ -337,37 +372,34 @@ function BeeindigSheet({ contract, onBeeindigd, onSluit }) {
       titel="Opgezegd of beëindigd"
       onSluit={onSluit}
       focusVeld={false}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="beeindig-form" className="btn btn--primair" disabled={bezig || !per}>
-            {inToekomst ? 'Opgezegd' : 'Beëindigen'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="beeindig-form" knop={inToekomst ? 'Opgezegd' : 'Beëindigen'} bezig={bezig} uit={!per} />}
     >
       {({ sluit }) => (
         <form id="beeindig-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
-          <div className="keuzes">
-            <button type="button" className="keuze" aria-pressed={per === vandaagInput()} onClick={() => setPer(vandaagInput())}>
-              Vandaag
-            </button>
-            {einde && (
-              <button type="button" className="keuze" aria-pressed={per === einde} onClick={() => setPer(einde)}>
-                Op de einddatum ({formatDatum(einde)})
-              </button>
-            )}
-          </div>
+          {einde && (
+            <label className="veld">
+              <span className="veld__label">Beëindigd per</span>
+              <select className="invoer" value={keuze} onChange={(e) => kies(e.target.value)}>
+                <option value={einde}>De einddatum ({formatDatum(einde)})</option>
+                <option value={vandaagInput()}>Vandaag</option>
+                <option value={ANDERE_DATUM}>Andere datum</option>
+              </select>
+            </label>
+          )}
           <label className="veld">
-            <span className="veld__label">Beëindigd per</span>
-            <input className="invoer" type="date" value={per} onChange={(e) => setPer(e.target.value)} required />
+            {(!einde || keuze === ANDERE_DATUM) && (
+              <>
+                <span className="veld__label">{einde ? 'Datum' : 'Beëindigd per'}</span>
+                <input className="invoer" type="date" value={per} onChange={(e) => setPer(e.target.value)} required />
+              </>
+            )}
             <span className="veld__hint">
               {inToekomst
                 ? 'Tot deze datum telt het contract nog mee in je vaste lasten. Een opzegmelding krijg je niet meer.'
                 : 'Vanaf deze datum telt het niet meer mee. In het jaaroverzicht blijven de kosten van daarvoor staan.'}
             </span>
           </label>
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>
@@ -408,14 +440,9 @@ function PrijsSheet({ contract, onOpgeslagen, onSluit }) {
 
   return (
     <Sheet
-      titel="Nieuw bedrag"
+      titel="Nieuw bedrag toevoegen"
       onSluit={onSluit}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="prijs-form" className="btn btn--primair" disabled={bezig}>Opslaan</button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="prijs-form" knop="Toevoegen" bezig={bezig} />}
     >
       {({ sluit }) => (
         <form id="prijs-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
@@ -441,7 +468,7 @@ function PrijsSheet({ contract, onOpgeslagen, onSluit }) {
             <span className="veld__label">Geldt vanaf</span>
             <input className="invoer" type="date" value={vanaf} onChange={(e) => setVanaf(e.target.value)} required />
           </label>
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>

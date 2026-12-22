@@ -7,6 +7,7 @@ import GiftVelden from './GiftVelden'
 import Info from './Info'
 import { ACCEPTEER, BELASTING_SOORTEN, giftNaarForm, giftUitForm, BOX3_TYPES, BOX3_VELDEN, box3Label, INKOMEN_TYPES, ZZP_VORM, zzpStukken, voorbereiden } from '../utils/belasting'
 import GeldVeld from './GeldVeld'
+import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import './Formulier.css'
 import './Belasting.css'
@@ -236,17 +237,10 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
 
   return (
     <Sheet
-      titel={nieuw ? 'Nieuw voor de belasting' : 'Post bewerken'}
+      titel={nieuw ? 'Toevoegen aan aangifte' : 'Post bewerken'}
       onSluit={onSluit}
       focusVeld={!nieuw}
-      voet={({ sluit }) => (
-        <>
-          <button type="button" className="btn" onClick={sluit}>Annuleren</button>
-          <button type="submit" form="post-form" className="btn btn--primair" disabled={bezig || lezen === 'bezig'}>
-            {bezig ? 'Opslaan…' : nieuw ? 'Toevoegen' : 'Opslaan'}
-          </button>
-        </>
-      )}
+      voet={({ sluit }) => <FormVoet sluit={sluit} form="post-form" knop={nieuw ? 'Toevoegen' : 'Opslaan'} bezig={bezig} uit={lezen === 'bezig'} />}
     >
       {({ sluit }) => (
         <form id="post-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
@@ -523,7 +517,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
             <textarea className="invoer" rows={3} value={form.notes} onChange={(e) => zet('notes', e.target.value)} maxLength={4000} />
           </label>
 
-          {fout && <p className="formfout">{fout}</p>}
+          {fout && <p className="formfout" role="alert">{fout}</p>}
         </form>
       )}
     </Sheet>
