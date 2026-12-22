@@ -78,11 +78,11 @@ function TaakDetailSheet({ taak, apparaat, acties, onSluit }) {
               onClick={async () => (await acties.afvinken(taak)) && sluit()}
             >
               <CheckIcon aria-hidden />
-              Afgerond
+              Klaar
             </button>
             <button type="button" className="btn" onClick={() => acties.uitstellen(taak)}>
               <ForwardIcon aria-hidden />
-              Uitstellen
+              Later
             </button>
             <button type="button" className="btn" onClick={() => acties.bewerken(taak, apparaat)}>
               <PencilSquareIcon aria-hidden />

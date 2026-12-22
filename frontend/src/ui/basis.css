@@ -210,7 +210,7 @@ html.rustig .klaarkaart { animation: none; }
 
 @media (max-width: 767px) {
   .segment { display: flex; justify-self: stretch; align-self: stretch; }
-  .segment__optie { flex: 1; justify-content: center; height: 44px; }
+  .segment__optie { flex: 1 1 auto; justify-content: center; height: 44px; padding: 0 var(--r-3); white-space: nowrap; }
 }
 
 /* Alleen op brede schermen (op mobiel doet de tabbalk of een menu het al) */

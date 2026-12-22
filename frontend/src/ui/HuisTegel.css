@@ -54,6 +54,7 @@
 }
 .huistegel__status { font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); color: var(--kl-tekst-gedempt); }
 .huistegel__status::first-letter { text-transform: uppercase; }
+.huistegel__status svg { width: var(--icoon-sm); height: var(--icoon-sm); margin-right: var(--r-1); vertical-align: -3px; }
 .huistegel__detail {
   width: 100%;
   color: var(--kl-tekst-zwak);
@@ -69,13 +70,11 @@
 .huistegel--leeg .huistegel__status { color: var(--kl-info); }
 .huistegel--leeg { background: transparent; box-shadow: inset 0 0 0 1.5px var(--kl-rand-sterk); }
 
-/* Te laat: de hele tegel in dieprood */
-.huistegel--telaat { background: var(--kl-telaat); color: var(--kl-telaat-tekst); box-shadow: none; }
-.huistegel--telaat:hover { background: var(--kl-telaat); filter: brightness(1.05); }
-.huistegel--telaat .huistegel__status { color: var(--kl-telaat-tekst); }
-.huistegel--telaat .huistegel__detail { color: var(--kl-telaat-zacht); }
-.huistegel--telaat .tegel { background: var(--kl-telaat-diep); color: var(--kl-telaat-tekst); }
-.huistegel--telaat .huistegel__extra { background: var(--kl-telaat-diep); color: var(--kl-telaat-tekst); }
+/* Te laat: een lichte tint, net als een rij in de planning. Het volle rood is voor de Klaar-kaart. */
+.huistegel--telaat { background: linear-gradient(var(--kl-rood-zacht), var(--kl-rood-zacht)), var(--kl-vlak); }
+.huistegel--telaat:hover { background: linear-gradient(var(--kl-rood-zacht), var(--kl-rood-zacht)), var(--kl-vlak-hover); }
+.huistegel--telaat .huistegel__status { color: var(--kl-rood); }
+.huistegel--telaat .huistegel__detail { color: var(--kl-tekst-gedempt); }
 
 .huistegel--archief { opacity: 0.75; }
 

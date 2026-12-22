@@ -1,18 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import {
-  ArrowTopRightOnSquareIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  DocumentTextIcon,
-  ForwardIcon,
-  PencilSquareIcon,
-  TrashIcon,
-} from '@heroicons/react/20/solid'
+import { CheckIcon, DocumentTextIcon } from '@heroicons/react/20/solid'
 import { datumLabel, formatDatum, interval, urgentie } from '../utils/datum'
 import { ruimteTekst } from '../utils/ruimtes'
 import Popmenu from './Popmenu'
 import { ApparaatIcoon } from './ApparaatTegel'
+import { taakMenu } from './taakMenu'
 import './Lijst.css'
 
 const KORT = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' })
@@ -62,12 +55,13 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
     if (!gelukt) setFase('rust')
   }
 
-  // Apparaat iets sterker dan de rest: "welk ding" is belangrijker dan "waar" en "hoe vaak"
+  // In een gemengde lijst (planning) telt vooral bij welk apparaat de taak hoort. Ruimte en interval
+  // passen er op een telefoon niet naast: die staan alleen op een breed scherm, en altijd in het taakoverzicht.
   const meta = [
     apparaat && ruimteTekst(apparaat, { kort: true }),
     taak.every && interval(taak.every, taak.unit),
     laatst && `laatst ${KORT.format(new Date(laatst))}`,
-  ].filter(Boolean)
+  ].filter(Boolean).join(' · ')
 
   return (
     <div
@@ -97,7 +91,7 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
                 {taak.title}
               </button>
             )}
-            {(apparaat || meta.length > 0) && (
+            {(apparaat || meta) && (
               <span className="rij__meta">
                 {apparaat && (
                   <span className="rij__meta-sterk">
@@ -105,8 +99,7 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
                     {apparaat.name}
                   </span>
                 )}
-                {apparaat && meta.length > 0 && ' · '}
-                {meta.join(' · ')}
+                {apparaat && meta ? <span className="alleen-breed-tekst"> · {meta}</span> : meta}
               </span>
             )}
           </div>
@@ -122,18 +115,14 @@ function TaakRij({ taak, apparaat, acties, index = 0, opApparaat = false, uit = 
           {!uit && (
             <Popmenu
               label={`Meer acties voor ${taak.title}`}
-              items={[
-                { label: 'Afronden met details…', icoon: CheckCircleIcon, onKies: () => acties.details(taak) },
-                { label: 'Uitstellen…', icoon: ForwardIcon, onKies: () => acties.uitstellen(taak) },
-                { label: 'Taak bewerken', icoon: PencilSquareIcon, onKies: () => acties.bewerken(taak, apparaat) },
+              items={taakMenu({
+                taak,
+                apparaat,
+                acties,
+                onVerwijder: verwijder,
                 // Op de apparaatpagina zelf heeft "Naar apparaat" geen zin
-                !opApparaat && {
-                  label: 'Naar apparaat',
-                  icoon: ArrowTopRightOnSquareIcon,
-                  onKies: () => navigate(naarApparaat),
-                },
-                { label: 'Verwijderen', icoon: TrashIcon, onKies: verwijder },
-              ].filter(Boolean)}
+                onApparaat: opApparaat ? undefined : () => navigate(naarApparaat),
+              })}
             />
           )}
         </div>
