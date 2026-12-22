@@ -86,3 +86,19 @@ export function betaaldIn(maanden, soort) {
   if (namen.length > 3) return 'elke maand'
   return `in ${namen.length > 1 ? `${namen.slice(0, -1).join(', ')} en ` : ''}${namen.at(-1)}`
 }
+
+// ---------- Eigen onderneming (ZZP) ----------
+
+export const bedragInJaar = (boeking, jaar) => Number(boeking.date.slice(0, 4)) === jaar
+
+// Jaren om uit te kiezen: dit jaar en vorig jaar, en elk jaar waarin iets staat (nieuwste eerst)
+export function zzpJaren(bedrijf, ditJaar) {
+  const jaren = new Set([ditJaar, ditJaar - 1, ...bedrijf.entries.map((b) => Number(b.date.slice(0, 4)))])
+  return [...jaren].sort((a, b) => b - a)
+}
+
+// Winst van alle ondernemingen samen (verlies telt af); null als er dat jaar niets in staat
+export function zzpWinstSamen(bedrijven) {
+  const actief = bedrijven.filter((b) => b.year.count > 0)
+  return actief.length ? actief.reduce((t, b) => t + b.year.profit, 0) : null
+}

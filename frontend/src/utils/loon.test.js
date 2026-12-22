@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { betaaldIn, contractNaarForm, contractUitForm, naarProcent, vulAan } from './loon'
+import { betaaldIn, contractNaarForm, contractUitForm, naarProcent, vulAan, zzpJaren, zzpWinstSamen } from './loon'
 
 const contract = {
   since: '2027-01-01T00:00:00Z', until: null, salary: 325050, per: '4weeks', hours: 36.5,
@@ -48,4 +48,17 @@ it('zegt wanneer het betaald wordt', () => {
   expect(betaaldIn(maanden(5, 8), 'holiday')).toBe('in mei en augustus')
   expect(betaaldIn(maanden(1, 2, 3, 4), 'holiday')).toBe('elke maand')
   expect(betaaldIn(maanden(), 'holiday')).toBeNull()
+})
+
+describe('ZZP', () => {
+  it('jaren: dit en vorig jaar, en elk jaar met een bedrag', () => {
+    expect(zzpJaren({ entries: [{ date: '2023-05-01T00:00:00Z' }, { date: '2026-05-01T00:00:00Z' }] }, 2026)).toEqual([2026, 2025, 2023])
+  })
+
+  it('winst samen: verlies telt af, null zonder bedragen', () => {
+    const b = (profit, count = 1) => ({ year: { profit, count } })
+    expect(zzpWinstSamen([b(500), b(-200), b(0, 0)])).toBe(300)
+    expect(zzpWinstSamen([b(0, 0)])).toBeNull()
+    expect(zzpWinstSamen([])).toBeNull()
+  })
 })

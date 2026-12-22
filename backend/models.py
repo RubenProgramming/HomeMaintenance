@@ -396,6 +396,11 @@ class ZzpCijfers(BaseModel):
     received: list[ZzpStuk] = Field(default=[], max_length=6)  # welke stukken je al hebt
 
 
+class ZzpBedragen(BaseModel):
+    revenue: int
+    costs: int
+
+
 class TaxDocument(BaseModel):
     # Een PDF of foto (bijv. van een bevestigingsmail of kwitantie)
     fileId: pyObjectId
@@ -426,9 +431,11 @@ class TaxItem(BaseModel):
     accountId: pyObjectId | None = None  # bezit & schulden: de rekening bij Vermogen
     jobId: pyObjectId | None = None    # jaaropgave van deze loondienst (Inkomen)
     expectedAmount: int | None = None  # uitgerekend: verwacht fiscaal loon volgens het contract
+    businessId: pyObjectId | None = None  # cijfers van deze eigen onderneming (Inkomen)
+    calculatedBusiness: ZzpBedragen | None = None  # omzet en kosten volgens de losse bedragen bij Inkomen
     linked: bool = False               # het bedrag rekent mee met het contract (telt het nog mee)
     calculatedAmount: int | None = None  # uit Vaste lasten: wat je dat jaar betaalt volgens het contract
-    amountOverride: bool = False       # uit Vaste lasten, maar je vulde het bedrag van de jaaropgave in
+    amountOverride: bool = False       # uit Vaste lasten of Inkomen, maar je vulde zelf een ander bedrag in
     asset: Box3Soort | None = None     # bij bezit & schulden; leeg = bankrekening
     box3: Box3Cijfers | None = None
     gift: GiftGegevens | None = None
@@ -565,6 +572,51 @@ class BaanUpdate(BaseModel):
     bonuses: list[Bonus] = Field(default=None, max_length=100)  # hele lijst vervangen
 
 
+# Eigen onderneming (ZZP): geen contract, maar losse bedragen op datum (zie routers/zzp.py)
+
+class ZzpBoekingWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    kind: Literal["revenue", "cost"]
+    date: datetime                                             # telt in het jaar van deze dag
+    amount: int = Field(gt=0, le=MAX_CENTEN)                   # zonder btw
+    description: str | None = Field(default=None, max_length=100)
+
+
+class ZzpBoeking(ZzpBoekingWrite):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+
+
+class ZzpJaar(ZzpBedragen):
+    profit: int                            # negatief bij verlies
+    count: int
+
+
+class BedrijfWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=80)
+    form: Literal["enterprise", "other"] = "other"
+    kvk: str | None = Field(default=None, max_length=20)
+    kor: bool = False
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class BedrijfUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(default=None, min_length=1, max_length=80)
+    form: Literal["enterprise", "other"] = None
+    kvk: str | None = Field(default=None, max_length=20)
+    kor: bool = None
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class Bedrijf(BedrijfWrite):
+    model_config = ConfigDict(extra="ignore")
+    id: pyObjectId = Field(alias="_id")
+    entries: list[ZzpBoeking]              # alle jaren, nieuwste eerst
+    year: ZzpJaar
+
+
 class NettoSchatting(BaseModel):
     tax: int
     year: int
@@ -580,6 +632,7 @@ class InkomenJaar(BaseModel):
     year: int
     month: InkomenMaand                    # wat er nu per maand binnenkomt, los van het gekozen jaar
     jobs: list[Baan]
+    businesses: list[Bedrijf] = []
     total: LoonTotaal
     net: NettoSchatting | None = None      # leeg zonder loon, of als we de tarieven van dat jaar niet hebben
 

@@ -1,4 +1,5 @@
-"""Rekenregels voor loondienst: verwacht jaarloon, vakantiegeld en een schatting van het netto.
+"""Rekenregels voor inkomen: verwacht jaarloon, vakantiegeld en een schatting van het netto bij
+loondienst, en omzet, kosten en winst van een eigen onderneming (ZZP).
 
 Zonder FastAPI of database, zodat ze los te testen zijn. Bedragen in centen.
 
@@ -184,3 +185,13 @@ def per_maand(banen: list[dict], op: date) -> dict:
 
 def tel_op(overzichten: list[dict]) -> dict:
     return {k: sum(o[k] for o in overzichten) for k in ("salary", "holiday", "yearEnd", "bonus", "gross", "pension", "taxable")}
+
+
+# ---------- Eigen onderneming (ZZP) ----------
+
+def zzp_jaar(bedrijf: dict, jaar: int) -> dict:
+    """Omzet, kosten en winst van een onderneming in één jaar, uit de losse ontvangsten en kosten.
+    De winst is negatief bij verlies. count = hoeveel bedragen er dat jaar in staan."""
+    boekingen = [b for b in bedrijf.get("entries") or [] if als_dag(b["date"]).year == jaar]
+    omzet, kosten = (sum(b["amount"] for b in boekingen if b["kind"] == soort) for soort in ("revenue", "cost"))
+    return {"revenue": omzet, "costs": kosten, "profit": omzet - kosten, "count": len(boekingen)}

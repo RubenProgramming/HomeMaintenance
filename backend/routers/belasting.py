@@ -10,8 +10,8 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from belasting import koppel_banen, koppel_contracten, met_verwachting, schuif_door, zet_klaar, zzp_status, zzp_winst
-from database import contracts_col, documenten, jobs_col, tax_items_col
+from belasting import koppel_banen, koppel_bedrijven, koppel_contracten, met_verwachting, schuif_door, zet_klaar, zzp_status, zzp_winst
+from database import businesses_col, contracts_col, documenten, jobs_col, tax_items_col
 from handleiding import MAX_BYTES, lees_pdf
 from helpers import find_or_404, parse_object_id, soort_bestand
 from lasten import vandaag
@@ -53,6 +53,7 @@ def posten(year: int):
     zet_klaar(year, vandaag().year)
     koppel_contracten(year, vandaag().year)
     koppel_banen(year, vandaag().year)
+    koppel_bedrijven(year, vandaag().year)
     schuif_door(year)
     return met_verwachting(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])))
 
@@ -88,6 +89,13 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
         if velden["amount"] is None:
             velden["amount"] = berekend
         velden["amountOverride"] = velden["amount"] != berekend
+    if huidig.get("businessId") and velden.get("business"):
+        # Van je onderneming bij Inkomen: eigen cijfers gaan voor; leeg = weer wat er is opgeteld
+        berekend = huidig.get("calculatedBusiness") or {"revenue": None, "costs": None}
+        for veld, bedrag in berekend.items():
+            if velden["business"][veld] is None:
+                velden["business"][veld] = bedrag
+        velden["amountOverride"] = any(velden["business"][veld] != bedrag for veld, bedrag in berekend.items())
     nieuw = {**huidig, **velden}
     if nieuw.get("kind") == "income" and nieuw.get("income") == "business":
         velden["amount"] = zzp_winst(nieuw)  # ZZP: de winst volgt uit omzet en kosten (leeg = leeg)
@@ -112,6 +120,9 @@ def post_verwijderen(item_id: str):
     if huidig.get("jobId"):
         # Van je loondienst: alleen dit jaar niet
         jobs_col.update_one({"_id": huidig["jobId"]}, {"$addToSet": {"taxSkip": huidig["year"]}})
+    if huidig.get("businessId"):
+        # Van je eigen onderneming: ook alleen dit jaar niet
+        businesses_col.update_one({"_id": huidig["businessId"]}, {"$addToSet": {"taxSkip": huidig["year"]}})
     tax_items_col.delete_one({"_id": oid})
     for document in huidig.get("documents", []):
         _weg(document["fileId"])
@@ -236,6 +247,7 @@ def jaar_downloaden(year: int):
     zet_klaar(year, vandaag().year)
     koppel_contracten(year, vandaag().year)
     koppel_banen(year, vandaag().year)
+    koppel_bedrijven(year, vandaag().year)
     schuif_door(year)
     posten = list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
 

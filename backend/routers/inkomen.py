@@ -12,6 +12,7 @@ from inkomen import huidig_contract, jaaroverzicht, netto, per_maand, tel_op, ui
 from lasten import als_dag, als_datetime, vandaag
 from models import Baan, BaanUpdate, BaanWrite, InkomenJaar, LoonContractWrite
 from routers.lasten import _lees_upload, _weg
+from routers.zzp import bedrijven
 
 router = APIRouter(tags=["Inkomen"])
 
@@ -62,13 +63,17 @@ def _nieuw(contract: LoonContractWrite) -> dict:
 
 @router.get("/income", response_model=InkomenJaar)
 def inkomen(year: int = Query(ge=2000, le=2100)):
-    """Alle banen met wat ze in dit jaar opleveren, het totaal, en een schatting van het netto."""
+    """Alle banen met wat ze in dit jaar opleveren, het totaal, en een schatting van het netto.
+    Een eigen onderneming (ZZP) staat er los naast: daar gaat geen loonheffing af."""
     banen = [_verrijk(b, year) for b in jobs_col.find()]
     # Lopende banen eerst, daarna op naam
     nu = vandaag()
     banen.sort(key=lambda b: (b["endDate"] is not None and als_dag(b["endDate"]) < nu, b["employer"].lower()))
     totaal = tel_op([b["year"] for b in banen])
-    return {"year": year, "month": per_maand(banen, nu), "jobs": banen, "total": totaal, "net": netto(totaal, year) if totaal["gross"] else None}
+    return {
+        "year": year, "month": per_maand(banen, nu), "jobs": banen, "businesses": bedrijven(year),
+        "total": totaal, "net": netto(totaal, year) if totaal["gross"] else None,
+    }
 
 
 @router.post("/jobs", response_model=Baan, status_code=201)

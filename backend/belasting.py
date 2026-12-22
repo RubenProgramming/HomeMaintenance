@@ -9,8 +9,8 @@ from datetime import date
 
 from pymongo.errors import DuplicateKeyError
 
-from database import contracts_col, jobs_col, tax_items_col
-from inkomen import jaaroverzicht
+from database import businesses_col, contracts_col, jobs_col, tax_items_col
+from inkomen import jaaroverzicht, zzp_jaar
 from lasten import kosten_in_jaar
 
 # Wat er van een post meegaat naar volgend jaar. Bedrag, datum en documenten niet: die zijn per jaar.
@@ -162,8 +162,8 @@ def koppel_contracten(jaar: int, huidig_jaar: int) -> None:
             tax_items_col.delete_one({"_id": post["_id"]})
 
 
-def _zelfde_werkgever(post: dict, werkgever: str) -> bool:
-    naam = werkgever.strip().lower()
+def _zelfde_naam(post: dict, van: str) -> bool:
+    naam = van.strip().lower()
     return naam in (post.get("counterparty") or "").lower() or naam in post["title"].lower()
 
 
@@ -182,7 +182,7 @@ def koppel_banen(jaar: int, huidig_jaar: int) -> None:
         if jaaroverzicht(baan, jaar)["gross"] <= 0:
             continue
         los = tax_items_col.find({"year": jaar, "kind": "income", "income": {"$ne": "business"}, "jobId": None, "contractId": None})
-        bestaand = next((p for p in los if _zelfde_werkgever(p, baan["employer"])), None)
+        bestaand = next((p for p in los if _zelfde_naam(p, baan["employer"])), None)
         try:
             if bestaand:
                 tax_items_col.update_one({"_id": bestaand["_id"]}, {"$set": {"jobId": baan["_id"], "recurring": False}})
@@ -194,6 +194,75 @@ def koppel_banen(jaar: int, huidig_jaar: int) -> None:
                 })
         except DuplicateKeyError:
             pass  # tegelijk door een ander verzoek gemaakt
+
+
+def _losse_zzp_post(bedrijf: dict, jaar: int) -> dict | None:
+    """Een post die je zelf al bij Aangifte zette en die van deze onderneming is: dezelfde naam,
+    of de enige als je ook maar één onderneming hebt."""
+    los = list(tax_items_col.find({"year": jaar, "kind": "income", "income": "business", "businessId": None}))
+    gevonden = next((p for p in los if _zelfde_naam(p, bedrijf["name"])), None)
+    if not gevonden and len(los) == 1 and businesses_col.count_documents({}) == 1:
+        gevonden = los[0]
+    return gevonden
+
+
+def koppel_bedrijven(jaar: int, huidig_jaar: int) -> None:
+    """De cijfers van elke eigen onderneming (Inkomen) als post in `jaar`, zodra er bedragen in staan.
+
+    Omzet en kosten zijn de opgetelde bedragen en rekenen steeds opnieuw mee, tot je zelf iets anders
+    invult (amountOverride). Naam, KvK, KOR en "opgeven als" komen van de onderneming; stukken,
+    documenten en notities zijn van jou. Stond er al een post, dan is dat hem, en blijven de cijfers die
+    je daar invulde staan. Staat er dat jaar niets meer in, dan verdwijnt een post waar jij niets aan toevoegde.
+    """
+    if jaar > huidig_jaar:
+        return
+    for bedrijf in businesses_col.find():
+        cijfers = zzp_jaar(bedrijf, jaar)
+        berekend = {"revenue": cijfers["revenue"], "costs": cijfers["costs"]} if cijfers["count"] else None
+        post = tax_items_col.find_one({"year": jaar, "businessId": bedrijf["_id"]})
+        if not post:
+            if not berekend or jaar in (bedrijf.get("taxSkip") or []):
+                continue
+            post = _losse_zzp_post(bedrijf, jaar)
+            if post:
+                eigen = post.get("business") or {}
+                ingevuld = eigen.get("revenue") is not None or eigen.get("costs") is not None
+                zelfde = eigen.get("revenue") == berekend["revenue"] and eigen.get("costs") == berekend["costs"]
+                koppeling = {"businessId": bedrijf["_id"], "recurring": False, "amountOverride": ingevuld and not zelfde}
+                try:
+                    tax_items_col.update_one({"_id": post["_id"]}, {"$set": koppeling})
+                except DuplicateKeyError:
+                    continue  # tegelijk door een ander verzoek gekoppeld
+                post.update(koppeling)
+            else:
+                post = {
+                    "year": jaar, "kind": "income", "income": "business", "title": "Eigen onderneming", "counterparty": bedrijf["name"],
+                    "amount": None, "date": None, "status": "expected", "recurring": False, "periodic": False, "notes": None,
+                    "documents": [], "sourceId": None, "businessId": bedrijf["_id"], "amountOverride": False,
+                }
+                try:
+                    post["_id"] = tax_items_col.insert_one(post).inserted_id
+                except DuplicateKeyError:
+                    continue
+        eigen = post.get("business") or {}
+        ontvangen = eigen.get("received") or []
+        if not berekend and not (post.get("documents") or post.get("notes") or post.get("amountOverride") or ontvangen):
+            tax_items_col.delete_one({"_id": post["_id"]})
+            continue
+        bron = eigen if post.get("amountOverride") else (berekend or {})
+        zet = {
+            "counterparty": bedrijf["name"],
+            "calculatedBusiness": berekend,
+            "business": {
+                "revenue": bron.get("revenue"), "costs": bron.get("costs"), "form": bedrijf.get("form", "other"),
+                "kvk": bedrijf.get("kvk"), "kor": bool(bedrijf.get("kor")), "received": ontvangen,
+            },
+        }
+        nieuw = {**post, **zet}
+        zet["amount"] = zzp_winst(nieuw)
+        zet["status"] = zzp_status(nieuw) or post["status"]
+        if any(post.get(k) != v for k, v in zet.items()):
+            tax_items_col.update_one({"_id": post["_id"]}, {"$set": zet})
 
 
 def met_verwachting(posten: list[dict]) -> list[dict]:
@@ -217,6 +286,7 @@ def herinnering(op: date) -> tuple[str, str, str] | None:
     zet_klaar(jaar, op.year)
     koppel_contracten(jaar, op.year)
     koppel_banen(jaar, op.year)
+    koppel_bedrijven(jaar, op.year)
     verwacht = list(tax_items_col.find({"year": jaar, "status": "expected"}, {"title": 1}).sort("title", 1))
     if not verwacht:
         return None

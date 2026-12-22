@@ -162,6 +162,8 @@ TAX_ITEMS_SCHEMA = {
             "amountOverride": {"bsonType": "bool"},
             "accountId": {"bsonType": ["objectId", "null"]},
             "jobId": {"bsonType": ["objectId", "null"]},
+            "businessId": {"bsonType": ["objectId", "null"]},
+            "calculatedBusiness": {"bsonType": ["object", "null"]},
             "asset": {"enum": ["bank", "investment", "other", "debt", None]},
             "box3": {"bsonType": ["object", "null"]},
             "gift": {"bsonType": ["object", "null"]},
@@ -196,6 +198,32 @@ JOBS_SCHEMA = {
                 },
             },
             "bonuses": {"bsonType": "array"},
+        },
+    }
+}
+
+BUSINESSES_SCHEMA = {
+    "$jsonSchema": {
+        "bsonType": "object",
+        "required": ["name", "entries"],
+        "properties": {
+            "name": {"bsonType": "string", "minLength": 1},
+            "form": {"enum": ["enterprise", "other"]},
+            "kvk": {"bsonType": ["string", "null"]},
+            "kor": {"bsonType": "bool"},
+            "notes": {"bsonType": ["string", "null"]},
+            "entries": {
+                "bsonType": "array",
+                "items": {
+                    "bsonType": "object",
+                    "required": ["id", "kind", "date", "amount"],
+                    "properties": {
+                        "kind": {"enum": ["revenue", "cost"]},
+                        "date": {"bsonType": "date"},
+                        "amount": {"bsonType": ["int", "long"], "minimum": 1},
+                    },
+                },
+            },
         },
     }
 }
@@ -251,6 +279,7 @@ def init_db():
     apply_schema("contracts", CONTRACTS_SCHEMA)
     apply_schema("tax_items", TAX_ITEMS_SCHEMA)
     apply_schema("jobs", JOBS_SCHEMA)
+    apply_schema("businesses", BUSINESSES_SCHEMA)
 
     # Uniek, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet
     rooms_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
@@ -295,4 +324,8 @@ def init_db():
     # En een loondienst heeft één jaaropgave per jaar
     tax_items_col.create_index(
         [("year", 1), ("jobId", 1)], unique=True, partialFilterExpression={"jobId": {"$type": "objectId"}}
+    )
+    # Net als een eigen onderneming
+    tax_items_col.create_index(
+        [("year", 1), ("businessId", 1)], unique=True, partialFilterExpression={"businessId": {"$type": "objectId"}}
     )
