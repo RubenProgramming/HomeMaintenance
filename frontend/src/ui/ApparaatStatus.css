@@ -5,7 +5,7 @@
   --k-tekst: var(--kl-tekst);
   --k-zacht: var(--kl-tekst-gedempt);
   --k-lijn: var(--kl-rand);
-  margin-bottom: var(--r-6);
+  margin-bottom: var(--tussen-delen);
   border-radius: var(--hoek-groot);
   background: var(--k-vlak);
   box-shadow: var(--schaduw-kaart);
@@ -34,7 +34,7 @@
   gap: var(--r-3);
   padding: var(--r-4);
 }
-.status-kaart__volgende > svg { width: 22px; height: 22px; flex: none; color: var(--k-zacht); }
+.status-kaart__volgende > svg { width: var(--icoon-lg); height: var(--icoon-lg); flex: none; color: var(--k-zacht); }
 .status-kaart__volgende--info > svg { color: var(--kl-info); }
 .status-kaart__volgende > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .status-kaart__volgende strong {
@@ -43,7 +43,7 @@
   white-space: nowrap;
   font-family: var(--font-kop);
   font-size: var(--tekst-xl);
-  font-weight: 500;
+  font-weight: var(--gewicht-medium);
   line-height: 1.25;
 }
 .status-kaart__label { color: var(--k-zacht); font-size: var(--tekst-xs); font-weight: var(--gewicht-vet); }
@@ -62,15 +62,16 @@
 .status-kaart__cijfer dt {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--r-2);
   color: var(--k-zacht);
   font-size: var(--tekst-xs);
   white-space: nowrap;
 }
-.status-kaart__cijfer dt svg { width: 14px; height: 14px; flex: none; }
-.status-kaart__cijfer dd { margin: 2px 0 0; font-family: var(--font-kop); font-size: var(--tekst-xl); }
+.status-kaart__cijfer dt svg { width: var(--icoon-sm); height: var(--icoon-sm); flex: none; }
+.status-kaart__cijfer dd { margin: var(--r-0) 0 0; font-family: var(--font-kop); font-size: var(--tekst-xl); }
 
 @media (max-width: 767px) {
   .status-kaart { margin-bottom: var(--r-5); }
+  .status-kaart__volgende strong { font-size: var(--tekst-lg); white-space: normal; }
   .status-kaart__cijfer { padding: var(--r-3); }
 }

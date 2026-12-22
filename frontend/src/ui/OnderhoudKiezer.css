@@ -32,7 +32,7 @@
   height: 20px;
   flex: none;
   border: 1.5px solid var(--kl-tekst-zwak);
-  border-radius: var(--hoek-sm);
+  border-radius: var(--hoek-veld);
   color: var(--kl-accent-tekst);
   transition: background var(--duur-snel), border-color var(--duur-snel);
 }

@@ -1,8 +1,8 @@
 /* i-icoontje met uitleg (ui/Info.jsx) */
-.info { position: relative; display: inline-flex; margin-left: 4px; vertical-align: middle; }
+.info { position: relative; display: inline-flex; margin-left: var(--r-1); vertical-align: middle; }
 .info__knop {
   display: inline-flex;
-  padding: 2px;
+  padding: var(--r-0);
   border: none;
   border-radius: 50%;
   background: none;
@@ -11,7 +11,7 @@
 }
 /* In een label: het icoontje maakt de regel niet hoger dan bij een veld ernaast */
 .veld__label .info__knop { margin: -2px 0; }
-.info__knop svg { width: 16px; height: 16px; }
+.info__knop svg { width: var(--icoon-sm); height: var(--icoon-sm); }
 .info__knop:hover,
 .info__knop[aria-expanded='true'] { color: var(--kl-accent); }
 .info__tekst {

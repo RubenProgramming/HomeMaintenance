@@ -42,11 +42,11 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--kl-accent-zacht);
-  color: var(--kl-accent);
+  background: var(--kl-vlak-diep);
+  color: var(--kl-tekst-gedempt);
 }
-.sectie__icoon svg { width: 16px; height: 16px; }
-.sectie__kop .groep__aantal { --kop-kleur: var(--kl-accent); font-family: var(--font); }
+.sectie__icoon svg { width: var(--icoon-sm); height: var(--icoon-sm); }
+.sectie__kop .groep__aantal { --kop-kleur: var(--kl-tekst-gedempt); font-family: var(--font); }
 .sectie__leeg { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
 .sectie .lijst-leeg { padding: var(--r-6) var(--r-4); }
 .apparaat__kiezer { padding: var(--r-4); }
@@ -72,7 +72,7 @@
   top: 34px;
   bottom: -6px;
   width: 2px;
-  border-radius: 1px;
+  border-radius: var(--hoek-pil);
   background: var(--kl-rand);
 }
 .logboek__punt {
@@ -86,19 +86,19 @@
   color: var(--kleur);
 }
 .logboek__regel--los .logboek__punt { --kleur: var(--kl-amber); }
-.logboek__punt svg { width: 15px; height: 15px; }
-.logboek__tekst { display: flex; flex-direction: column; min-width: 0; padding-top: 3px; }
+.logboek__punt svg { width: var(--icoon-sm); height: var(--icoon-sm); }
+.logboek__tekst { display: flex; flex-direction: column; min-width: 0; padding-top: var(--r-0); }
 .logboek__titel { font-weight: var(--gewicht-vet); }
 .logboek__extra { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
-.logboek__notitie { margin-top: 2px; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
-.logboek__kosten { margin-top: 4px; }
+.logboek__notitie { margin-top: var(--r-0); color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.logboek__kosten { margin-top: var(--r-1); }
 /* ⋯-menu rechts; negatieve marge zodat de knop de regel niet hoger maakt */
 .logboek__acties { align-self: start; margin: -2px 0; }
 
 /* Ruimte en categorie als labels met icoon onder de titel */
 .apparaat__labels { display: inline-flex; flex-wrap: wrap; gap: var(--r-1) var(--r-3); }
-.apparaat__labels > span { display: inline-flex; align-items: center; gap: 4px; }
-.apparaat__labels svg { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }
+.apparaat__labels > span { display: inline-flex; align-items: center; gap: var(--r-1); }
+.apparaat__labels svg { width: var(--icoon-sm); height: var(--icoon-sm); color: var(--kl-tekst-zwak); }
 
 /* ---------- Gegevens ---------- */
 .gegevens { margin: 0; padding: var(--r-1) var(--r-4); border-radius: var(--hoek-groot); background: var(--kl-vlak); box-shadow: var(--schaduw-kaart); }
@@ -130,7 +130,7 @@
 .apparaat__links a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--r-2);
   max-width: 100%;
   min-height: 40px;
   padding: 0 var(--r-4);
@@ -144,5 +144,5 @@
 }
 .apparaat__links a:hover { background: var(--kl-vlak-hover); text-decoration: none; }
 .apparaat__links a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.apparaat__links svg { width: 16px; height: 16px; flex: none; }
-.apparaat__links svg:last-child { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }
+.apparaat__links svg { width: var(--icoon-sm); height: var(--icoon-sm); flex: none; }
+.apparaat__links svg:last-child { width: var(--icoon-sm); height: var(--icoon-sm); color: var(--kl-tekst-zwak); }

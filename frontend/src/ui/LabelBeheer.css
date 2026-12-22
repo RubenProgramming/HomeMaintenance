@@ -18,7 +18,7 @@
 
 /* Laatste rij: nieuwe naam toevoegen */
 .label-nieuw { border-top: var(--rand); color: var(--kl-tekst-zwak); }
-.label-nieuw > svg { width: 16px; height: 16px; flex: none; }
+.label-nieuw > svg { width: var(--icoon-sm); height: var(--icoon-sm); flex: none; }
 .label-nieuw__invoer {
   flex: 1;
   min-width: 0;
@@ -35,5 +35,5 @@
 
 @media (max-width: 767px) {
   .label-rij__invoer { height: 40px; }
-  .label-nieuw__invoer { font-size: 16px; }
+  .label-nieuw__invoer { font-size: var(--tekst-md); }
 }

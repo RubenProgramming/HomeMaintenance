@@ -37,7 +37,7 @@
   text-decoration: none;
 }
 .balk__merk:hover { text-decoration: none; }
-.balk__logo { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; }
+.balk__logo { width: 34px; height: 34px; border-radius: var(--hoek-veld); object-fit: cover; }
 .balk__menu { display: flex; align-items: center; gap: var(--r-1); }
 .balk__item {
   display: inline-flex;
@@ -51,7 +51,7 @@
   font-weight: var(--gewicht-vet);
   text-decoration: none;
 }
-.balk__item svg { width: 18px; height: 18px; }
+.balk__item svg { width: var(--icoon-md); height: var(--icoon-md); }
 .balk__item:hover { color: var(--kl-tekst); background: var(--kl-vlak-hover); text-decoration: none; }
 .balk__item[aria-current] { color: var(--kl-tekst); background: var(--kl-vlak-actief); }
 .balk__menu .btn { margin-left: var(--r-2); }
@@ -76,7 +76,7 @@
     gap: var(--r-1);
     width: min(380px, calc(100vw - 2 * var(--r-4)));
     height: var(--tabbalk-hoogte);
-    padding: 6px;
+    padding: var(--r-2);
     border-radius: var(--hoek-pil);
     background: var(--kl-balk);
     box-shadow: var(--schaduw-zweef);
@@ -89,11 +89,11 @@
     gap: var(--r-2);
     border-radius: var(--hoek-pil);
     color: var(--kl-balk-zacht);
-    font-size: 14px;
+    font-size: var(--tekst-sm);
     font-weight: var(--gewicht-vet);
     text-decoration: none;
   }
-  .tabbalk__item svg { width: 22px; height: 22px; }
+  .tabbalk__item svg { width: var(--icoon-lg); height: var(--icoon-lg); }
   .tabbalk__item[aria-current] { background: color-mix(in srgb, var(--kl-balk-tekst) 15%, transparent); color: var(--kl-balk-tekst); }
   .tabbalk__item:hover { text-decoration: none; }
 }

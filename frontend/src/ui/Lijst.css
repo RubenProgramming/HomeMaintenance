@@ -17,27 +17,27 @@
 
 .groep + .groep { border-top: var(--rand); }
 /* Groepskop: getint in zijn eigen kleur (--kop-kleur) met een streep links,
-   zodat hij duidelijk als kop leest. Standaard het accent; statusgroepen hun statuskleur. */
+   zodat hij duidelijk als kop leest. Standaard neutraal; statusgroepen hun statuskleur. */
 .groep__kop {
-  --kop-kleur: var(--kl-accent);
+  --kop-kleur: var(--kl-tekst-gedempt);
   display: flex;
   align-items: center;
   gap: var(--r-2);
   height: 36px;
   padding: 0 var(--r-4);
-  background: color-mix(in srgb, var(--kop-kleur) 9%, var(--kl-vlak));
+  background: var(--kl-vlak-hover);
   border-bottom: var(--rand);
   color: var(--kl-tekst);
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-vet);
 }
-.groep__icoon { width: 16px; height: 16px; flex: none; color: var(--kop-kleur); }
+.groep__icoon { width: var(--icoon-sm); height: var(--icoon-sm); flex: none; color: var(--kop-kleur); }
 /* Aantal als klein badge, zodat het niet als deel van de titel leest */
 .groep__aantal {
   min-width: 20px;
   height: 18px;
-  padding: 0 6px;
-  border-radius: 9px;
+  padding: 0 var(--r-2);
+  border-radius: var(--hoek-pil);
   background: color-mix(in srgb, var(--kop-kleur) 18%, transparent);
   color: var(--kop-kleur);
   font-size: var(--tekst-xs);
@@ -51,6 +51,7 @@
 .groep__kop--rood { --kop-kleur: var(--kl-rood); }
 .groep__kop--amber { --kop-kleur: var(--kl-amber); }
 .groep__kop--info { --kop-kleur: var(--kl-info); }
+.groep__kop--rood, .groep__kop--amber, .groep__kop--info { background: color-mix(in srgb, var(--kop-kleur) 9%, var(--kl-vlak)); }
 .groep__rechts { margin-left: auto; color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); font-weight: var(--gewicht-normaal); }
 
 /* ---------- Rij ---------- */
@@ -139,13 +140,13 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--r-0);
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-medium);
   text-decoration: none;
 }
-.rij__actie svg { width: 16px; height: 16px; }
+.rij__actie svg { width: var(--icoon-sm); height: var(--icoon-sm); }
 .rij__actie:hover { color: var(--kl-accent); text-decoration: none; }
 
 /* ---------- Vinkje ---------- */
@@ -197,7 +198,7 @@
 @media (max-width: 767px) {
   .rij { padding: var(--r-2) var(--r-1) var(--r-2) var(--r-3); }
   .rij__hoofd { flex-direction: column; align-items: stretch; gap: 0; }
-  .rij__titel { font-size: var(--tekst-lg); white-space: normal; }
+  .rij__titel { white-space: normal; }
   .vinkje { width: 44px; height: 44px; margin-left: -10px; margin-right: -8px; }
   .vinkje__rondje { width: 22px; height: 22px; }
   .vinkje__rondje svg { width: 14px; height: 14px; }

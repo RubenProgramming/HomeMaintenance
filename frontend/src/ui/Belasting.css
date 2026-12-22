@@ -8,16 +8,16 @@
   font-size: var(--tekst-sm);
   cursor: pointer;
 }
-.vink input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--kl-accent); }
-.vink span { display: flex; flex-direction: column; gap: 2px; }
+.vink input { flex: none; width: 18px; height: 18px; margin: var(--r-0) 0 0; accent-color: var(--kl-accent); }
+.vink span { display: flex; flex-direction: column; gap: var(--r-0); }
 .vink small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); }
 .vink--klein { margin-top: var(--r-2); color: var(--kl-tekst-gedempt); }
 
 /* Box 3 en periodieke gift: extra cijfers twee aan twee */
-.post-sheet__raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px var(--r-3); }
+.post-sheet__raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--r-3) var(--r-3); }
 .post-sheet__extra { display: flex; flex-direction: column; gap: var(--r-3); }
 .post-sheet__extra summary { font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); cursor: pointer; }
-.post-sheet__extra summary small { margin-left: var(--r-1); color: var(--kl-tekst-zwak); font-weight: normal; }
+.post-sheet__extra summary small { margin-left: var(--r-1); color: var(--kl-tekst-zwak); font-weight: var(--gewicht-normaal); }
 .post-sheet__extra[open] summary { margin-bottom: var(--r-2); }
 .post-sheet__extra .veld__hint { margin: 0 0 var(--r-3); }
 /* ZZP: de berekende winst, en de stukken als vinklijst */

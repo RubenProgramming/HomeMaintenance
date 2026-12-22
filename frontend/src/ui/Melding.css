@@ -39,7 +39,7 @@
 .melding__actie:hover { background: rgb(255 255 255 / 0.08); }
 .melding__sluit { display: grid; place-items: center; width: 32px; color: var(--kl-balk-zacht); }
 .melding__sluit:hover { color: var(--kl-balk-tekst); }
-.melding__sluit svg { width: 16px; height: 16px; }
+.melding__sluit svg { width: var(--icoon-sm); height: var(--icoon-sm); }
 
 /* Tijdbalk: loopt van vol naar leeg */
 .melding__tijd {

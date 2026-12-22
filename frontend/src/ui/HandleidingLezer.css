@@ -31,7 +31,7 @@
 .lezer__pagina {
   position: relative;
   width: 100%;
-  border-radius: var(--hoek-sm);
+  border-radius: var(--hoek-veld);
   background: #fff; /* een PDF-pagina is wit, ook in het donkere thema */
   box-shadow: var(--schaduw-kaart);
   overflow: hidden;

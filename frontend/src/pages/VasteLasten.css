@@ -28,8 +28,8 @@
 
 .lasten__label {
   margin-left: var(--r-2);
-  padding: 1px 6px;
-  border-radius: 9px;
+  padding: 1px var(--r-2);
+  border-radius: var(--hoek-pil);
   font-size: var(--tekst-xs);
   font-weight: var(--gewicht-vet);
 }
@@ -53,7 +53,7 @@
   box-shadow: var(--schaduw-kaart);
 }
 .lasten__welkom > svg { width: 36px; height: 36px; color: var(--kl-accent); }
-.lasten__welkom h2 { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-2xl); font-weight: 500; }
+.lasten__welkom h2 { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-2xl); font-weight: var(--gewicht-medium); }
 .lasten__welkom p { margin: 0 0 var(--r-2); color: var(--kl-tekst-gedempt); }
 
 /* Per maand: per maand van het jaar wat er afgaat, met een balk; open een maand voor de contracten */
@@ -85,7 +85,7 @@
 .maand__naam { display: flex; align-items: center; text-transform: capitalize; }
 .maand__naam .lasten__label { text-transform: none; }
 .maand__rij-wrap--nu .maand__naam { font-weight: var(--gewicht-vet); }
-.maand__balk { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--kl-accent) calc(var(--deel) * 100%), color-mix(in srgb, var(--kl-tekst) 8%, transparent) 0); }
+.maand__balk { height: 6px; border-radius: var(--hoek-pil); background: linear-gradient(to right, var(--kl-accent) calc(var(--deel) * 100%), color-mix(in srgb, var(--kl-tekst) 8%, transparent) 0); }
 .maand__bedrag { font-weight: var(--gewicht-medium); text-align: right; }
 .maand__pijl { width: 16px; height: 16px; color: var(--kl-tekst-zwak); transition: transform 0.2s ease; }
 .maand__rij[aria-expanded='true'] .maand__pijl { transform: rotate(180deg); }

@@ -5,7 +5,7 @@ import ApparaatTegel from './ApparaatTegel'
 import './KlaarKaart.css'
 
 // De kaart bovenaan Mijn huis: de klus die nu het meest dringend is, met één grote knop "Klaar".
-// - Te laat: terracotta. Deze week: oker.
+// - Te laat: dieprood. Deze week: oker.
 // - Meer dan één klus? Doorbladeren met ‹ › bovenin, de puntjes, of opzij vegen over de kaart.
 // Props:
 // - taak, apparaat, icoon (sleutel uit categorieIconen)

@@ -9,7 +9,7 @@
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(6, 36px);
-  gap: 2px;
+  gap: var(--r-0);
   padding: var(--r-1);
   border-radius: var(--hoek);
   background: var(--kl-vlak);
@@ -24,12 +24,12 @@
   width: 36px;
   height: 36px;
   border: none;
-  border-radius: var(--hoek-sm);
+  border-radius: var(--hoek-veld);
   background: transparent;
   color: var(--kl-tekst-gedempt);
   cursor: pointer;
 }
-.icoonkiezer__optie svg { width: 20px; height: 20px; }
+.icoonkiezer__optie svg { width: var(--icoon-md); height: var(--icoon-md); }
 .icoonkiezer__optie:hover { background: var(--kl-vlak-hover); color: var(--kl-tekst); }
 .icoonkiezer__optie[aria-selected='true'] { background: var(--kl-accent-zacht); color: var(--kl-accent); }
 

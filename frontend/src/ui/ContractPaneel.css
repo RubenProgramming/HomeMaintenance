@@ -38,7 +38,7 @@
 .contract__gegevens dd { margin: 0; overflow-wrap: anywhere; }
 
 .contract__kop { display: flex; align-items: center; justify-content: space-between; margin: 0 0 var(--r-2); }
-.contract__kop h3, h3.contract__kop { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-lg); font-weight: 500; }
+.contract__kop h3, h3.contract__kop { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-lg); font-weight: var(--gewicht-medium); }
 
 .contract__prijzen { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .contract__prijzen li {
@@ -56,7 +56,7 @@
 .contract__prijs-verschil { color: var(--kl-groen); font-size: var(--tekst-xs); text-align: right; }
 .contract__prijs-verschil--op { color: var(--kl-rood); }
 .contract__prijs-weg { grid-column: 4; width: 36px; height: 36px; }
-.contract__prijs-weg svg { width: 16px; height: 16px; }
+.contract__prijs-weg svg { width: var(--icoon-sm); height: var(--icoon-sm); }
 
 .contract__notities { margin: 0; white-space: pre-line; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
 
@@ -85,7 +85,7 @@
   cursor: pointer;
 }
 .contract__document-naam:hover { background: var(--kl-vlak-hover); }
-.contract__document-naam > svg { width: 22px; height: 22px; flex: none; color: var(--kl-accent); }
+.contract__document-naam > svg { width: var(--icoon-lg); height: var(--icoon-lg); flex: none; color: var(--kl-accent); }
 .contract__document-naam > span { display: flex; flex-direction: column; min-width: 0; font-size: var(--tekst-sm); }
 .contract__document-naam strong { overflow: hidden; font-weight: var(--gewicht-medium); text-overflow: ellipsis; white-space: nowrap; }
 .contract__document-nieuw { align-self: flex-start; }

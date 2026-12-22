@@ -16,9 +16,12 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 | Onderwerp | Keuze |
 |---|---|
 | Thema | **Licht (papier, crème #f4eee4)** is de basis, donker heet "espresso". Schakelaar Systeem / Licht / Donker blijft. |
-| Kleur | Inkt (donkerbruin) voor tekst en de tabbalk, **terracotta** als accent. Status: te laat = terracotta (hele kaart/tegel gevuld), deze week = oker, in orde = olijf, geen onderhoud = gestippelde rand + blauwgrijs. |
-| Typografie | **Fraunces** (serif, variabel) voor titels, apparaatnamen en kaarten; **Figtree** voor de rest. Beide lokaal via npm (`@fontsource-variable/*`). |
-| Vorm | Zacht en rond: kaarten 22px, velden 14px, knoppen als pil. Geen randen maar een zachte schaduw op kaarten. |
+| Kleur | Elke kleur betekent één ding. Inkt (donkerbruin) voor tekst en de tabbalk, **terracotta** alleen voor knoppen, links en wat je gekozen hebt. Status: te laat = **dieprood** (hele kaart/tegel gevuld), deze week = oker, in orde = olijf, geen onderhoud = gestippelde rand + blauwgrijs. |
+| Typografie | **Fraunces** (serif, variabel) voor titels, apparaatnamen en kaarten; **Figtree** voor de rest. Beide lokaal via npm (`@fontsource-variable/*`). Zeven groottes: 13 label, 14 bijschrift en knop, 16 tekst, 18 naam en kopje, 22 sectiekop, 28 paginatitel op mobiel, 36 hoofdcijfer. Nooit een losse `font-size`. |
+| Contrast | Alle tekst minstens 4,5:1 op elk vlak, in licht en donker. |
+| Ruimte | Stappen van 4px (`--r-*`), met `--in-kaart`, `--tussen-kaarten` en `--tussen-delen` als vaste afstanden. |
+| Iconen | Heroicons, drie maten (16, 20, 24). Gevuld in rijen en knoppen, lijn in navigatie en tegels. |
+| Vorm | Zacht en rond: vier afrondingen: kaarten 22px, blokken in een kaart 14px, velden 10px, knoppen als pil. Geen randen maar een zachte schaduw op kaarten. |
 | Soortkleuren | Aardetinten per categorie (`ui/categorieIconen.js`), getint in een rond-vierkant icoonvakje. |
 | Animatie | Kaarten en tegels komen gestaffeld binnen, knoppen veren bij indrukken. Uit bij `prefers-reduced-motion`. |
 | Techniek | Gewone CSS met tokens (`ui/tokens.css`); dezelfde variabelenamen als eerst, zodat elk component het thema volgt. |

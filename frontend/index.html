@@ -57,13 +57,13 @@
         align-items: center;
         gap: 10px;
         min-height: 40px;
-        color: #86715f;
+        color: #6f5b4a;
         font: 14px system-ui, -apple-system, 'Segoe UI', sans-serif;
         opacity: 0;
         transition: opacity 400ms;
       }
-      html[data-theme='dark'] #start .start__wacht { color: #a08d7b; }
-      @media (prefers-color-scheme: dark) { html:not([data-theme='light']) #start .start__wacht { color: #a08d7b; } }
+      html[data-theme='dark'] #start .start__wacht { color: #b09d8a; }
+      @media (prefers-color-scheme: dark) { html:not([data-theme='light']) #start .start__wacht { color: #b09d8a; } }
       #start.start--traag .start__wacht { opacity: 1; }
       #start .start__lijn { position: relative; width: 64px; height: 2px; overflow: hidden; border-radius: 2px; background: currentColor; opacity: 0.35; }
       #start .start__lijn::after { content: ''; position: absolute; inset: 0; width: 40%; background: currentColor; animation: start-lijn 1.2s ease-in-out infinite alternate; }
