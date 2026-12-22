@@ -1,10 +1,12 @@
+import { ExclamationCircleIcon } from '@heroicons/react/20/solid'
 import { datumLabel } from '../utils/datum'
 import ApparaatTegel from './ApparaatTegel'
 import './HuisTegel.css'
 
 // Status van een apparaat, op basis van zijn eerstvolgende taak.
 // telaat | week | maand | later (uit utils/datum urgentie) of 'leeg' (nog geen onderhoud).
-// De tegel kleurt mee: te laat = helemaal dieprood, zodat je het van een afstand ziet.
+// De volle kleur is voor de Klaar-kaart erboven. Een tegel die te laat is, krijgt dezelfde lichte tint
+// als een rij in de planning, met een uitroepteken bij de datum.
 function statusTekst(status, taak) {
   if (status === 'leeg') return 'Geen onderhoud'
   if (status === 'later') return 'In orde'
@@ -33,7 +35,10 @@ function HuisTegel({ apparaat, icoon, taak, status, extra = 0, index = 0, onOpen
         <span className="huistegel__detail">Gearchiveerd</span>
       ) : (
         <>
-          <span className="huistegel__status">{statusTekst(status, taak)}</span>
+          <span className="huistegel__status">
+            {status === 'telaat' && <ExclamationCircleIcon aria-hidden />}
+            {statusTekst(status, taak)}
+          </span>
           <span className="huistegel__detail">{taak ? taak.title : 'Tik om toe te voegen'}</span>
         </>
       )}

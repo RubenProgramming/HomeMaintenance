@@ -8,7 +8,6 @@
   border-radius: var(--hoek-groot);
   background: var(--kl-week);
   color: var(--kl-week-tekst);
-  color: var(--kl-tekst);
   font-size: var(--tekst-sm);
 }
 .banner__knoppen { display: flex; gap: var(--r-2); flex-wrap: wrap; }
@@ -50,10 +49,16 @@
 .apparaat__kiezer { padding: var(--r-4); }
 .sectie .lijst-leeg strong { display: flex; align-items: center; justify-content: center; gap: var(--r-2); margin-bottom: var(--r-1); }
 
+/* Volgende klus als kaart, de overige taken eronder */
+.apparaat__taken { display: flex; flex-direction: column; gap: var(--tussen-kaarten); }
+.apparaat__naslag { display: flex; flex-direction: column; gap: var(--r-3); }
+.apparaat__naslag:empty { display: none; }
+
 /* ---------- Logboek: tijdlijn ---------- */
 /* Elke regel heeft een rond icoon; een verticale lijn verbindt ze.
    Groen vinkje = afgevinkte taak, amber moersleutel = los onderhoud (reparatie e.d.) */
 .logboek { list-style: none; margin: 0; padding: 0; }
+.logboek__totaal { margin: calc(-1 * var(--r-2)) 0 var(--r-2); color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
 .logboek__regel {
   position: relative;
   display: grid;
@@ -124,7 +129,7 @@
 }
 
 /* ---------- Handleiding en links: pillen onder de kop ---------- */
-.apparaat__links { display: flex; flex-wrap: wrap; gap: var(--r-2); list-style: none; margin: 0 0 var(--r-6); padding: 0; }
+.apparaat__links { display: flex; flex-wrap: wrap; gap: var(--r-2); list-style: none; margin: 0; padding: 0; }
 .apparaat__links a {
   display: inline-flex;
   align-items: center;

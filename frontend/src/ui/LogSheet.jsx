@@ -98,7 +98,7 @@ function LogSheet({ apparaatId, log = null, taakTitel, onOpgeslagen, onSluit }) 
 
   return (
     <Sheet
-      titel={nieuw ? 'Onderhoud toevoegen' : 'Logregel bewerken'}
+      titel={nieuw ? 'Vastleggen in logboek' : 'Logregel bewerken'}
       onSluit={onSluit}
       voet={({ sluit }) => <FormVoet sluit={sluit} form="log-form" knop={klaar ? 'Sluiten' : nieuw ? 'Toevoegen' : 'Opslaan'} bezig={bezig} />}
     >

@@ -12,8 +12,8 @@ const HandleidingLezer = lazy(() => import('./HandleidingLezer'))
 
 const TAAL = { nl: 'Nederlands', en: 'Engels' }
 
-// De handleiding van een apparaat, bovenaan de apparaatpagina:
-// - nog geen: toevoegen (PDF of link), met de belofte wat je ervoor terugkrijgt
+// De handleiding van een apparaat, op de apparaatpagina onder het onderhoud:
+// - nog geen: toevoegen (PDF of link); in het venster staat wat je ervoor terugkrijgt
 // - wel: lezen, en Claude onderhoud, merk, model en specificaties laten voorstellen
 // Props: apparaat, taken (van dit apparaat), gearchiveerd, onGewijzigd()
 function HandleidingKaart({ apparaat, taken, gearchiveerd, onGewijzigd }) {
@@ -26,11 +26,8 @@ function HandleidingKaart({ apparaat, taken, gearchiveerd, onGewijzigd }) {
     return (
       <>
         <button type="button" className="handleiding handleiding--nieuw" onClick={() => setOpen('toevoegen')}>
-          <span className="handleiding__icoon"><PlusIcon aria-hidden /></span>
-          <span className="handleiding__tekst">
-            <strong>Handleiding toevoegen</strong>
-            <span>Lees hem in de app, en laat onderhoud, merk en specificaties eruit halen.</span>
-          </span>
+          <PlusIcon aria-hidden />
+          <strong>Handleiding toevoegen</strong>
         </button>
         {open === 'toevoegen' && (
           <HandleidingToevoegenSheet

@@ -17,13 +17,15 @@ function Popmenu({ label = 'Meer acties', items, tekst, klasse, knopIcoon: KnopI
       if (!ref.current?.contains(e.target)) setOpen(false)
     }
     function toets(e) {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      e.stopPropagation() // alleen het menu dicht, niet ook het venster waar het in staat
+      setOpen(false)
     }
     document.addEventListener('pointerdown', buiten)
-    document.addEventListener('keydown', toets)
+    document.addEventListener('keydown', toets, true)
     return () => {
       document.removeEventListener('pointerdown', buiten)
-      document.removeEventListener('keydown', toets)
+      document.removeEventListener('keydown', toets, true)
     }
   }, [open])
 

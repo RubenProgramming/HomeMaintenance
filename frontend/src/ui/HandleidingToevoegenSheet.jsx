@@ -55,7 +55,9 @@ function HandleidingToevoegenSheet({ apparaat, onToegevoegd, onSluit }) {
     >
       {({ sluit }) => (
         <form id="handleiding-form" className="velden" onSubmit={(e) => opslaan(e, sluit)}>
-          <p className="gedempt-tekst">{apparaat.name}</p>
+          <p className="gedempt-tekst">
+            Je leest hem daarna in de app, en Claude kan onderhoud, merk en specificaties van {apparaat.name} eruit halen.
+          </p>
 
           <div className="veld">
             <span className="veld__label">PDF-bestand</span>

@@ -16,7 +16,7 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 | Onderwerp | Keuze |
 |---|---|
 | Thema | **Licht (papier, crème #f4eee4)** is de basis, donker heet "espresso". Schakelaar Systeem / Licht / Donker blijft. |
-| Kleur | Elke kleur betekent één ding. Inkt (donkerbruin) voor tekst en de tabbalk, **terracotta** alleen voor knoppen, links en wat je gekozen hebt. Status: te laat = **dieprood** (hele kaart/tegel gevuld), deze week = oker, in orde = olijf, geen onderhoud = gestippelde rand + blauwgrijs. |
+| Kleur | Elke kleur betekent één ding. Inkt (donkerbruin) voor tekst en de tabbalk, **terracotta** alleen voor knoppen, links en wat je gekozen hebt. Status: te laat = **dieprood** (volle kleur alleen op de kaart met de knop Klaar; tegels en rijen krijgen een lichte tint), deze week = oker, in orde = olijf, geen onderhoud = gestippelde rand + blauwgrijs. |
 | Typografie | **Fraunces** (serif, variabel) voor titels, apparaatnamen en kaarten; **Figtree** voor de rest. Beide lokaal via npm (`@fontsource-variable/*`). Zeven groottes: 13 label, 14 bijschrift en knop, 16 tekst, 18 naam en kopje, 22 sectiekop, 28 paginatitel op mobiel, 36 hoofdcijfer. Nooit een losse `font-size`. |
 | Contrast | Alle tekst minstens 4,5:1 op elk vlak, in licht en donker. |
 | Ruimte | Stappen van 4px (`--r-*`), met `--in-kaart`, `--tussen-kaarten` en `--tussen-delen` als vaste afstanden. |
@@ -38,9 +38,10 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 |---|---|
 | Navigatie | Mobiel: **zwevende balk** (pil) onderin met Mijn huis · Mijn financiën; instellingen achter het tandwiel bovenin. Desktop: dezelfde twee in de balk bovenaan, met het tandwiel rechts. |
 | Mijn financiën | Tegels met het belangrijkste cijfer: Inkomen, Vermogen, Vaste lasten, Aangifte (Box 2 klein eronder). Doorklikken gaat van groot naar klein: Vermogen (tegel per groep) → groep (lijst) → één rekening op een eigen pagina. Werkgevers en contracten werken net zo. Het oogje verbergt alle bedragen. |
-| Mijn huis (start) | Datum, titel "Mijn huis" en één zin hoe het huis ervoor staat. Daaronder de **Klaar-kaart** (`ui/KlaarKaart.jsx`): de dringendste klus (te laat of deze week) met **Klaar** en **Later**, "1 van 3" om door te bladeren. Niets dringends: groene kaart "Alles is bij" met de volgende klus. Dan alle **apparaattegels** (`ui/HuisTegel.jsx`), gesorteerd op urgentie, met een "+ Apparaat"-tegel en onderaan een link naar het archief. |
-| Apparaatpaneel | Tik op een tegel: sheet met de volgende klus (grote Klaar-knop), handleiding en links, overige taken, "+ Taak" en door naar de apparaatpagina. |
-| Apparaatpagina | Voor logboek, gegevens en bewerken. Statuskaart in dezelfde kleurtaal als de Klaar-kaart, links als pillen, takenlijst, logboek als tijdlijn. |
+| Mijn huis (start) | Datum, titel "Mijn huis" en één zin hoe het huis ervoor staat. Daaronder de **Klaar-kaart** (`ui/KlaarKaart.jsx`): de dringendste klus (te laat of deze week) met **Klaar** en **Later**, "1 van 3" om door te bladeren. Niets dringends: groene kaart "Alles is bij" met de volgende klus. Dan alle **apparaattegels** (`ui/HuisTegel.jsx`), gesorteerd op urgentie, te laat met een lichte tint en een uitroepteken, met een "+ Apparaat"-tegel en onderaan een link naar het archief. |
+| Apparaatpaneel | Tik op een tegel: sheet met de volgende klus (`ui/KlusKaart.jsx`: Klaar, Later en een ⋯-menu), handleiding en links, overige taken, "+ Taak" en door naar de apparaatpagina. |
+| Planning | Alle taken per tijdvak. Op een telefoon staat onder de taak alleen het apparaat; ruimte en interval staan er op een breed scherm bij, en altijd in het taakoverzicht. |
+| Apparaatpagina | Bovenaan Onderhoud: de volgende klus als dezelfde `KlusKaart`, de overige taken als lijst eronder, zodat elke klus er één keer staat. Dan links en handleiding (nog geen: één regel), logboek als tijdlijn met de totale kosten, gegevens en bestanden. |
 | Archief | `/archief`: dezelfde tegels voor gearchiveerde apparaten; tik = apparaatpagina (terugzetten of definitief verwijderen). |
 | Toevoegen ("+") | Ongewijzigde flow (rondgang per ruimte of taak bij bestaand apparaat), in de nieuwe stijl. |
 
@@ -78,7 +79,6 @@ Uitkomst van het ontwerp-interview (2026-10-28). Functies en flows komen uit
 | Taken (startscherm) | Schakelaar **Binnenkort \| Alles**. Binnenkort: geen tegels, status-chips, takenrijen per urgentie (te laat / deze week / deze maand), daaronder Onvolledig. Alles: ook later en zonder datum. |
 | Taakrij | Leeg rondje vooraan = afvinken (met undo-toast). Tik op de rij = **taakoverzicht** (sheet): status, apparaat, volgende keer / hoe vaak / laatst gedaan, geschiedenis, en knoppen Afgerond · Uitstellen · Bewerken · Verwijderen. `⋯`-menu blijft als snelkoppeling. |
 | Apparaten | Rijen gegroepeerd per ruimte, live zoeken bovenaan. Per rij: naam, merk/model, rechts eerstvolgende taak of "onvolledig". |
-| Apparaatpagina | Kop met grote gekleurde tegel, ruimte en categorie als labels met icoon, acties in ⋯. Daaronder een **statuskaart**: volgende onderhoud in urgentiekleur + kerncijfers (taken, laatst, kosten). Dan Onderhoud (met "laatst …" per taak), Logboek als tijdlijn (groen vinkje = afgevinkt, amber moersleutel = los onderhoud), Gegevens (alleen ingevulde). Sectiekoppen met getint icoon en aantal. |
 | Formulieren | Desktop: paneel dat van rechts inschuift. Mobiel: sheet van onderen. |
 | Toevoegen ("+") | Eerst kiezen: **Apparaten toevoegen** (rondgang per ruimte) of **Taak toevoegen** (apparaat zoeken, dan het taakformulier). Na elk nieuw apparaat vraagt de app meteen "Welk onderhoud?" met voorstellen uit `utils/sjablonen.js`; op mobiel een bijna schermvullende sheet. |
 | Nieuwe taak | Vraagt **Laatst gedaan** (Weet ik niet / Net gedaan / Datum) in plaats van "eerste keer"; de app rekent de volgende keer uit. |

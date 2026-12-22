@@ -25,9 +25,9 @@ import { ruimteTekst } from '../utils/ruimtes'
 import { AppContext } from '../ui/appContext'
 import Kop from '../ui/Kop'
 import ApparaatTegel from '../ui/ApparaatTegel'
-import ApparaatStatus from '../ui/ApparaatStatus'
 import { iconenPerCategorie } from '../ui/categorieIconen'
 import Popmenu from '../ui/Popmenu'
+import KlusKaart from '../ui/KlusKaart'
 import TaakRij from '../ui/TaakRij'
 import TaakPanelen from '../ui/TaakPanelen'
 import ApparaatSheet from '../ui/ApparaatSheet'
@@ -41,6 +41,8 @@ import DefinitiefVerwijderenSheet from '../ui/DefinitiefVerwijderenSheet'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
 import './ApparaatDetail.css'
+
+const KORT = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' })
 
 // Eén apparaat. Wat je hier komt doen staat bovenaan: de taken.
 // Desktop: taken en logboek links, gegevens rechts. Mobiel: alles onder elkaar.
@@ -88,6 +90,9 @@ function ApparaatDetail() {
   const gearchiveerd = apparaat.archivedAt !== null
   const takenPerId = Object.fromEntries(taken.map((t) => [t._id, t]))
   const gesorteerd = [...taken].sort((a, b) => new Date(a.nextDue) - new Date(b.nextDue))
+  const overige = gearchiveerd ? gesorteerd : gesorteerd.slice(1)
+  const kosten = logs.filter((log) => log.cost != null)
+  const totaal = kosten.reduce((som, log) => som + log.cost, 0)
   // Los onderhoud heeft een eigen titel; een afvinking toont de naam van de taak
   const logTitel = (log) => log.title ?? takenPerId[log.taskId]?.title ?? 'Onderhoud'
   // Per taak de laatste keer dat hij gedaan is (logs komen nieuwste eerst)
@@ -142,7 +147,6 @@ function ApparaatDetail() {
           </>
         )}
       </Kop>
-      {!gearchiveerd && <ApparaatStatus taken={taken} logs={logsBinnen ? logs : null} />}
 
       {gearchiveerd && (
         <div className="banner">
@@ -160,24 +164,6 @@ function ApparaatDetail() {
         </div>
       )}
       {actieFout && <p className="formfout apparaat__fout">{actieFout}</p>}
-
-      {/* Handleiding e.d. bovenaan, zodat je ze meteen vindt (ook op je telefoon) */}
-      {apparaat.links?.length > 0 && (
-        <ul className="apparaat__links" aria-label="Handleiding en links">
-          {apparaat.links.map((link) => (
-            <li key={link.url}>
-              {/* Nieuw tabblad; noopener: de geopende site kan niet bij deze app */}
-              <a href={link.url} target="_blank" rel="noopener noreferrer">
-                <LinkIcon aria-hidden />
-                <span>{link.label || hostnaam(link.url)}</span>
-                <ArrowTopRightOnSquareIcon aria-hidden />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <HandleidingKaart apparaat={apparaat} taken={taken} gearchiveerd={gearchiveerd} onGewijzigd={herlaad} />
 
       <div className="apparaat">
         <div className="apparaat__hoofd">
@@ -205,21 +191,55 @@ function ApparaatDetail() {
                 </div>
               )
             ) : (
-              <div className="lijst">
-                {gesorteerd.map((taak, i) => (
-                  <TaakRij
-                    key={`${taak._id}-${taak.nextDue}`}
-                    taak={taak}
-                    index={i}
-                    opApparaat
-                    laatst={laatstPerTaak[taak._id]}
-                    uit={gearchiveerd}
+              <div className="apparaat__taken">
+                {/* De eerstvolgende klus als kaart met Klaar, de rest als lijst: elke klus staat er één keer */}
+                {!gearchiveerd && (
+                  <KlusKaart
+                    key={`${gesorteerd[0]._id}-${gesorteerd[0].nextDue}`}
+                    taak={gesorteerd[0]}
+                    apparaat={apparaat}
                     acties={acties}
+                    laatst={laatstPerTaak[gesorteerd[0]._id] && `laatst ${KORT.format(new Date(laatstPerTaak[gesorteerd[0]._id]))}`}
                   />
-                ))}
+                )}
+                {overige.length > 0 && (
+                  <div className="lijst">
+                    {overige.map((taak, i) => (
+                      <TaakRij
+                        key={`${taak._id}-${taak.nextDue}`}
+                        taak={taak}
+                        index={i}
+                        opApparaat
+                        laatst={laatstPerTaak[taak._id]}
+                        uit={gearchiveerd}
+                        acties={acties}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </section>
+
+          <div className="apparaat__naslag">
+            {/* Handleiding en links direct onder het onderhoud: die heb je nodig bij de klus zelf */}
+            {apparaat.links?.length > 0 && (
+              <ul className="apparaat__links" aria-label="Handleiding en links">
+                {apparaat.links.map((link) => (
+                  <li key={link.url}>
+                    {/* Nieuw tabblad; noopener: de geopende site kan niet bij deze app */}
+                    <a href={link.url} target="_blank" rel="noopener noreferrer">
+                      <LinkIcon aria-hidden />
+                      <span>{link.label || hostnaam(link.url)}</span>
+                      <ArrowTopRightOnSquareIcon aria-hidden />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <HandleidingKaart apparaat={apparaat} taken={taken} gearchiveerd={gearchiveerd} onGewijzigd={herlaad} />
+          </div>
 
           <section className="sectie" aria-labelledby="kop-logboek">
             <div className="sectie__kop">
@@ -235,6 +255,7 @@ function ApparaatDetail() {
                 </button>
               )}
             </div>
+            {kosten.length > 0 && <p className="logboek__totaal cijfers">{euro(totaal, { rond: totaal % 100 === 0 })} aan kosten in totaal</p>}
             {!logsBinnen ? null : logs.length === 0 ? (
               <p className="sectie__leeg">Nog niets uitgevoerd.</p>
             ) : (
