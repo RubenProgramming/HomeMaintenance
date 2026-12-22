@@ -1,11 +1,10 @@
 import { euro } from '../utils/geld'
 import { useContext, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import {
   ArchiveBoxIcon,
   ArrowUturnLeftIcon,
   CheckIcon,
-  ChevronLeftIcon,
   ClockIcon,
   InformationCircleIcon,
   LinkIcon,
@@ -77,15 +76,10 @@ function ApparaatDetail() {
 
   // Terug naar waar je vandaan kwam: Mijn huis, of het archief bij een gearchiveerd apparaat
   const uitArchief = Boolean(data?.apparaat.archivedAt)
-  const terug = (
-    <Link to={uitArchief ? '/archief' : '/'} className="terug">
-      <ChevronLeftIcon aria-hidden />
-      {uitArchief ? 'Archief' : 'Mijn huis'}
-    </Link>
-  )
+  const terug = uitArchief ? ['/archief', 'Archief'] : ['/', 'Mijn huis']
 
-  if (fout && !geladen) return <>{terug}<Kop titel="Apparaat" /><LijstFout melding={fout} opnieuw={herlaad} /></>
-  if (!data) return <>{terug}<Kop titel=" " />{traag && <LijstLaden rijen={3} />}</>
+  if (fout && !geladen) return <><Kop titel="Apparaat" terug={terug} /><LijstFout melding={fout} opnieuw={herlaad} /></>
+  if (!data) return <><Kop titel=" " terug={terug} />{traag && <LijstLaden rijen={3} />}</>
 
   const { apparaat, taken, categorieen } = data
   const logs = data.logs ?? [] // null: nog onderweg (zie vanMijnHuis)
@@ -120,11 +114,10 @@ function ApparaatDetail() {
 
   return (
     <>
-      {terug}
       <Kop
         voor={<ApparaatTegel groot icoon={icoon} categorie={apparaat.category} naam={apparaat.name} />}
         titel={apparaat.name}
-        zonderInstellingen
+        terug={terug}
         onder={
           <span className="apparaat__labels">
             <span><MapPinIcon aria-hidden />{ruimteTekst(apparaat)}</span>

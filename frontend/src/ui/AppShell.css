@@ -6,7 +6,7 @@
 .shell__inhoud {
   max-width: var(--inhoud-max);
   margin: 0 auto;
-  padding: var(--r-8) var(--r-8) var(--r-10);
+  padding: var(--r-5) var(--r-8) var(--r-10);
 }
 
 /* ---------- Balk (desktop) ---------- */
@@ -62,7 +62,7 @@
 @media (max-width: 767px) {
   .balk { display: none; }
   .shell__inhoud {
-    padding: calc(var(--r-5) + env(safe-area-inset-top)) var(--r-4)
+    padding: calc(var(--r-2) + env(safe-area-inset-top)) var(--r-4)
       calc(var(--tabbalk-hoogte) + env(safe-area-inset-bottom) + var(--r-8));
   }
 

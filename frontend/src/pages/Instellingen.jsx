@@ -1,6 +1,5 @@
 import { useContext } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ChevronLeftIcon } from '@heroicons/react/24/outline'
 import { BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, WalletIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { ThemaContext } from '../ui/themaContext'
@@ -16,6 +15,9 @@ const THEMAS = [
   { waarde: 'donker', label: 'Donker', icoon: MoonIcon },
 ]
 
+// Kwam je van een beginpagina, dan staat die naam bij terug
+const NAMEN = { '/': 'Mijn huis', '/financien': 'Mijn financiën' }
+
 // Instellingen: thema, en de lijsten met ruimtes en categorieën.
 // Hernoemen past de apparaten mee aan; verwijderen verplaatst ze eerst.
 function Instellingen() {
@@ -25,11 +27,7 @@ function Instellingen() {
 
   return (
     <>
-      <Link to={van} className="terug alleen-mobiel">
-        <ChevronLeftIcon aria-hidden />
-        {van.startsWith('/financien') ? 'Mijn financiën' : 'Mijn huis'}
-      </Link>
-      <Kop titel="Instellingen" />
+      <Kop titel="Instellingen" terug={[van, NAMEN[van] ?? 'Terug']} />
 
       <section className="instelling" aria-labelledby="kop-weergave">
         <div className="instelling__uitleg">

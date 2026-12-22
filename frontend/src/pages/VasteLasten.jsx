@@ -97,7 +97,7 @@ function VasteLasten() {
         </section>
       ) : (
         <>
-          <GrootBedrag bedrag={euro(perMaand)}>per maand, {euro(perMaand * 12, { rond: true })} per jaar</GrootBedrag>
+          <GrootBedrag bedrag={euro(perMaand, { rond: true })}>per maand, {euro(perMaand * 12, { rond: true })} per jaar</GrootBedrag>
           {letOp.length > 0 && weergave !== 'letop' && (
             <button type="button" className="fin-letop" onClick={() => kies('letop')}>
               <span>{letOp.length === 1 ? `${letOp[0].contract.name} vraagt aandacht` : `${letOp.length} contracten vragen aandacht`}</span>

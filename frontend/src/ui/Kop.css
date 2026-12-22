@@ -1,31 +1,29 @@
-.kop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--r-4);
-  margin-bottom: var(--tussen-delen);
-}
+/* Paginakop: balk (terug of datum, oogje, tandwiel) met daaronder de titelregel. Op elke pagina
+   staat alles op dezelfde hoogte, ook als er rechts geen knop is. */
+.kop { margin-bottom: var(--tussen-delen); }
+.kop__balk { display: flex; align-items: center; justify-content: space-between; min-height: var(--tikdoel); }
+.kop__boven { display: block; color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); font-weight: var(--gewicht-medium); }
+.kop__boven::first-letter { text-transform: uppercase; }
+/* Het icoon staat recht boven de rand van de knop eronder; het tikvlak steekt iets uit */
+.kop__knoppen { display: flex; margin-right: calc(-1 * var(--r-3)); }
+
+.kop__regel { display: flex; align-items: flex-start; gap: var(--r-4); min-height: 44px; }
 .kop__tekst { flex: 1; min-width: 0; }
-.kop__boven {
-  margin-bottom: var(--r-0);
-  color: var(--kl-tekst-zwak);
-  font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-medium);
-}
 .kop__titel {
   margin: 0;
+  padding-block: 2px; /* titel op halve hoogte van de knop ernaast, met of zonder regel eronder */
   font-size: var(--tekst-3xl);
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
 .kop__onder {
-  margin-top: var(--r-1);
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-md);
 }
-.kop__acties { display: flex; align-items: center; gap: var(--r-2); flex: none; align-self: flex-start; }
+.kop__acties { display: flex; align-items: center; gap: var(--r-2); flex: none; }
 
 @media (max-width: 767px) {
   .kop { margin-bottom: var(--r-5); }
-  .kop__titel { font-size: var(--tekst-2xl); }
+  .kop__titel { padding-block: 6px; font-size: var(--tekst-2xl); }
+  .kop__onder { margin-top: -2px; }
 }

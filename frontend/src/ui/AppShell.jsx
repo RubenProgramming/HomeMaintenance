@@ -76,7 +76,7 @@ function AppShell() {
                     {label}
                   </Link>
                 ))}
-                <Link to="/instellingen" className="balk__item" aria-current={pathname === '/instellingen' ? 'page' : undefined} aria-label="Instellingen" title="Instellingen">
+                <Link to="/instellingen" state={{ van: pathname }} replace={pathname === '/instellingen'} className="balk__item" aria-current={pathname === '/instellingen' ? 'page' : undefined} aria-label="Instellingen" title="Instellingen">
                   <Cog6ToothIcon aria-hidden />
                 </Link>
               </nav>
@@ -89,7 +89,7 @@ function AppShell() {
 
           <nav className="tabbalk" aria-label="Hoofdmenu">
             {MENU.map(({ naar, label, icoon: Icoon, hoort }) => (
-              <Link key={naar} to={naar} className="tabbalk__item" aria-current={hoort(pathname) ? 'page' : undefined}>
+              <Link key={naar} to={naar} replace={pathname === naar} onClick={() => pathname === naar && window.scrollTo({ top: 0, behavior: 'smooth' })} className="tabbalk__item" aria-current={hoort(pathname) ? 'page' : undefined}>
                 <Icoon aria-hidden />
                 {label}
               </Link>
