@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { ArchiveBoxIcon, ArrowUturnLeftIcon, DocumentArrowUpIcon, DocumentTextIcon, PencilSquareIcon, PlusIcon, SparklesIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
+import { ArchiveBoxIcon, ArrowUturnLeftIcon, DocumentArrowUpIcon, DocumentTextIcon, PlusIcon, SparklesIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import {
   addContractDocument,
   beeindigContract,
@@ -14,6 +14,8 @@ import { formatDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { BELASTING_SOORTEN } from '../utils/belasting'
 import { PER, SOORTEN, aandacht, euro, loopt, looptijdTekst, naarCenten, opgezegdPer, procent, termijn } from '../utils/geld'
 import DetailPagina from './DetailPagina'
+import { GrootBedrag } from './FinTegel'
+import Gegevens from './Gegevens'
 import FormVoet from './FormVoet'
 import Sheet from './Sheet'
 import VerwijderSheet from './VerwijderSheet'
@@ -42,7 +44,6 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   const beeindigd = !loopt(contract)
   const opgezegd = opgezegdPer(contract) // opgezegd, maar loopt nog tot die datum
   const [beeindigen, setBeeindigen] = useState(false)
-  const meta = [SOORTEN[contract.kind].label, contract.provider, contract.category].filter(Boolean).join(' · ')
 
   async function doe(actie, tekst) {
     setFout(null)
@@ -90,6 +91,8 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   }
 
   const gegevens = [
+    ['Aanbieder', contract.provider],
+    ['Soort', [SOORTEN[contract.kind].label, contract.category].filter(Boolean).join(', ')],
     ['Van rekening', rekening ? `${rekening.name}${rekening.last4 ? ` · •••• ${rekening.last4}` : ''}` : 'Niet gekozen'],
     ['Nummer', contract.reference],
     ['Looptijd', looptijdTekst(contract)],
@@ -111,7 +114,8 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
           ['Opzegtermijn', termijn(contract.noticeEvery, contract.noticeUnit)],
           ['Uiterlijk opzeggen', contract.cancelBy && contract.renewal !== 'monthly' && formatDatum(contract.cancelBy)],
         ]),
-  ].filter(([, waarde]) => waarde)
+    ['Notities', contract.notes],
+  ]
 
   // Welke regel nu geldt (de backend kiest hem, zie lasten.huidige_prijs)
   const nuIndex = contract.prices.findIndex((p) => p.since === prijs?.since && p.amount === prijs?.amount && p.per === prijs?.per)
@@ -124,21 +128,37 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
 
   return (
     <>
-      <DetailPagina titel={contract.name} terug={terug}>
+      <DetailPagina
+        titel={contract.name}
+        terug={terug}
+        onBewerk={beeindigd ? undefined : () => onBewerk()}
+        acties={({ sluit }) => beeindigd
+          ? [
+              {
+                label: 'Terugzetten',
+                icoon: ArrowUturnLeftIcon,
+                onKies: () => doe(async () => {
+                  await herstelContract(contract._id)
+                  sluit(`${contract.name} loopt weer`)
+                }),
+              },
+              { label: 'Definitief verwijderen…', icoon: TrashIcon, onKies: () => setWeg('contract') },
+            ]
+          : [
+              { label: opgezegd ? 'Datum aanpassen…' : 'Opgezegd of beëindigd…', icoon: ArchiveBoxIcon, onKies: () => setBeeindigen(true) },
+              opgezegd && {
+                label: 'Toch niet opgezegd',
+                icoon: ArrowUturnLeftIcon,
+                onKies: () => doe(() => herstelContract(contract._id), `${contract.name} loopt weer door`),
+              },
+            ]}
+      >
         {({ sluit }) => (
           <div className="contract">
-            {meta && <p className="contract__meta">{meta}</p>}
-
-            <section className="contract__bedrag">
-              <span className="contract__bedrag-groot serif cijfers">{euro(prijs?.amount)}</span>
-              <span className="contract__bedrag-per">{prijs && PER[prijs.per].label}</span>
-              {prijs && prijs.per !== 'month' && (
-                <span className="contract__bedrag-maand cijfers">Dat is {euro(contract.monthly)} per maand</span>
-              )}
-              {prijs && prijs.per === 'month' && (
-                <span className="contract__bedrag-maand cijfers">{euro(prijs.amount * 12)} per jaar</span>
-              )}
-            </section>
+            <GrootBedrag bedrag={euro(prijs?.amount, { rond: prijs?.amount % 100 === 0 })}>
+              {prijs && PER[prijs.per].label}
+              {prijs && `, ${prijs.per === 'month' ? `${euro(prijs.amount * 12, { rond: true })} per jaar` : `dat is ${euro(contract.monthly)} per maand`}`}
+            </GrootBedrag>
 
             {beeindigd && <p className="contract__let-op contract__let-op--stil">Beëindigd per {formatDatum(contract.archivedAt)}. Telt niet meer mee in je vaste lasten.</p>}
             {opgezegd && (
@@ -147,21 +167,15 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
               </p>
             )}
             {let_op && (
-              <p className={`contract__let-op contract__let-op--${let_op.toon}`}>
+              <div className={`contract__let-op contract__let-op--${let_op.toon}`}>
                 <strong>{let_op.tekst}</strong>
                 {let_op.tekst !== 'Afgelopen' && <> · uiterlijk {formatDatum(let_op.datum)}</>}
                 {let_op.tekst === 'Afgelopen' && <> op {formatDatum(let_op.datum)}. Opgezegd of verlengd? Pas de einddatum aan of beëindig het contract.</>}
-              </p>
+                <button type="button" className="btn" onClick={() => setBeeindigen(true)}>Ik heb opgezegd</button>
+              </div>
             )}
 
-            <dl className="contract__gegevens">
-              {gegevens.map(([label, waarde]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{waarde}</dd>
-                </div>
-              ))}
-            </dl>
+            <Gegevens rijen={gegevens} />
 
             <section aria-labelledby="kop-bedragen">
               <div className="contract__kop">
@@ -196,7 +210,15 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
             </section>
 
             <section aria-labelledby="kop-document">
-              <h3 id="kop-document" className="contract__kop">Document</h3>
+              <div className="contract__kop">
+                <h3 id="kop-document">Document</h3>
+                {!doc && (
+                  <button type="button" className="btn btn--stil" onClick={() => kiezer.current?.click()} disabled={docBezig !== null}>
+                    <DocumentArrowUpIcon aria-hidden />
+                    {docBezig === 'upload' ? 'Bewaren…' : 'Toevoegen'}
+                  </button>
+                )}
+              </div>
               <input ref={kiezer} type="file" accept="application/pdf,.pdf" hidden onChange={kiesDocument} />
               {doc ? (
                 <div className="contract__document">
@@ -228,60 +250,12 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
                   />
                 </div>
               ) : (
-                <button type="button" className="btn contract__document-nieuw" onClick={() => kiezer.current?.click()} disabled={docBezig !== null}>
-                  <DocumentArrowUpIcon aria-hidden />
-                  {docBezig === 'upload' ? 'Bewaren…' : 'Polis of contract toevoegen (PDF)'}
-                </button>
+                <p className="loon__leeg">De polis of het contract als PDF. Claude kan de gegevens eruit halen.</p>
               )}
             </section>
 
-            {contract.notes && (
-              <section>
-                <h3 className="contract__kop">Notities</h3>
-                <p className="contract__notities">{contract.notes}</p>
-              </section>
-            )}
-
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
-            <div className="contract__acties">
-              {beeindigd ? (
-                <>
-                  <button type="button" className="btn" onClick={() => doe(async () => {
-                    await herstelContract(contract._id)
-                    sluit(`${contract.name} loopt weer`)
-                  })}>
-                    <ArrowUturnLeftIcon aria-hidden />
-                    Terugzetten
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--weg"
-                    onClick={() => setWeg('contract')}
-                  >
-                    <TrashIcon aria-hidden />
-                    Definitief verwijderen
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className="btn" onClick={() => onBewerk()}>
-                    <PencilSquareIcon aria-hidden />
-                    Bewerken
-                  </button>
-                  <button type="button" className="btn btn--stil" onClick={() => setBeeindigen(true)}>
-                    <ArchiveBoxIcon aria-hidden />
-                    {opgezegd ? 'Datum aanpassen' : 'Opgezegd of beëindigd'}
-                  </button>
-                  {opgezegd && (
-                    <button type="button" className="btn btn--stil" onClick={() => doe(() => herstelContract(contract._id), `${contract.name} loopt weer door`)}>
-                      <ArrowUturnLeftIcon aria-hidden />
-                      Toch niet opgezegd
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
             {weg === 'document' && (
               <VerwijderSheet
                 titel="Document verwijderen?"

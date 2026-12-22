@@ -13,6 +13,7 @@ import FinKop from '../ui/FinKop'
 import Kopieer from '../ui/Kopieer'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import MeerDetails from '../ui/MeerDetails'
+import Voortgang from '../ui/Voortgang'
 import Melding from '../ui/Melding'
 import Rij, { GroepKop } from '../ui/Rij'
 import PostSheet from '../ui/PostSheet'
@@ -67,12 +68,16 @@ function Invullijst() {
       ) : (
         <>
           <div className="invul__stand">
-            <strong>{mist.length === 0 ? 'Alles op deze lijst is ingevuld' : `${klaar} van ${totaal} vakken ingevuld`}</strong>
+            {mist.length === 0 ? <strong>Alles op deze lijst is ingevuld</strong> : <Voortgang klaar={klaar} totaal={totaal} wat="vakken ingevuld" />}
             <span>
               {verzamelJaar(jaar)
                 ? `${jaar} loopt nog: de aangifte doe je vanaf 1 maart ${jaar + 1}.`
                 : 'Leg deze lijst naast de aangifte en tik op een bedrag om het te kopiëren.'}
             </span>
+            {/* Zo hoef je niet te zoeken waar nog iets moet */}
+            {mist.length > 0 && (
+              <button type="button" className="btn invul__volgende" onClick={() => vulIn(mist[0])}>Volgende invullen: {mist[0].label.toLowerCase()}</button>
+            )}
             {!verzamelJaar(jaar) && (
               <a href="https://www.belastingdienst.nl/mijn" target="_blank" rel="noopener noreferrer">
                 Naar Mijn Belastingdienst <ArrowTopRightOnSquareIcon aria-hidden />

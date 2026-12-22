@@ -14,7 +14,8 @@
 .groep:last-child .belasting__voet:last-child { border-radius: 0 0 var(--hoek-groot) var(--hoek-groot); }
 .belasting__let-op { margin: 0; padding: var(--r-2) var(--r-4); border-top: var(--rand); color: var(--kl-amber); font-size: var(--tekst-sm); }
 
-.belasting__download { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-1); margin-top: var(--r-6); font-size: var(--tekst-sm); }
+.belasting__hint { margin: calc(-1 * var(--r-1)) 0 var(--r-2); color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.belasting__download { display: flex; align-items: center; gap: var(--r-1); margin-top: var(--r-6); font-size: var(--tekst-sm); }
 .belasting__download .btn { text-decoration: none; }
 
 .belasting__starters { display: flex; flex-direction: column; gap: var(--r-2); margin-bottom: var(--r-2); }

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ArrowsPointingInIcon, ChevronRightIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
+import { ArrowsPointingInIcon, ChevronRightIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { deleteRekening, deleteStand, getPosten, voegRekeningSamen, zetStand } from '../api'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
 import { bedragUitForm, nieuwsteEerst, REKENING_SOORTEN } from '../utils/vermogen'
+import { GrootBedrag } from './FinTegel'
+import Gegevens from './Gegevens'
 import GeldVeld from './GeldVeld'
 import KleinFormulier from './KleinFormulier'
 import PostSheet from './PostSheet'
@@ -32,7 +34,7 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
     ['Vaste lasten', contracten > 0 && `${contracten} ${contracten === 1 ? 'contract' : 'contracten'} van deze rekening`],
     [soort.einde, rekening.closedAt && formatDatum(rekening.closedAt)],
     ['Notities', rekening.notes],
-  ].filter(([, waarde]) => waarde)
+  ]
 
   async function doe(actie, tekst) {
     setFout(null)
@@ -63,16 +65,20 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
 
   return (
     <>
-      <DetailPagina titel={rekening.name} terug={terug}>
+      <DetailPagina
+        titel={rekening.name}
+        terug={terug}
+        onBewerk={() => setSheet('bewerk')}
+        acties={() => [
+          kandidaten.length > 0 && { label: 'Samenvoegen…', icoon: ArrowsPointingInIcon, onKies: () => setSheet('samen') },
+          { label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg(true) },
+        ]}
+      >
         {({ sluit }) => (
           <div className="contract">
-            <section className="contract__bedrag">
-              <span className="contract__bedrag-groot serif cijfers">{rekening.current ? euro(rekening.current.amount) : '–'}</span>
-              <span className="contract__bedrag-per">{soort.label.toLowerCase()}</span>
-              <span className="contract__bedrag-maand">
-                {rekening.current ? `Stand van ${formatDatum(rekening.current.date)}` : 'Nog geen stand ingevuld'}
-              </span>
-            </section>
+            <GrootBedrag bedrag={rekening.current ? euro(rekening.current.amount, { rond: rekening.current.amount % 100 === 0 }) : '–'}>
+              {soort.label}, {rekening.current ? `stand van ${formatDatum(rekening.current.date)}` : 'nog geen stand ingevuld'}
+            </GrootBedrag>
             <button type="button" className="btn btn--primair" onClick={() => setSheet('stand')}>Stand bijwerken</button>
 
             {rekening.years.length > 0 && (
@@ -123,34 +129,9 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
               </section>
             )}
 
-            {gegevens.length > 0 && (
-              <dl className="contract__gegevens">
-                {gegevens.map(([label, waarde]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{waarde}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            <Gegevens rijen={gegevens} />
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
-            <div className="contract__acties">
-              <button type="button" className="btn" onClick={() => setSheet('bewerk')}>
-                <PencilSquareIcon aria-hidden />
-                Bewerken
-              </button>
-              {kandidaten.length > 0 && (
-                <button type="button" className="btn btn--stil" onClick={() => setSheet('samen')}>
-                  <ArrowsPointingInIcon aria-hidden />
-                  Samenvoegen
-                </button>
-              )}
-              <button type="button" className="btn btn--weg" onClick={() => setWeg(true)}>
-                <TrashIcon aria-hidden />
-                Verwijderen
-              </button>
-            </div>
             {weg && (
               <VerwijderSheet
                 titel={`${soort.label} verwijderen?`}

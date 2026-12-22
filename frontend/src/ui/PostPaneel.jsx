@@ -15,6 +15,7 @@ import { addPostDocument, deletePost, deletePostDocument, getPostDocumentPdf, le
 import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
 import { ACCEPTEER, AKTE, BELASTING_SOORTEN, BOX3_TYPES, BOX3_VELDEN, INKOMEN_TYPES, loonVerschil, STATUS, ZZP_VORM, box3Label, box3Type, inkomenType, isAfbeelding, voorbereiden, zzpStukken, zzpWinst } from '../utils/belasting'
+import { GrootBedrag } from './FinTegel'
 import Sheet from './Sheet'
 import VerwijderSheet from './VerwijderSheet'
 import Popmenu from './Popmenu'
@@ -35,7 +36,6 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
   const [open, setOpen] = useState(null) // document dat je bekijkt
   const kiezer = useRef(null)
   const soort = BELASTING_SOORTEN[post.kind]
-  const meta = [soort.label, post.counterparty, `belastingjaar ${post.year}`].filter(Boolean).join(' · ')
 
   async function doe(actie, tekst) {
     setFout(null)
@@ -86,7 +86,9 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
     ? [gift.deedStart && `vanaf ${formatDatum(gift.deedStart)}`, gift.deedYears && `${gift.deedYears} jaar`].filter(Boolean).join(', ')
     : null
   const gegevens = [
-    ['Status', STATUS[post.status]],
+    ['Onderdeel', soort.label],
+    // Nog niet binnen of niet nodig staat al in de melding bovenaan
+    ['Status', post.status === 'received' && STATUS[post.status]],
     ['Type', type ? BOX3_TYPES[type].label : inkomen && INKOMEN_TYPES[inkomen].label],
     ['Van', post.counterparty],
     [type === 'debt' ? 'Kenmerk' : 'Rekening', post.box3?.accountNumber],
@@ -107,95 +109,32 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
     ['Looptijd', post.periodic ? looptijd : null],
     ['Datum', post.date && formatDatum(post.date)],
     ['Elk jaar', post.recurring ? 'Ja, staat volgend jaar weer klaar' : null],
+    ['Notities', post.notes],
   ].filter(([, waarde]) => waarde)
+
+  const bedrag = zzp ? winst : post.amount
+  const wat = zzp
+    ? `${winst < 0 ? 'verlies' : 'winst'} in ${post.year}`
+    : type
+      ? `${BOX3_TYPES[type].bedrag.toLowerCase()} ${post.year}`
+      : loon
+        ? `fiscaal loon in ${post.year}`
+        : `in ${post.year}`
+  const melding = watNogMoet({ post, ontbreekt })
 
   return (
     <>
       <Sheet titel={post.title} onSluit={onSluit} focusVeld={false}>
         {({ sluit }) => (
           <div className="contract">
-            <p className="contract__meta">{meta}</p>
+            <div>
+              <GrootBedrag bedrag={bedrag == null ? '–' : euro(Math.abs(bedrag))}>
+                {wat}{bedrag == null && ', nog niet ingevuld'}
+              </GrootBedrag>
+              <Herkomst post={post} onBerekend={() => doe(() => updatePost(post._id, { amount: null }), 'Weer het berekende bedrag')} />
+            </div>
 
-            <section className="contract__bedrag" aria-label="Bedrag">
-              <span className="contract__bedrag-groot serif cijfers">
-                {zzp ? (winst != null ? euro(Math.abs(winst)) : '–') : post.amount != null ? euro(post.amount) : '–'}
-              </span>
-              <span className="contract__bedrag-per">
-                {zzp
-                  ? winst == null ? 'omzet en kosten nog invullen' : winst < 0 ? `verlies ${post.year}` : `winst ${post.year}`
-                  : <>
-                      {type ? `${BOX3_TYPES[type].bedrag.toLowerCase()} ${post.year}` : loon ? `fiscaal loon ${post.year}` : ''}
-                      {post.amount == null && `${type || loon ? ': ' : ''}nog niet ingevuld`}
-                    </>}
-              </span>
-            </section>
-
-            {post.status === 'expected' && (
-              <p className="contract__let-op contract__let-op--amber">
-                <strong>Nog niet binnen.</strong> Voeg het document toe zodra je het hebt. {soort.hint}
-              </p>
-            )}
-            {post.expectedAmount != null && <LoonVergelijk post={post} />}
-            {post.calculatedBusiness && (
-              <p className="contract__let-op contract__let-op--stil">
-                {post.amountOverride ? (
-                  <>
-                    Je vulde hier zelf cijfers in. Bij <Link to={`/financien/inkomen/zzp/${post.businessId}?jaar=${post.year}`}>Inkomen</Link> staat{' '}
-                    {euro(post.calculatedBusiness.revenue)} omzet en {euro(post.calculatedBusiness.costs)} kosten.
-                  </>
-                ) : (
-                  <>
-                    Opgeteld uit je ontvangsten en kosten bij <Link to={`/financien/inkomen/zzp/${post.businessId}?jaar=${post.year}`}>Inkomen</Link>.
-                  </>
-                )}
-              </p>
-            )}
-            {post.linked && !post.amountOverride && (
-              <p className="contract__let-op contract__let-op--stil">
-                Uit <Link to="/financien/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
-                {post.year >= new Date().getFullYear() ? ' (verwacht, tot het eind van het jaar)' : ''} en rekent vanzelf mee.
-                Wijkt de jaaropgave af? Vul dat bedrag in via Bewerken.
-              </p>
-            )}
-            {post.linked && post.amountOverride && (
-              <div className="contract__let-op contract__let-op--stil post__eigen-bedrag">
-                <p>
-                  Bedrag van de jaaropgave. Volgens <Link to="/financien/lasten">Vaste lasten</Link> is het{' '}
-                  <strong className="cijfers">{euro(post.calculatedAmount)}</strong>
-                  {post.calculatedAmount != null && post.amount != null && (
-                    <>
-                      ; de jaaropgave is{' '}
-                      {post.amount > post.calculatedAmount ? `${euro(post.amount - post.calculatedAmount)} hoger` : `${euro(post.calculatedAmount - post.amount)} lager`}
-                    </>
-                  )}
-                  .
-                </p>
-                <button
-                  type="button"
-                  className="btn btn--stil"
-                  onClick={() => doe(() => updatePost(post._id, { amount: null }), 'Weer het berekende bedrag')}
-                >
-                  <ArrowPathIcon aria-hidden />
-                  Berekend bedrag gebruiken
-                </button>
-              </div>
-            )}
-            {gift?.anbi === false && (
-              <p className="contract__let-op contract__let-op--amber">Geen ANBI: deze gift telt niet mee voor de aftrek.</p>
-            )}
-            {post.periodic && gift && !gift.deedNumber && (
-              <p className="contract__let-op contract__let-op--stil">
-                Bij een periodieke gift vraagt de aangifte het transactienummer van de akte. Vul het in via Bewerken.
-              </p>
-            )}
-            {zzp && post.status !== 'skipped' && ontbreekt.length > 0 && (
-              <p className="contract__let-op contract__let-op--stil">
-                <strong>Nog nodig:</strong> {ontbreekt.map((s) => s.label.toLowerCase()).join(', ')}.
-              </p>
-            )}
-            {post.status === 'skipped' && (
-              <p className="contract__let-op contract__let-op--stil">Dit jaar niet nodig. Telt niet mee in je lijst.</p>
-            )}
+            {melding && <p className={`contract__let-op contract__let-op--${melding.toon}`}>{melding.tekst}</p>}
 
             <dl className="contract__gegevens">
               {gegevens.map(([label, waarde]) => (
@@ -216,7 +155,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
               </div>
               <input ref={kiezer} type="file" accept={ACCEPTEER} multiple hidden onChange={kiesBestanden} />
               {post.documents.length === 0 ? (
-                <p className="zwak-tekst post__geen">Nog geen documenten. Een PDF of een foto (bijvoorbeeld van een bevestigingsmail) kan allebei.</p>
+                <p className="zwak-tekst post__geen">{soort.hint} Een PDF of een foto kan allebei.</p>
               ) : (
                 <ul className="post__documenten">
                   {post.documents.map((d) => {
@@ -255,13 +194,6 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                 </ul>
               )}
             </section>
-
-            {post.notes && (
-              <section aria-labelledby="kop-notities">
-                <h3 id="kop-notities" className="contract__kop">Notities</h3>
-                <p className="contract__notities">{post.notes}</p>
-              </section>
-            )}
 
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
@@ -346,19 +278,60 @@ function nietTerug(post) {
   return null
 }
 
-// De jaaropgave naast wat we op grond van je contract verwachtten. Een klein verschil (tot 1%) is afronding.
-function LoonVergelijk({ post }) {
-  const verschil = loonVerschil(post)
-  if (post.amount == null) {
-    return <p className="contract__let-op contract__let-op--stil">Volgens je contract verwacht: ongeveer <strong className="cijfers">{euro(post.expectedAmount, { rond: true })}</strong> fiscaal loon.</p>
+// Eén melding bovenaan: wat het belangrijkste is om nu te weten of te doen. Nooit meer dan één tegelijk.
+function watNogMoet({ post, ontbreekt }) {
+  const gift = post.kind === 'gift' ? (post.gift ?? {}) : null
+  if (post.status === 'skipped') return { toon: 'stil', tekst: 'Dit jaar niet nodig. Telt niet mee in je lijst.' }
+  if (gift?.anbi === false) return { toon: 'amber', tekst: 'Geen ANBI: deze gift telt niet mee voor de aftrek.' }
+  const verschil = post.amount == null ? null : loonVerschil(post)
+  if (verschil) {
+    return {
+      toon: 'amber',
+      tekst: (
+        <>
+          Dit is {euro(Math.abs(verschil), { rond: true })} {verschil > 0 ? 'hoger' : 'lager'} dan verwacht ({euro(post.expectedAmount, { rond: true })}).
+          Voor de aangifte telt de jaaropgave. Controleer bij <Link to={`/financien/inkomen?jaar=${post.year}`}>Inkomen</Link> of je bonussen, pensioenpremie en ingangsdatums kloppen.
+        </>
+      ),
+    }
   }
-  if (!verschil) return <p className="contract__let-op contract__let-op--stil">Klopt met wat je volgens je contract zou verdienen.</p>
-  return (
-    <p className="contract__let-op contract__let-op--amber">
-      Dit is {euro(Math.abs(verschil), { rond: true })} {verschil > 0 ? 'hoger' : 'lager'} dan verwacht ({euro(post.expectedAmount, { rond: true })}).
-      Voor de aangifte telt de jaaropgave. Controleer bij <Link to={`/financien/inkomen?jaar=${post.year}`}>Inkomen</Link> of je bonussen, pensioenpremie en ingangsdatums kloppen.
-    </p>
-  )
+  if (ontbreekt.length > 0) return { toon: 'amber', tekst: <><strong>Nog nodig:</strong> {ontbreekt.map((s) => s.label.toLowerCase()).join(', ')}.</> }
+  if (post.status === 'expected') return { toon: 'amber', tekst: <><strong>Nog niet binnen.</strong> Voeg het document toe zodra je het hebt.</> }
+  if (gift && post.periodic && !gift.deedNumber) {
+    return { toon: 'amber', tekst: <><strong>Nog nodig:</strong> het transactienummer van de akte. Vul het in via Bewerken.</> }
+  }
+  return null
+}
+
+// Waar het bedrag vandaan komt, als gewone regel eronder: uitleg, geen melding.
+// onBerekend: terug naar het bedrag dat de app zelf uitrekent (bij een contract uit Vaste lasten)
+function Herkomst({ post, onBerekend }) {
+  let tekst = null
+  if (post.calculatedBusiness) {
+    const inkomen = <Link to={`/financien/inkomen/zzp/${post.businessId}?jaar=${post.year}`}>Inkomen</Link>
+    tekst = post.amountOverride
+      ? <>Zelf ingevuld. Bij {inkomen} staat {euro(post.calculatedBusiness.revenue)} omzet en {euro(post.calculatedBusiness.costs)} kosten.</>
+      : <>Opgeteld uit je ontvangsten en kosten bij {inkomen}.</>
+  } else if (post.linked && post.amountOverride) {
+    tekst = (
+      <>
+        Bedrag van de jaaropgave. Volgens <Link to="/financien/lasten">Vaste lasten</Link> is het {euro(post.calculatedAmount)}.{' '}
+        <button type="button" className="link-knop" onClick={onBerekend}>Dat bedrag gebruiken</button>
+      </>
+    )
+  } else if (post.linked) {
+    tekst = (
+      <>
+        Uit <Link to="/financien/lasten">Vaste lasten</Link>
+        {post.year >= new Date().getFullYear() && ', verwacht tot het eind van het jaar'}. Wijkt de jaaropgave af, vul dat bedrag dan in via Bewerken.
+      </>
+    )
+  } else if (post.expectedAmount != null && post.amount == null) {
+    tekst = <>Volgens je contract wordt het ongeveer {euro(post.expectedAmount, { rond: true })}.</>
+  } else if (post.expectedAmount != null && !loonVerschil(post)) {
+    tekst = 'Klopt met wat je volgens je contract zou verdienen.'
+  }
+  return tekst && <p className="post__herkomst cijfers">{tekst}</p>
 }
 
 export default PostPaneel

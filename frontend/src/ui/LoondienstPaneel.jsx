@@ -5,6 +5,8 @@ import { addLoonDocument, deleteBaan, deleteLoonContract, getLoonDocumentPdf, up
 import { dagenTot, euro, naarCenten } from '../utils/geld'
 import { formatDatum, naarInputDatum, vanInputDatum } from '../utils/datum'
 import { betaaldIn, loonTekst, LOON_PER, MAANDEN } from '../utils/loon'
+import { GrootBedrag } from './FinTegel'
+import Gegevens from './Gegevens'
 import GeldVeld from './GeldVeld'
 import KleinFormulier from './KleinFormulier'
 import LoondienstSheet from './LoondienstSheet'
@@ -80,16 +82,17 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
 
   return (
     <>
-      <DetailPagina titel={baan.employer} terug={terug}>
+      <DetailPagina
+        titel={baan.employer}
+        terug={terug}
+        onBewerk={() => setSheet('baan')}
+        acties={() => [{ label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg({ baan }) }]}
+      >
         {({ sluit }) => (
           <div className="contract">
-            <section className="contract__bedrag">
-              <span className="contract__bedrag-groot serif cijfers">{euro(nu.salary)}</span>
-              <span className="contract__bedrag-per">{LOON_PER[nu.per].label}</span>
-              <span className="contract__bedrag-maand">
-                {[`Bruto, vanaf ${formatDatum(nu.since)}`, nu.hours && `${String(nu.hours).replace('.', ',')} uur per week`].filter(Boolean).join(' · ')}
-              </span>
-            </section>
+            <GrootBedrag bedrag={euro(nu.salary, { rond: nu.salary % 100 === 0 })}>
+              bruto {LOON_PER[nu.per].label}, vanaf {formatDatum(nu.since)}
+            </GrootBedrag>
             {baan.endDate && (
               <p className="contract__let-op contract__let-op--stil">
                 {dagenTotEinde < 0 ? 'Uit dienst sinds' : 'Loopt tot en met'} {formatDatum(baan.endDate)}.
@@ -167,28 +170,15 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
               )}
             </section>
 
-            {baan.notes && (
-              <section>
-                <h3 className="contract__kop">Notities</h3>
-                <p className="contract__notities">{baan.notes}</p>
-              </section>
-            )}
+            <Gegevens
+              rijen={[
+                ['Uren per week', nu.hours && String(nu.hours).replace('.', ',')],
+                ['In dienst sinds', baan.startDate && formatDatum(baan.startDate)],
+                ['Notities', baan.notes],
+              ]}
+            />
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
-            <div className="contract__acties">
-              <button type="button" className="btn" onClick={() => setSheet('baan')}>
-                <PencilSquareIcon aria-hidden />
-                Werkgever bewerken
-              </button>
-              <button
-                type="button"
-                className="btn btn--weg"
-                onClick={() => setWeg({ baan })}
-              >
-                <TrashIcon aria-hidden />
-                Verwijderen
-              </button>
-            </div>
             {weg?.contract && (
               <VerwijderSheet
                 titel="Contract verwijderen?"

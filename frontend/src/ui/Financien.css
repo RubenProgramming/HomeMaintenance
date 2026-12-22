@@ -3,6 +3,9 @@
 .groot-bedrag { display: flex; flex-direction: column; margin-bottom: var(--r-5); color: var(--kl-tekst-gedempt); }
 .groot-bedrag strong { color: var(--kl-tekst); font-size: var(--tekst-3xl); font-weight: var(--gewicht-medium); letter-spacing: -0.02em; line-height: 1.15; }
 
+/* Met iets voor de naam (voortgang) even hoog als een tegel met een cijfer */
+.fintegel .voortgang { margin-top: var(--r-2); }
+
 /* Tegel met een cijfer (vorm uit HuisTegel.css) */
 .fintegel, .fintegel:hover { color: var(--kl-tekst); text-decoration: none; }
 .fintegel__naam { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
@@ -10,21 +13,8 @@
 .fintegel__klein { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); line-height: 1.35; }
 
 /* Box 2: hoort erbij, maar vraagt geen aandacht */
-.fin-later {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
-  margin-top: var(--r-3);
-  padding: 0 var(--r-4);
-  border: 1px solid var(--kl-rand-sterk);
-  border-radius: var(--hoek);
-  color: var(--kl-tekst-gedempt);
-  font-size: var(--tekst-sm);
-  font-weight: var(--gewicht-vet);
-}
-.fin-later:hover { color: var(--kl-tekst); text-decoration: none; }
-.fin-later small { font-size: var(--tekst-sm); font-weight: var(--gewicht-normaal); }
+.fin-later { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--r-2); padding: 0 var(--r-1); color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); }
+.fin-later:hover { color: var(--kl-tekst); }
 
 /* Iets dat aandacht vraagt: tik om erheen te gaan */
 .fin-letop {
