@@ -11,3 +11,8 @@
 .invul__let-op { color: var(--kl-amber); }
 /* Bedekt de hele rij (rij__link): overal tikken = invullen */
 .invul__mist { flex: none; max-width: 50%; padding: 0; border: none; background: none; color: var(--kl-amber); font: inherit; font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); text-align: right; cursor: pointer; }
+/* Op een breed scherm blijft de stand in beeld terwijl je de lijst afgaat */
+@media (min-width: 900px) {
+  .invul__stand { position: sticky; top: calc(64px + var(--r-5)); }
+  .kolommen__hoofd > section:first-child .invul__kop { margin-top: 0; }
+}

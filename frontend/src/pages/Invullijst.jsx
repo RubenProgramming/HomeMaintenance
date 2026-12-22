@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid'
 import { getPosten, getVermogen } from '../api'
 import { useApi } from '../hooks/useApi'
@@ -11,7 +11,7 @@ import { box3Samen, invullijst, voortgang } from '../utils/invullijst'
 import Info from '../ui/Info'
 import FinKop from '../ui/FinKop'
 import Kopieer from '../ui/Kopieer'
-import { LijstFout, LijstLaden } from '../ui/LijstStatus'
+import { LijstFout, LijstLaden, LijstLeeg } from '../ui/LijstStatus'
 import MeerDetails from '../ui/MeerDetails'
 import Voortgang from '../ui/Voortgang'
 import Melding from '../ui/Melding'
@@ -64,46 +64,55 @@ function Invullijst() {
     <>
       {kop}
       {totaal === 0 ? (
-        <p className="gedempt-tekst">Er staat nog niets op de lijst voor {jaar}. Voeg eerst je inkomen, rekeningen en aftrekposten toe.</p>
+        <LijstLeeg
+          titel={`Er staat nog niets op de lijst voor ${jaar}`}
+          knop={<Link className="btn" to={`/financien/aangifte?jaar=${jaar}`}>Naar Aangifte {jaar}</Link>}
+        >
+          De lijst vult zich met je inkomen, rekeningen en aftrekposten.
+        </LijstLeeg>
       ) : (
         <>
-          <div className="invul__stand">
-            {mist.length === 0 ? <strong>Alles op deze lijst is ingevuld</strong> : <Voortgang klaar={klaar} totaal={totaal} wat="vakken ingevuld" />}
-            <span>
-              {verzamelJaar(jaar)
-                ? `${jaar} loopt nog: de aangifte doe je vanaf 1 maart ${jaar + 1}.`
-                : 'Leg deze lijst naast de aangifte en tik op een bedrag om het te kopiëren.'}
-            </span>
-            {/* Zo hoef je niet te zoeken waar nog iets moet */}
-            {mist.length > 0 && (
-              <button type="button" className="btn invul__volgende" onClick={() => vulIn(mist[0])}>Volgende invullen: {mist[0].label.toLowerCase()}</button>
-            )}
-            {!verzamelJaar(jaar) && (
-              <a href="https://www.belastingdienst.nl/mijn" target="_blank" rel="noopener noreferrer">
-                Naar Mijn Belastingdienst <ArrowTopRightOnSquareIcon aria-hidden />
-              </a>
-            )}
-          </div>
+          <div className="kolommen">
+            <div className="kolommen__zij invul__stand">
+                {mist.length === 0 ? <strong>Alles op deze lijst is ingevuld</strong> : <Voortgang klaar={klaar} totaal={totaal} wat="vakken ingevuld" />}
+                <span>
+                  {verzamelJaar(jaar)
+                    ? `${jaar} loopt nog: de aangifte doe je vanaf 1 maart ${jaar + 1}.`
+                    : 'Leg deze lijst naast de aangifte en tik op een bedrag om het te kopiëren.'}
+                </span>
+                {/* Zo hoef je niet te zoeken waar nog iets moet */}
+                {mist.length > 0 && (
+                  <button type="button" className="btn invul__volgende" onClick={() => vulIn(mist[0])}>Volgende invullen: {mist[0].label.toLowerCase()}</button>
+                )}
+                {!verzamelJaar(jaar) && (
+                  <a href="https://www.belastingdienst.nl/mijn" target="_blank" rel="noopener noreferrer">
+                    Naar Mijn Belastingdienst <ArrowTopRightOnSquareIcon aria-hidden />
+                  </a>
+                )}
+            </div>
 
-          {secties.filter((s) => !s.extra).map((s) => (
-            <section key={s.id} aria-labelledby={`invul-${s.id}`}>
-              <h3 id={`invul-${s.id}`} className="invul__kop">{s.titel}</h3>
-              {s.uitleg && <p className="invul__uitleg">{s.uitleg}</p>}
-              <div className="lijst">{sectie(s)}</div>
-              {s.id === 'box3' && samen && (
-                <p className="invul__uitleg invul__samen">
-                  Samen {euro(samen.saldo, { rond: true })}, {samen.eronder ? 'onder' : 'boven'} het heffingsvrij vermogen van {euro(samen.vrij, { rond: true })} per persoon.
-                </p>
-              )}
-            </section>
-          ))}
-          {secties.filter((s) => s.extra).map((s) => (
-            <MeerDetails key={s.id} titel={s.titel} samenvatting="alleen als dat lager is">
-              <p className="invul__uitleg">Vul dit in als je wilt dat de Belastingdienst met je echte rendement rekent. De aangifte neemt dan wat voor jou het laagst is.</p>
-              <div className="lijst">{sectie(s)}</div>
-            </MeerDetails>
-          ))}
-          <p className="invul__uitleg invul__slot">Dit is hulp bij het overnemen, geen belastingadvies. Klopt een vooraf ingevuld bedrag niet met je eigen stukken, zoek dan eerst uit waarom.</p>
+            <div className="kolommen__hoofd">
+              {secties.filter((s) => !s.extra).map((s) => (
+                <section key={s.id} aria-labelledby={`invul-${s.id}`}>
+                  <h3 id={`invul-${s.id}`} className="invul__kop">{s.titel}</h3>
+                  {s.uitleg && <p className="invul__uitleg">{s.uitleg}</p>}
+                  <div className="lijst">{sectie(s)}</div>
+                  {s.id === 'box3' && samen && (
+                    <p className="invul__uitleg invul__samen">
+                      Samen {euro(samen.saldo, { rond: true })}, {samen.eronder ? 'onder' : 'boven'} het heffingsvrij vermogen van {euro(samen.vrij, { rond: true })} per persoon.
+                    </p>
+                  )}
+                </section>
+              ))}
+              {secties.filter((s) => s.extra).map((s) => (
+                <MeerDetails key={s.id} titel={s.titel} samenvatting="alleen als dat lager is">
+                  <p className="invul__uitleg">Vul dit in als je wilt dat de Belastingdienst met je echte rendement rekent. De aangifte neemt dan wat voor jou het laagst is.</p>
+                  <div className="lijst">{sectie(s)}</div>
+                </MeerDetails>
+              ))}
+              <p className="invul__uitleg invul__slot">Dit is hulp bij het overnemen, geen belastingadvies. Klopt een vooraf ingevuld bedrag niet met je eigen stukken, zoek dan eerst uit waarom.</p>
+            </div>
+          </div>
         </>
       )}
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { Cog6ToothIcon, CurrencyEuroIcon, HomeIcon } from '@heroicons/react/24/outline'
 import { useScrollPlek } from '../hooks/useScrollPlek'
@@ -9,7 +9,9 @@ import { AppContext } from './appContext'
 import RondgangSheet from './RondgangSheet'
 import ToevoegenSheet, { ApparaatKiezenSheet } from './ToevoegenSheet'
 import TaakSheet from './TaakSheet'
+import Vangnet from './Vangnet'
 import { startKlaarAlsLeeg } from '../utils/start'
+import { leesStoring, probeerOpnieuw, volgStoring, zetStoring } from '../utils/verbinding'
 
 import './AppShell.css'
 
@@ -19,6 +21,9 @@ const MENU = [
   { naar: '/', label: 'Mijn huis', icoon: HomeIcon, hoort: (pad) => pad === '/' || pad === '/archief' || pad.startsWith('/apparaten') },
   { naar: '/financien', label: 'Mijn financiën', icoon: CurrencyEuroIcon, hoort: (pad) => pad.startsWith('/financien') },
 ]
+
+// Heeft iemand "minder beweging" aan staan?
+const rustig = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Het frame om elke pagina:
 // - desktop (≥ 768px): een rustige balk bovenaan, met de instellingen rechts
@@ -30,6 +35,7 @@ function AppShell() {
   const [verborgen, setVerborgen] = useState(isVerborgen)
   const { pathname } = useLocation()
   useScrollPlek()
+  const storing = useSyncExternalStore(volgStoring, leesStoring)
   // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | { taakVoor: apparaat }
   const [toevoegen, setToevoegen] = useState(null)
   const app = useMemo(
@@ -52,6 +58,16 @@ function AppShell() {
   useEffect(() => {
     startKlaarAlsLeeg()
   }, [])
+
+  // Weer internet: vanzelf verversen. De balk gaat weg zodra er iets binnenkomt (useApi).
+  const { ververs } = app
+  useEffect(() => {
+    const terug = () => leesStoring() && ververs()
+    window.addEventListener('online', terug)
+    return () => window.removeEventListener('online', terug)
+  }, [ververs])
+  // De melding hoort bij de pagina waar het misging; de volgende probeert het zelf weer
+  useEffect(() => () => zetStoring(null), [pathname])
 
   // Sheet dicht: de pagina erachter opnieuw laden, zodat nieuwe apparaten en taken er staan
   function sluitToevoegen() {
@@ -84,12 +100,20 @@ function AppShell() {
           </header>
 
           <main className="shell__inhoud">
-            <Outlet />
+            {storing && (
+              <div className="storing" role="status">
+                <span>{storing} Wat je ziet kan verouderd zijn.</span>
+                <button type="button" className="btn" onClick={() => probeerOpnieuw(storing, ververs)}>Opnieuw</button>
+              </div>
+            )}
+            <Vangnet key={pathname}>
+              <Outlet />
+            </Vangnet>
           </main>
 
           <nav className="tabbalk" aria-label="Hoofdmenu">
             {MENU.map(({ naar, label, icoon: Icoon, hoort }) => (
-              <Link key={naar} to={naar} replace={pathname === naar} onClick={() => pathname === naar && window.scrollTo({ top: 0, behavior: 'smooth' })} className="tabbalk__item" aria-current={hoort(pathname) ? 'page' : undefined}>
+              <Link key={naar} to={naar} replace={pathname === naar} onClick={() => pathname === naar && window.scrollTo({ top: 0, behavior: rustig() ? 'auto' : 'smooth' })} className="tabbalk__item" aria-current={hoort(pathname) ? 'page' : undefined}>
                 <Icoon aria-hidden />
                 {label}
               </Link>

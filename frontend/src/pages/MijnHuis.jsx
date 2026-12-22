@@ -13,7 +13,7 @@ import Planning from '../ui/Planning'
 import ApparaatPaneel from '../ui/ApparaatPaneel'
 import ApparaatSheet from '../ui/ApparaatSheet'
 import TaakPanelen from '../ui/TaakPanelen'
-import { LijstFout } from '../ui/LijstStatus'
+import { LijstFout, LijstLeeg, TegelsLaden } from '../ui/LijstStatus'
 import { iconenPerCategorie } from '../ui/categorieIconen'
 import './MijnHuis.css'
 
@@ -74,7 +74,7 @@ function MijnHuis({ archief = false, nieuw = false }) {
   // Fout zonder iets om te tonen: melding. Is er nog data van eerder, dan houden we die in beeld.
   if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
   // Laadblokken pas als het echt even duurt; bij het opstarten ligt het startscherm eroverheen
-  if (!data) return <>{kop}{traag && <Laden />}{formulierSheet}</>
+  if (!data) return <>{kop}{traag && <>{!archief && <div className="skelet skelet--kaart" />}<TegelsLaden /></>}{formulierSheet}</>
 
   const { apparaten: alle, taken, categorieen } = data
   const icoonVan = iconenPerCategorie(categorieen)
@@ -181,6 +181,10 @@ function MijnHuis({ archief = false, nieuw = false }) {
             Apparaten toevoegen
           </button>
         </section>
+      ) : apparaten.length === 0 ? (
+        <LijstLeeg titel="Het archief is leeg">
+          Gebruik je een apparaat niet meer, archiveer het dan op de pagina van dat apparaat. Het logboek blijft bewaard.
+        </LijstLeeg>
       ) : (
         <div className="huistegels">
           {tegels.map(({ apparaat, taak, status, extra }, index) => (
@@ -201,7 +205,6 @@ function MijnHuis({ archief = false, nieuw = false }) {
               Apparaat
             </button>
           )}
-          {archief && apparaten.length === 0 && <p className="zwak-tekst">Het archief is leeg.</p>}
         </div>
       )}
 
@@ -240,20 +243,6 @@ function samenvatting({ apparaten, taken }) {
   if (week === 1) return 'Eén klusje deze week.'
   if (week > 1) return `${week} klusjes deze week.`
   return 'Alles is bij. Lekker.'
-}
-
-// Skelet in de vorm van de pagina, zodat er niets verspringt
-function Laden() {
-  return (
-    <div aria-busy="true" aria-label="Laden">
-      <div className="skelet" style={{ height: 168, borderRadius: 22, marginBottom: 24 }} />
-      <div className="huistegels">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="skelet" style={{ height: 148, borderRadius: 22 }} />
-        ))}
-      </div>
-    </div>
-  )
 }
 
 export default MijnHuis

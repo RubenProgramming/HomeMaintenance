@@ -1,6 +1,8 @@
 /* Eén rekening, werkgever of contract als pagina: de onderdelen als kaarten op het papier */
-.detail { max-width: 640px; }
-.detail .contract > section {
+.detail .kolommen, .detail .kolommen__hoofd { row-gap: var(--r-5); }
+.detail .kolommen__hoofd:not(:empty) { display: flex; flex-direction: column; }
+.detail .contract > section,
+.detail .kolommen > * > section {
   padding: var(--r-4);
   border-radius: var(--hoek-groot);
   background: var(--kl-vlak);

@@ -9,6 +9,21 @@
   padding: var(--r-5) var(--r-8) var(--r-10);
 }
 
+/* Verversen mislukt: wat er staat is van eerder */
+.storing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--r-3);
+  margin-bottom: var(--r-4);
+  padding: var(--r-2) var(--r-2) var(--r-2) var(--r-4);
+  border-radius: var(--hoek);
+  background: var(--kl-vlak-diep);
+  color: var(--kl-tekst-gedempt);
+  font-size: var(--tekst-sm);
+}
+.storing .btn { flex: none; }
+
 /* ---------- Balk (desktop) ---------- */
 .balk {
   position: sticky;

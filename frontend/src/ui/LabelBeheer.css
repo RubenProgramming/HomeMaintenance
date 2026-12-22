@@ -38,3 +38,23 @@
   .label-rij__invoer { height: 40px; }
   .label-nieuw__invoer { font-size: var(--tekst-md); }
 }
+
+/* Ingeklapte lijst: naam en aantal, tik om hem te openen */
+.uitklap summary {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  min-height: 52px;
+  padding: 0 var(--r-4);
+  border-radius: var(--hoek-groot);
+  cursor: pointer;
+  list-style: none;
+}
+.uitklap summary::-webkit-details-marker { display: none; }
+.uitklap[open] summary { border-bottom: var(--rand); border-radius: var(--hoek-groot) var(--hoek-groot) 0 0; }
+.uitklap summary:hover { background: var(--kl-vlak-hover); }
+.uitklap__titel { flex: 1; min-width: 0; font-weight: var(--gewicht-medium); }
+.uitklap__icoon { flex: none; width: var(--icoon-md); height: var(--icoon-md); color: var(--kl-tekst-zwak); }
+.uitklap__pijl { flex: none; width: var(--icoon-md); height: var(--icoon-md); color: var(--kl-tekst-zwak); transition: transform var(--duur-snel); }
+.uitklap[open] .uitklap__pijl { transform: rotate(90deg); }
+.uitklap__uitleg { margin: 0; padding: var(--r-3) var(--r-4) 0; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }

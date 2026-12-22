@@ -11,7 +11,7 @@ import { AppContext } from '../ui/appContext'
 import FinKop from '../ui/FinKop'
 import { GrootBedrag } from '../ui/FinTegel'
 import Info from '../ui/Info'
-import { LijstFout, LijstLaden } from '../ui/LijstStatus'
+import { LijstFout, LijstLaden, LijstLeeg } from '../ui/LijstStatus'
 import MeerDetails from '../ui/MeerDetails'
 import Melding from '../ui/Melding'
 import RekeningPaneel from '../ui/RekeningPaneel'
@@ -55,7 +55,7 @@ function Vermogen() {
   const kop = <FinKop titel="Vermogen" terug={['/financien', 'Mijn financiën']} toevoegen={{ label: 'Toevoegen aan vermogen', onKies: () => setNieuw(true) }} />
   const onder = <>{nieuw && <RekeningSheet onOpgeslagen={gewijzigd} onSluit={() => setNieuw(false)} />}{meldingen}</>
   if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
-  if (!data) return <>{kop}{traag && <LijstLaden rijen={4} />}{onder}</>
+  if (!data) return <>{kop}{traag && <LijstLaden rijen={4} bedrag />}{onder}</>
 
   if (data.accounts.length === 0) {
     return (
@@ -93,45 +93,47 @@ function Vermogen() {
         </Link>
       )}
 
-      <div className="lijst">
-        {vermogenGroepen(data.accounts).map((g, i) => {
-          const [eerste, ...meer] = g.rekeningen
-          return (
-            <Rij
-              key={g.id}
-              index={i}
-              naar={groepAdres(g.id)}
-              titel={g.label}
-              meta={meer.length ? `${g.rekeningen.length} ${AANTAL[g.id]}` : eerste.name}
-              bedrag={rond(g.totaal)}
-            />
-          )
-        })}
-      </div>
-
-      {data.history.length > 0 && (
-        <>
-          <h2 className="inkomen__kop">Per jaar</h2>
-          <dl className="opbouw">
-            {data.history.map((h) => (
-              <div key={h.date}>
-                <dt>
-                  1 januari {h.date.slice(0, 4)}
-                  {h.missing.length > 0 && <Info label="Niet compleet">Zonder {h.missing.join(', ')}: daarvan is de stand op die dag niet ingevuld.</Info>}
-                </dt>
-                <dd className="cijfers">{rond(h.total)}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      )}
-      {dicht.length > 0 && (
-        <div className="fin-uitklap">
-          <MeerDetails titel="Niet meer actief" samenvatting={String(dicht.length)}>
-            <Rekeningen rekeningen={dicht} />
-          </MeerDetails>
+      <div className="kolommen">
+        <div className="lijst">
+          {vermogenGroepen(data.accounts).map((g, i) => {
+            const [eerste, ...meer] = g.rekeningen
+            return (
+              <Rij
+                key={g.id}
+                index={i}
+                naar={groepAdres(g.id)}
+                titel={g.label}
+                meta={meer.length ? `${g.rekeningen.length} ${AANTAL[g.id]}` : eerste.name}
+                bedrag={rond(g.totaal)}
+              />
+            )
+          })}
         </div>
-      )}
+
+        {data.history.length > 0 && (
+          <div className="kolommen__zij">
+            <h2 className="inkomen__kop">Per jaar</h2>
+            <dl className="opbouw">
+              {data.history.map((h) => (
+                <div key={h.date}>
+                  <dt>
+                    1 januari {h.date.slice(0, 4)}
+                    {h.missing.length > 0 && <Info label="Niet compleet">Zonder {h.missing.join(', ')}: daarvan is de stand op die dag niet ingevuld.</Info>}
+                  </dt>
+                  <dd className="cijfers">{rond(h.total)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        {dicht.length > 0 && (
+          <div className="fin-uitklap">
+            <MeerDetails titel="Niet meer actief" samenvatting={String(dicht.length)}>
+              <Rekeningen rekeningen={dicht} />
+            </MeerDetails>
+          </div>
+        )}
+      </div>
       {onder}
     </>
   )
@@ -151,14 +153,17 @@ export function VermogenGroep() {
     <>
       <FinKop titel={label} terug={['/financien/vermogen', 'Vermogen']} toevoegen={{ label: `Toevoegen bij ${label}`, onKies: () => setNieuw(true) }} />
       {!data ? (
-        fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} />
+        fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} bedrag />
       ) : groep ? (
         <>
           <GrootBedrag bedrag={rond(groep.totaal)}>{groep.rekeningen.length > 1 ? 'samen' : null}</GrootBedrag>
           <Rekeningen rekeningen={groep.rekeningen} />
         </>
       ) : (
-        <p className="gedempt-tekst">Hier staat nog niets. Voeg iets toe met de plus.</p>
+        <LijstLeeg
+          titel="Hier staat nog niets"
+          knop={<button type="button" className="btn" onClick={() => setNieuw(true)}><PlusIcon aria-hidden />Toevoegen</button>}
+        />
       )}
       {nieuw && <RekeningSheet soort={soort} onOpgeslagen={gewijzigd} onSluit={() => setNieuw(false)} />}
       {meldingen}
@@ -194,7 +199,7 @@ export function Rekening() {
   const rekening = data?.accounts.find((r) => r._id === id)
   if (!rekening) {
     if (data && !laden) return <Navigate to="/financien/vermogen" replace />
-    return <><FinKop titel="Rekening" terug={['/financien/vermogen', 'Vermogen']} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} />}</>
+    return <><FinKop titel="Rekening" terug={['/financien/vermogen', 'Vermogen']} />{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={3} bedrag />}</>
   }
   const [groep, label] = GROEPEN.find(([g]) => g === REKENING_SOORTEN[rekening.type].groep)
   return (

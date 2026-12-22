@@ -1,5 +1,5 @@
 import { useContext, useRef, useState } from 'react'
-import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/20/solid'
+import { ChevronRightIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/20/solid'
 import { createLabel, deleteLabel, getLabels, updateLabel } from '../api'
 import { useApi } from '../hooks/useApi'
 import { AppContext } from './appContext'
@@ -13,6 +13,8 @@ import './Formulier.css'
 import './LabelBeheer.css'
 
 // Beheer van een lijst namen: ruimtes of categorieën (van apparaten of van vaste lasten).
+// Ingeklapt tot naam en aantal: je hebt hem zelden nodig.
+// - titel, icoon, uitleg: wat er op de kop staat, en één zin die je ziet als hij open is
 // - soort: 'rooms' | 'categories' | 'contract-categories' (het API-pad)
 // - enkelvoud: 'ruimte' | 'categorie' (voor de teksten)
 // - verplaatsenVerplicht: bij verwijderen moeten apparaten ergens heen (ruimte),
@@ -20,15 +22,13 @@ import './LabelBeheer.css'
 // - metIcoon: per naam een icoon kunnen kiezen (categorieën: de tegel bij apparaten)
 // - item: wat ernaar verwijst, enkelvoud en meervoud (apparaten of contracten)
 // - toon: melding onderin tonen (de pagina heeft er één voor alle lijsten)
-function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false, item = ['apparaat', 'apparaten'], toon }) {
+function LabelBeheer({ titel, icoon: Icoon, uitleg, soort, enkelvoud, verplaatsenVerplicht, metIcoon = false, item = ['apparaat', 'apparaten'], toon }) {
   const { ververs } = useContext(AppContext)
   const { data: labels, traag, fout, herlaad } = useApi(() => getLabels(soort), soort, { bewaar: `labels:${soort}` })
   const [bewerkId, setBewerkId] = useState(null)
   const [verwijder, setVerwijder] = useState(null) // label waarvoor het verplaats-paneel open is
   const [nieuw, setNieuw] = useState('')
 
-  if (fout && !labels) return <LijstFout melding={fout} opnieuw={herlaad} />
-  if (!labels) return traag ? <LijstLaden rijen={3} /> : null
 
   // Na elke wijziging: deze lijst opnieuw, en de rest van de app ook (namen bij apparaten)
   function klaar(tekst) {
@@ -85,8 +85,17 @@ function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false,
 
   return (
     <>
-      <div className="lijst">
-        {labels.map((label, i) => (
+      <details className="lijst uitklap">
+        <summary>
+          <Icoon aria-hidden className="uitklap__icoon" />
+          <span className="uitklap__titel">{titel}</span>
+          {labels && <span className="rij__meta cijfers">{labels.length}</span>}
+          <ChevronRightIcon aria-hidden className="uitklap__pijl" />
+        </summary>
+        {uitleg && <p className="uitklap__uitleg">{uitleg}</p>}
+        {!labels && fout && <LijstFout melding={fout} opnieuw={herlaad} />}
+        {!labels && !fout && traag && <LijstLaden rijen={3} />}
+        {labels?.map((label, i) => (
           <div key={label._id} className="rij-wrap" style={{ '--i': Math.min(i, 12) }}>
             <div className="rij-clip">
               <div className="rij label-rij">
@@ -121,7 +130,7 @@ function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false,
             </div>
           </div>
         ))}
-        <form className="rij label-nieuw" onSubmit={toevoegen}>
+        {labels && <form className="rij label-nieuw" onSubmit={toevoegen}>
           <PlusIcon aria-hidden />
           <input
             className="label-nieuw__invoer"
@@ -136,8 +145,8 @@ function LabelBeheer({ soort, enkelvoud, verplaatsenVerplicht, metIcoon = false,
               Toevoegen
             </button>
           )}
-        </form>
-      </div>
+        </form>}
+      </details>
 
       {verwijder && (
         <VerplaatsSheet

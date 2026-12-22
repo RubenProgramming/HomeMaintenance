@@ -20,3 +20,7 @@
 
 .belasting__starters { display: flex; flex-direction: column; gap: var(--r-2); margin-bottom: var(--r-2); }
 .belasting__invullen { width: 100%; margin: var(--r-4) 0; }
+.belasting__zij { margin: calc(-1 * var(--r-2)) 0 0; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+@media (min-width: 900px) {
+  .kolommen__zij .belasting__invullen { margin-top: 0; }
+}

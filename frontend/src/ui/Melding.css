@@ -9,9 +9,9 @@
   width: max-content;
   max-width: min(480px, calc(100vw - 2 * var(--r-4)));
   padding: 0 var(--r-1) 0 var(--r-4);
-  height: 44px;
+  min-height: 44px;
   overflow: hidden;
-  border-radius: var(--hoek-pil);
+  border-radius: var(--hoek-groot);
   background: var(--kl-balk);
   box-shadow: var(--schaduw-zweef);
   color: var(--kl-balk-tekst);
@@ -23,7 +23,7 @@
   from { opacity: 0; transform: translate(-50%, 12px) scale(0.98); }
 }
 
-.melding__tekst { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.melding__tekst { flex: 1; min-width: 0; padding: var(--r-2) 0; line-height: 1.35; }
 .melding--fout .melding__tekst { color: var(--kl-telaat-zacht); }
 
 .melding__actie,
@@ -59,7 +59,7 @@
   .melding {
     bottom: calc(var(--tabbalk-hoogte) + env(safe-area-inset-bottom) + var(--r-5));
     width: calc(100vw - 2 * var(--r-4));
-    height: 52px;
+    min-height: 52px;
   }
   .melding__actie, .melding__sluit { height: 44px; }
   .melding__sluit { width: 44px; }

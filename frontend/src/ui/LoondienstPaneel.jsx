@@ -99,84 +99,89 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
               </p>
             )}
 
-            <section aria-labelledby="kop-opbouw">
-              <h3 id="kop-opbouw" className="contract__kop">Verwacht in {jaar}</h3>
-              {baan.year.gross > 0
-                ? <LoonOpbouw totaal={baan.year} vakantie={betaaldIn(baan.year.months, 'holiday')} />
-                : <p className="loon__leeg">Geen loon in {jaar}.</p>}
-              {baan.actual != null && (
-                <p className="loon__jaaropgave">
-                  Volgens je <Link to={`/financien/aangifte?jaar=${jaar}&deel=inkomen`}>jaaropgave</Link>: <strong className="cijfers">{euro(baan.actual)}</strong> fiscaal loon.
-                </p>
-              )}
-            </section>
+            <div className="kolommen">
+              <div className="kolommen__hoofd">
+                <section aria-labelledby="kop-opbouw">
+                  <h3 id="kop-opbouw" className="contract__kop">Verwacht in {jaar}</h3>
+                  {baan.year.gross > 0
+                    ? <LoonOpbouw totaal={baan.year} vakantie={betaaldIn(baan.year.months, 'holiday')} />
+                    : <p className="loon__leeg">Geen loon in {jaar}.</p>}
+                  {baan.actual != null && (
+                    <p className="loon__jaaropgave">
+                      Volgens je <Link to={`/financien/aangifte?jaar=${jaar}&deel=inkomen`}>jaaropgave</Link>: <strong className="cijfers">{euro(baan.actual)}</strong> fiscaal loon.
+                    </p>
+                  )}
+                </section>
 
-            <section aria-labelledby="kop-contracten">
-              <div className="contract__kop">
-                <h3 id="kop-contracten">Contracten</h3>
-                <button type="button" className="btn btn--stil" onClick={() => setSheet('contract')}>
-                  <PlusIcon aria-hidden />
-                  Nieuw contract
-                </button>
+                <section aria-labelledby="kop-contracten">
+                  <div className="contract__kop">
+                    <h3 id="kop-contracten">Contracten</h3>
+                    <button type="button" className="btn btn--stil" onClick={() => setSheet('contract')}>
+                      <PlusIcon aria-hidden />
+                      Nieuw contract
+                    </button>
+                  </div>
+                  <input ref={kiezer} type="file" accept="application/pdf,.pdf" hidden onChange={kiesDocument} />
+                  <ul className="loon__lijst">
+                    {[...baan.terms].reverse().map((t) => (
+                      <li key={t.id}>
+                        <span className="loon__regel">
+                          <strong className="cijfers">{loonTekst(t)}</strong>
+                          <span>
+                            vanaf {formatDatum(t.since)}
+                            {t.until && ` t/m ${formatDatum(t.until)}`}
+                            {t.document && ' · met document'}
+                          </span>
+                        </span>
+                        <Popmenu label={`Acties voor het contract vanaf ${formatDatum(t.since)}`} items={acties(t)} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section aria-labelledby="kop-bonussen">
+                  <div className="contract__kop">
+                    <h3 id="kop-bonussen">Bonussen in {jaar}</h3>
+                    <button type="button" className="btn btn--stil" onClick={() => setSheet('bonus')}>
+                      <PlusIcon aria-hidden />
+                      Bonus
+                    </button>
+                  </div>
+                  {bonussen.length === 0 ? (
+                    <p className="loon__leeg">Verwacht je een bonus? Zet hem erbij, dan telt hij mee.</p>
+                  ) : (
+                    <ul className="loon__lijst">
+                      {bonussen.map((b, i) => (
+                        <li key={`${b.date}-${b.name}-${i}`}>
+                          <span className="loon__regel">
+                            <strong>{b.name}</strong>
+                            <span>in {MAANDEN[Number(b.date.slice(5, 7)) - 1]}</span>
+                          </span>
+                          <span className="cijfers">{euro(b.amount)}</span>
+                          <button
+                            type="button"
+                            className="btn btn--stil btn--icoon"
+                            aria-label={`${b.name} verwijderen`}
+                            onClick={() => verwijderBonus(b)}
+                          >
+                            <XMarkIcon aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               </div>
-              <input ref={kiezer} type="file" accept="application/pdf,.pdf" hidden onChange={kiesDocument} />
-              <ul className="loon__lijst">
-                {[...baan.terms].reverse().map((t) => (
-                  <li key={t.id}>
-                    <span className="loon__regel">
-                      <strong className="cijfers">{loonTekst(t)}</strong>
-                      <span>
-                        vanaf {formatDatum(t.since)}
-                        {t.until && ` t/m ${formatDatum(t.until)}`}
-                        {t.document && ' · met document'}
-                      </span>
-                    </span>
-                    <Popmenu label={`Acties voor het contract vanaf ${formatDatum(t.since)}`} items={acties(t)} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section aria-labelledby="kop-bonussen">
-              <div className="contract__kop">
-                <h3 id="kop-bonussen">Bonussen in {jaar}</h3>
-                <button type="button" className="btn btn--stil" onClick={() => setSheet('bonus')}>
-                  <PlusIcon aria-hidden />
-                  Bonus
-                </button>
+              <div className="kolommen__zij">
+                <Gegevens
+                  rijen={[
+                    ['Uren per week', nu.hours && String(nu.hours).replace('.', ',')],
+                    ['In dienst sinds', baan.startDate && formatDatum(baan.startDate)],
+                    ['Notities', baan.notes],
+                  ]}
+                />
               </div>
-              {bonussen.length === 0 ? (
-                <p className="loon__leeg">Verwacht je een bonus? Zet hem erbij, dan telt hij mee.</p>
-              ) : (
-                <ul className="loon__lijst">
-                  {bonussen.map((b, i) => (
-                    <li key={`${b.date}-${b.name}-${i}`}>
-                      <span className="loon__regel">
-                        <strong>{b.name}</strong>
-                        <span>in {MAANDEN[Number(b.date.slice(5, 7)) - 1]}</span>
-                      </span>
-                      <span className="cijfers">{euro(b.amount)}</span>
-                      <button
-                        type="button"
-                        className="btn btn--stil btn--icoon"
-                        aria-label={`${b.name} verwijderen`}
-                        onClick={() => verwijderBonus(b)}
-                      >
-                        <XMarkIcon aria-hidden />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <Gegevens
-              rijen={[
-                ['Uren per week', nu.hours && String(nu.hours).replace('.', ',')],
-                ['In dienst sinds', baan.startDate && formatDatum(baan.startDate)],
-                ['Notities', baan.notes],
-              ]}
-            />
+            </div>
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
             {weg?.contract && (
