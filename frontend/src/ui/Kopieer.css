@@ -3,9 +3,9 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--r-2);
   margin-right: -8px;
-  padding: 4px 8px;
+  padding: var(--r-1) var(--r-2);
   border: none;
   border-radius: var(--hoek);
   background: none;
@@ -14,7 +14,7 @@
   font-weight: var(--gewicht-vet);
   cursor: pointer;
 }
-.kopieer svg { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }
+.kopieer svg { width: var(--icoon-sm); height: var(--icoon-sm); color: var(--kl-tekst-zwak); }
 .kopieer:hover { background: color-mix(in srgb, var(--kl-accent) 12%, transparent); }
 .kopieer:hover svg { color: var(--kl-accent); }
 span.kopieer { cursor: default; }

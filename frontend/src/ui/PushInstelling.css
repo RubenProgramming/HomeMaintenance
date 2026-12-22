@@ -8,7 +8,7 @@
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
 }
-.push__status svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--kl-tekst-zwak); }
+.push__status svg { width: var(--icoon-sm); height: var(--icoon-sm); flex: none; margin-top: var(--r-0); color: var(--kl-tekst-zwak); }
 .push__status--aan { color: var(--kl-tekst); }
 .push__status--aan svg { color: var(--kl-groen); }
 
@@ -25,7 +25,7 @@
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
 }
-.push__apparaten li svg { width: 16px; height: 16px; color: var(--kl-tekst-zwak); }
+.push__apparaten li svg { width: var(--icoon-sm); height: var(--icoon-sm); color: var(--kl-tekst-zwak); }
 
 @media (max-width: 767px) {
   .push__knoppen .btn { flex: 1; height: 44px; }

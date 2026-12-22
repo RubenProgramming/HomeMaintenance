@@ -16,7 +16,7 @@
   --k-knop-tekst: var(--kl-inkt-tekst);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--r-0);
   padding: var(--r-4);
   border-radius: var(--hoek-groot);
   background: var(--k-vlak);
@@ -47,7 +47,7 @@
 .paneel__klus-titel {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--r-0);
   align-self: flex-start;
   padding: 0;
   border: none;
@@ -59,7 +59,7 @@
   text-align: left;
   cursor: pointer;
 }
-.paneel__klus-titel svg { width: 20px; height: 20px; color: var(--k-zacht); flex: none; }
+.paneel__klus-titel svg { width: var(--icoon-md); height: var(--icoon-md); color: var(--k-zacht); flex: none; }
 .paneel__klus-interval { color: var(--k-zacht); font-size: var(--tekst-sm); }
 
 .paneel__knoppen { display: grid; grid-template-columns: 1fr auto; gap: var(--r-2); margin-top: var(--r-3); }
@@ -78,11 +78,11 @@
   transition: transform var(--duur-snel) var(--curve-veer);
 }
 .paneel__klaar { background: var(--k-knop); color: var(--k-knop-tekst); font-size: var(--tekst-lg); }
-.paneel__klaar svg { width: 22px; height: 22px; }
+.paneel__klaar svg { width: var(--icoon-lg); height: var(--icoon-lg); }
 .paneel__klaar:active:not(:disabled) { transform: scale(0.97); }
 .paneel__klaar:disabled { opacity: 0.75; cursor: progress; }
 .paneel__later { padding: 0 var(--r-4); background: var(--k-diep); color: var(--k-tekst); }
-.paneel__later svg { width: 18px; height: 18px; }
+.paneel__later svg { width: var(--icoon-md); height: var(--icoon-md); }
 
 .paneel__leeg {
   display: flex;
@@ -95,7 +95,7 @@
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
 }
-.paneel__leeg strong { color: var(--kl-tekst); font-size: var(--tekst-lg); font-weight: 500; }
+.paneel__leeg strong { color: var(--kl-tekst); font-size: var(--tekst-lg); font-weight: var(--gewicht-medium); }
 .paneel__leeg .btn { margin-top: var(--r-2); }
 
 /* Links als pillen */
@@ -103,7 +103,7 @@
 .paneel__links a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--r-2);
   max-width: 100%;
   height: 40px;
   padding: 0 var(--r-4);
@@ -116,8 +116,8 @@
   text-decoration: none;
 }
 .paneel__links a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.paneel__links svg { width: 16px; height: 16px; flex: none; }
-.paneel__links svg:last-child { width: 14px; height: 14px; color: var(--kl-tekst-zwak); }
+.paneel__links svg { width: var(--icoon-sm); height: var(--icoon-sm); flex: none; }
+.paneel__links svg:last-child { width: var(--icoon-sm); height: var(--icoon-sm); color: var(--kl-tekst-zwak); }
 .paneel__links a:hover { background: var(--kl-vlak-hover); text-decoration: none; }
 
 /* Overige taken */
@@ -148,4 +148,4 @@
 .paneel__datum--week { color: var(--kl-amber); font-weight: var(--gewicht-vet); }
 
 .paneel__voet { display: flex; align-items: center; justify-content: space-between; gap: var(--r-2); flex-wrap: wrap; }
-.paneel__meer { margin-left: auto; padding-right: var(--r-2); }
+.paneel__meer { gap: var(--r-1); margin-left: auto; padding: 0; }

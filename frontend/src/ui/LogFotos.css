@@ -5,7 +5,7 @@
   padding: 0;
   overflow: hidden;
   border: var(--rand);
-  border-radius: calc(var(--hoek) - 4px);
+  border-radius: var(--hoek-veld);
   background: none;
   cursor: pointer;
 }

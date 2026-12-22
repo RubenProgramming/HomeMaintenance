@@ -33,7 +33,7 @@
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-vet);
 }
-.huis__archief svg { width: 18px; height: 18px; }
+.huis__archief svg { width: var(--icoon-md); height: var(--icoon-md); }
 .huis__archief:hover { color: var(--kl-tekst); text-decoration: none; }
 
 

@@ -4,7 +4,7 @@
 .huistegels {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 6px)), 1fr));
-  gap: var(--r-3);
+  gap: var(--tussen-kaarten);
 }
 
 .huistegel {
@@ -12,9 +12,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--r-0);
   min-height: 148px;
-  padding: var(--r-4);
+  padding: var(--in-kaart);
   border: none;
   border-radius: var(--hoek-groot);
   background: var(--kl-vlak);
@@ -33,7 +33,7 @@
 
 .huistegel__boven { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; margin-bottom: auto; padding-bottom: var(--r-4); }
 .huistegel__extra {
-  padding: 2px var(--r-2);
+  padding: var(--r-0) var(--r-2);
   border-radius: var(--hoek-pil);
   background: var(--kl-vlak-diep);
   color: var(--kl-tekst-gedempt);
@@ -69,7 +69,7 @@
 .huistegel--leeg .huistegel__status { color: var(--kl-info); }
 .huistegel--leeg { background: transparent; box-shadow: inset 0 0 0 1.5px var(--kl-rand-sterk); }
 
-/* Te laat: de hele tegel in terracotta */
+/* Te laat: de hele tegel in dieprood */
 .huistegel--telaat { background: var(--kl-telaat); color: var(--kl-telaat-tekst); box-shadow: none; }
 .huistegel--telaat:hover { background: var(--kl-telaat); filter: brightness(1.05); }
 .huistegel--telaat .huistegel__status { color: var(--kl-telaat-tekst); }
@@ -90,10 +90,9 @@
   color: var(--kl-tekst-gedempt);
   font-weight: var(--gewicht-vet);
 }
-.huistegel--nieuw svg { width: 26px; height: 26px; }
+.huistegel--nieuw svg { width: var(--icoon-lg); height: var(--icoon-lg); }
 .huistegel--nieuw:hover { color: var(--kl-accent); border-color: var(--kl-accent); background: var(--kl-accent-zacht); }
 
 @media (max-width: 767px) {
-  .huistegel { min-height: 140px; padding: var(--r-3) var(--r-3) var(--r-4) var(--r-4); }
-  .huistegels { gap: 10px; }
+  .huistegel { min-height: 140px; }
 }

@@ -3,11 +3,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--r-4);
-  margin-bottom: var(--r-6);
+  margin-bottom: var(--tussen-delen);
 }
 .kop__tekst { flex: 1; min-width: 0; }
 .kop__boven {
-  margin-bottom: 2px;
+  margin-bottom: var(--r-0);
   color: var(--kl-tekst-zwak);
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-medium);
@@ -27,5 +27,5 @@
 
 @media (max-width: 767px) {
   .kop { margin-bottom: var(--r-5); }
-  .kop__titel { font-size: 2rem; }
+  .kop__titel { font-size: var(--tekst-2xl); }
 }

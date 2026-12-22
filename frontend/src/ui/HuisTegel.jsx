@@ -4,7 +4,7 @@ import './HuisTegel.css'
 
 // Status van een apparaat, op basis van zijn eerstvolgende taak.
 // telaat | week | maand | later (uit utils/datum urgentie) of 'leeg' (nog geen onderhoud).
-// De tegel kleurt mee: te laat = helemaal terracotta, zodat je het van een afstand ziet.
+// De tegel kleurt mee: te laat = helemaal dieprood, zodat je het van een afstand ziet.
 function statusTekst(status, taak) {
   if (status === 'leeg') return 'Geen onderhoud'
   if (status === 'later') return 'In orde'

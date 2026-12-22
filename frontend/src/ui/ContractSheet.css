@@ -18,7 +18,7 @@
   margin: 0;
   font-size: var(--tekst-sm);
 }
-.polis__tekst svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--kl-accent); }
+.polis__tekst svg { width: var(--icoon-md); height: var(--icoon-md); flex: none; margin-top: 1px; color: var(--kl-accent); }
 .polis__tekst strong { overflow-wrap: anywhere; }
 .polis .btn { flex: none; height: 36px; }
 

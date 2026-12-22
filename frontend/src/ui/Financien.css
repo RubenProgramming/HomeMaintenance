@@ -6,12 +6,12 @@
 
 /* Het bedrag waar de pagina over gaat */
 .groot-bedrag { display: flex; flex-direction: column; margin-bottom: var(--r-5); color: var(--kl-tekst-gedempt); }
-.groot-bedrag strong { color: var(--kl-tekst); font-size: 2.5rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+.groot-bedrag strong { color: var(--kl-tekst); font-size: var(--tekst-3xl); font-weight: var(--gewicht-medium); letter-spacing: -0.02em; line-height: 1.15; }
 
 /* Tegel met een cijfer (vorm uit HuisTegel.css) */
 .fintegel, .fintegel:hover { color: var(--kl-tekst); text-decoration: none; }
-.fintegel__naam { color: var(--kl-tekst-gedempt); font-size: 14px; font-weight: var(--gewicht-vet); }
-.fintegel__cijfer { max-width: 100%; font-size: 1.35rem; line-height: 1.25; }
+.fintegel__naam { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
+.fintegel__cijfer { max-width: 100%; font-size: var(--tekst-xl); line-height: 1.25; }
 .fintegel__klein { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); line-height: 1.35; }
 
 /* Box 2: hoort erbij, maar vraagt geen aandacht */
@@ -25,7 +25,7 @@
   border: 1px solid var(--kl-rand-sterk);
   border-radius: var(--hoek);
   color: var(--kl-tekst-gedempt);
-  font-size: 14px;
+  font-size: var(--tekst-sm);
   font-weight: var(--gewicht-vet);
 }
 .fin-later:hover { color: var(--kl-tekst); text-decoration: none; }
@@ -45,13 +45,13 @@
   background: var(--kl-week);
   color: var(--kl-week-tekst);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--tekst-sm);
   text-align: left;
   cursor: pointer;
 }
 .fin-letop:hover { color: var(--kl-week-tekst); text-decoration: none; }
 .fin-letop span { flex: 1; }
-.fin-letop svg { width: 18px; height: 18px; flex: none; }
+.fin-letop svg { width: var(--icoon-md); height: var(--icoon-md); flex: none; }
 .fin-uitklap { display: flex; flex-direction: column; margin-top: var(--r-5); }
 .fin-uitklap .meer-details { border-top: none; padding-top: 0; }
 
@@ -59,7 +59,7 @@
 .jaar-keuze .invoer { width: 110px; }
 
 .inkomen__toevoegen { margin-top: var(--r-3); }
-.inkomen__kop { margin: var(--r-6) 0 var(--r-2); font-family: var(--font-kop); font-size: var(--tekst-lg); font-weight: 500; }
+.inkomen__kop { margin: var(--tussen-delen) 0 var(--r-2); font-family: var(--font-kop); font-size: var(--tekst-lg); font-weight: var(--gewicht-medium); }
 .inkomen__uitleg { margin: 0; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
 .inkomen__uitleg.inkomen__toevoegen { margin-top: var(--r-4); }
 .inkomen__uitleg a { white-space: nowrap; }
@@ -99,5 +99,5 @@
   text-align: left;
   cursor: pointer;
 }
-.vermogen__jaar > svg { flex: none; width: 20px; height: 20px; color: var(--kl-tekst-zwak); }
+.vermogen__jaar > svg { flex: none; width: var(--icoon-md); height: var(--icoon-md); color: var(--kl-tekst-zwak); }
 .loon__jaaropgave { margin: var(--r-2) 0 0; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }

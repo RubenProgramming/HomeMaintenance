@@ -1,6 +1,6 @@
 /* ============================================================
    Klaar-kaart: de dringendste klus, met de grote knop "Klaar".
-   Kleur = status: --telaat (terracotta), --week (oker), --goed (olijf)
+   Kleur = status: --telaat (dieprood), --week (oker), --goed (olijf)
    ============================================================ */
 .klaarkaart {
   --k-vlak: var(--kl-telaat);
@@ -11,8 +11,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--r-3);
-  margin-bottom: var(--r-6);
-  padding: var(--r-4) var(--r-4) var(--r-4);
+  margin-bottom: var(--tussen-delen);
+  padding: var(--in-kaart);
   border-radius: var(--hoek-groot);
   background: var(--k-vlak);
   color: var(--k-tekst);
@@ -44,7 +44,7 @@
   font-weight: var(--gewicht-vet);
   letter-spacing: 0.02em;
 }
-.klaarkaart__blader { display: inline-flex; align-items: center; gap: 2px; border-radius: var(--hoek-pil); background: var(--k-diep); }
+.klaarkaart__blader { display: inline-flex; align-items: center; gap: var(--r-0); border-radius: var(--hoek-pil); background: var(--k-diep); }
 .klaarkaart__pijl {
   display: grid;
   place-items: center;
@@ -56,7 +56,7 @@
   color: var(--k-tekst);
   cursor: pointer;
 }
-.klaarkaart__pijl svg { width: 18px; height: 18px; }
+.klaarkaart__pijl svg { width: var(--icoon-md); height: var(--icoon-md); }
 .klaarkaart__pijl:hover { background: color-mix(in srgb, var(--k-tekst) 12%, transparent); }
 .klaarkaart__pijl:active { transform: scale(0.92); }
 .klaarkaart__teller { min-width: 44px; color: var(--k-tekst); text-align: center; }
@@ -69,7 +69,7 @@
 @keyframes klaarkaart-van-links { from { opacity: 0; transform: translateX(-32px); } }
 
 /* Puntjes: waar ben je in de rij, tik = direct naar die klus */
-.klaarkaart__puntjes { display: flex; justify-content: center; gap: 2px; margin: calc(-1 * var(--r-1)) 0; }
+.klaarkaart__puntjes { display: flex; justify-content: center; gap: var(--r-0); margin: calc(-1 * var(--r-1)) 0; }
 .klaarkaart__puntje {
   width: 20px;
   height: 20px;
@@ -84,7 +84,7 @@
   width: 7px;
   height: 7px;
   margin: auto;
-  border-radius: 4px;
+  border-radius: var(--hoek-pil);
   background: var(--k-zacht);
   opacity: 0.45;
   transition: width var(--duur-snel), opacity var(--duur-snel);
@@ -116,10 +116,10 @@
   width: 48px;
   height: 48px;
   flex: none;
-  border-radius: 14px;
+  border-radius: var(--hoek);
   background: var(--k-diep);
 }
-.klaarkaart__vink svg { width: 26px; height: 26px; }
+.klaarkaart__vink svg { width: var(--icoon-lg); height: var(--icoon-lg); }
 .klaarkaart__tekst { display: flex; flex-direction: column; min-width: 0; }
 .klaarkaart__titel { font-size: var(--tekst-xl); line-height: 1.2; }
 .klaarkaart__meta { color: var(--k-zacht); font-size: var(--tekst-sm); }
@@ -146,7 +146,7 @@
   color: var(--k-vlak);
   font-size: var(--tekst-lg);
 }
-.klaarkaart__klaar svg { width: 22px; height: 22px; }
+.klaarkaart__klaar svg { width: var(--icoon-lg); height: var(--icoon-lg); }
 .klaarkaart__klaar:active:not(:disabled) { transform: scale(0.97); }
 .klaarkaart__klaar:disabled { opacity: 0.75; cursor: progress; }
 .klaarkaart__later {
@@ -155,7 +155,7 @@
   color: var(--k-tekst);
   font-size: var(--tekst-sm);
 }
-.klaarkaart__later svg { width: 18px; height: 18px; }
+.klaarkaart__later svg { width: var(--icoon-md); height: var(--icoon-md); }
 .klaarkaart__later:hover, .klaarkaart__klaar:hover:not(:disabled) { filter: brightness(1.06); }
 
 /* Desktop: knoppen naast de tekst */

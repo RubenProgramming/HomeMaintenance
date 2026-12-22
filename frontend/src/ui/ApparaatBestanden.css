@@ -21,11 +21,11 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: calc(var(--hoek) - 4px);
+  border-radius: var(--hoek-veld);
   object-fit: cover;
 }
 .bestanden__duim--pdf { display: grid; place-items: center; background: var(--kl-accent-zacht); color: var(--kl-accent); }
-.bestanden__duim--pdf svg { width: 22px; height: 22px; }
+.bestanden__duim--pdf svg { width: var(--icoon-lg); height: var(--icoon-lg); }
 .bestanden__tekst { display: flex; flex-direction: column; min-width: 0; font-size: var(--tekst-sm); }
 .bestanden__tekst strong { font-weight: var(--gewicht-medium); }
 .bestanden__tekst span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
