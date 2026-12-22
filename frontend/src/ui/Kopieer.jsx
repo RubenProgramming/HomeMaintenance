@@ -18,7 +18,7 @@ function Kopieer({ centen, tekst: vast = null, wat, toon, aftrek = false }) {
   }
   const tekst = vast ?? euro(aftrek ? -centen : centen)
   return (
-    <button type="button" className="kopieer cijfers" onClick={kopieer} aria-label={`${tekst} kopiëren (${wat})`} title="Kopiëren">
+    <button type="button" className="kopieer tikruim cijfers" onClick={kopieer} aria-label={`${tekst} kopiëren (${wat})`} title="Kopiëren">
       {tekst}
       <DocumentDuplicateIcon aria-hidden />
     </button>

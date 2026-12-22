@@ -12,8 +12,6 @@
   font-size: var(--tekst-sm);
 }
 .banner__knoppen { display: flex; gap: var(--r-2); flex-wrap: wrap; }
-.banner__gevaar { color: var(--kl-rood); }
-.banner__gevaar:hover:not(:disabled) { color: var(--kl-rood); background: var(--kl-rood-zacht); }
 .apparaat__fout { margin-bottom: var(--r-4); }
 
 /* Twee kolommen op brede schermen: hoofdzaak links, naslag rechts */
@@ -132,7 +130,7 @@
   align-items: center;
   gap: var(--r-2);
   max-width: 100%;
-  min-height: 40px;
+  min-height: var(--tikdoel);
   padding: 0 var(--r-4);
   border-radius: var(--hoek-pil);
   background: var(--kl-vlak);

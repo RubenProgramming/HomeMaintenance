@@ -23,10 +23,9 @@
   display: flex;
   align-items: center;
   gap: var(--r-2);
-  height: 36px;
+  min-height: 44px;
   padding: 0 var(--r-4);
   background: var(--kl-vlak-hover);
-  border-bottom: var(--rand);
   color: var(--kl-tekst);
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-vet);
@@ -52,7 +51,10 @@
 .groep__kop--amber { --kop-kleur: var(--kl-amber); }
 .groep__kop--info { --kop-kleur: var(--kl-info); }
 .groep__kop--rood, .groep__kop--amber, .groep__kop--info { background: color-mix(in srgb, var(--kop-kleur) 9%, var(--kl-vlak)); }
-.groep__rechts { margin-left: auto; color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); font-weight: var(--gewicht-normaal); }
+.groep__kop + .rij-wrap .rij { border-top: var(--rand); }
+.groep__naam { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.groep__rechts { flex: none; margin-left: auto; font-size: var(--tekst-md); font-weight: var(--gewicht-vet); }
+.groep__rechts small { color: var(--kl-tekst-zwak); font-weight: var(--gewicht-normaal); }
 
 /* ---------- Rij ---------- */
 /* rij-wrap → rij-clip → rij: de buitenste twee zijn er alleen voor het
@@ -105,7 +107,7 @@
 .rij__link::after { content: ''; position: absolute; inset: 0; }
 /* Titel als knop (opent het taakoverzicht): ziet eruit als gewone tekst */
 .rij__knop { padding: 0; border: none; background: none; font: inherit; font-weight: var(--gewicht-medium); text-align: left; cursor: pointer; }
-.rij .vinkje, .rij .popmenu, .rij__actie { position: relative; z-index: 1; }
+.rij .vinkje, .rij .popmenu, .rij .kopieer, .rij .info, .rij__actie { position: relative; z-index: 1; }
 
 .rij__meta {
   min-width: 0;
@@ -148,6 +150,19 @@
 }
 .rij__actie svg { width: var(--icoon-sm); height: var(--icoon-sm); }
 .rij__actie:hover { color: var(--kl-accent); text-decoration: none; }
+
+/* ---------- Vaste rij (ui/Rij.jsx): naam en bijschrift links, bedrag rechts, dan pijl of status ---------- */
+.rij.rij--vast { padding-right: var(--r-3); }
+.rij--lees:hover { background: none; }
+.rij--uit .rij__titel { color: var(--kl-tekst-zwak); text-decoration: line-through; }
+/* Een label ("Opzeggen binnen 10 dagen") mag naar een eigen regel, in plaats van afgekapt */
+.rij--vast .rij__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--r-0) var(--r-2); white-space: normal; }
+.rij__bedrag { display: flex; flex-direction: column; align-items: flex-end; flex: none; font-weight: var(--gewicht-medium); }
+.rij__bedrag small { color: var(--kl-tekst-zwak); font-weight: var(--gewicht-normaal); }
+.rij__pijl { width: var(--icoon-sm); height: var(--icoon-sm); flex: none; margin-left: calc(-1 * var(--r-1)); color: var(--kl-tekst-zwak); }
+/* Even breed als een icoonknop, zodat de bedragen recht onder elkaar staan */
+.rij__achter { position: relative; z-index: 1; display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--tikdoel); margin-right: calc(-1 * var(--r-2)); }
+.rij__klaar svg { width: var(--icoon-md); height: var(--icoon-md); color: var(--kl-groen); }
 
 /* ---------- Vinkje ---------- */
 .vinkje {

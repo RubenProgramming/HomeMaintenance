@@ -14,6 +14,7 @@ import Kopieer from '../ui/Kopieer'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import MeerDetails from '../ui/MeerDetails'
 import Melding from '../ui/Melding'
+import Rij, { GroepKop } from '../ui/Rij'
 import PostSheet from '../ui/PostSheet'
 import './Invullijst.css'
 
@@ -53,11 +54,7 @@ function Invullijst() {
 
   const sectie = (s) => s.groepen.map((g, i) => (
     <div key={g.titel ?? i} className="groep">
-      {g.titel && (
-        <div className="invul__groep">
-          {g.titel} {g.info && <Info>{g.info}</Info>}
-        </div>
-      )}
+      {g.titel && <GroepKop titel={g.titel} info={g.info && <Info>{g.info}</Info>} />}
       {g.vakken.map((v, j) => <Vak key={`${v.label}-${v.postId ?? v.rekeningId ?? j}`} vak={v} toon={toon} onVulIn={() => vulIn(v)} />)}
     </div>
   ))
@@ -124,18 +121,18 @@ function Invullijst() {
 
 function Vak({ vak, toon, onVulIn }) {
   return (
-    <div className="invul__vak">
-      <span className="invul__label">
-        {vak.label}
-        {vak.klein && <small>{vak.klein}</small>}
-        {vak.letOp && <small className="invul__let-op">{vak.letOp}</small>}
-      </span>
-      {vak.mist ? (
-        <button type="button" className="invul__mist" onClick={onVulIn}>{vak.mist}</button>
-      ) : (
-        <Kopieer centen={vak.centen} tekst={vak.tekst} wat={vak.wat} toon={toon} />
-      )}
-    </div>
+    <Rij
+      titel={vak.label}
+      meta={vak.klein}
+      labels={vak.letOp && <span className="invul__let-op">{vak.letOp}</span>}
+      achter={
+        vak.mist ? (
+          <button type="button" className="invul__mist rij__link" onClick={onVulIn}>{vak.mist}</button>
+        ) : (
+          <Kopieer centen={vak.centen} tekst={vak.tekst} wat={vak.wat} toon={toon} />
+        )
+      }
+    />
   )
 }
 

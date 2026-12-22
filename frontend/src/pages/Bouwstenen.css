@@ -1,0 +1,4 @@
+/* Voorbeeldpagina met alle bouwstenen (/bouwstenen) */
+.bouw__deel { margin-bottom: var(--tussen-delen); }
+.bouw__deel h2 { margin-bottom: var(--r-3); font-size: var(--tekst-lg); }
+.bouw__regel { display: flex; flex-wrap: wrap; align-items: center; gap: var(--r-2); }

@@ -246,7 +246,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
                   </button>
                   <button
                     type="button"
-                    className="btn btn--stil contract__gevaar"
+                    className="btn btn--weg"
                     onClick={() => {
                       if (window.confirm(`${contract.name} definitief verwijderen, met alle bedragen${contract.document ? ' en het document' : ''}? Dit kan niet ongedaan worden.`)) {
                         doe(() => deleteContractDefinitief(contract._id), `${contract.name} verwijderd`, sluit)

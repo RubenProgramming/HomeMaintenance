@@ -1,6 +1,6 @@
 /* Mijn financiën: koppen, tegels, jaarkeuze en het jaaroverzicht van je inkomen */
 .finkop__balk { display: flex; align-items: center; justify-content: space-between; min-height: var(--tikdoel); }
-.finkop__balk .terug { min-height: var(--tikdoel); margin-bottom: 0; }
+.finkop__balk .terug { margin: 0 0 0 -4px; }
 .finkop__balk .kop__boven { margin: 0; }
 .finkop__knoppen { display: flex; margin-right: calc(-1 * var(--r-3)); }
 

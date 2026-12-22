@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { InformationCircleIcon } from '@heroicons/react/20/solid'
 import './Info.css'
 
@@ -9,6 +9,14 @@ function Info({ children, label = 'Uitleg' }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   const id = useId()
+  const tekst = useRef(null)
+
+  // Staat het icoontje rechts op het scherm, dan schuift de uitleg naar links zodat hij erin past
+  useLayoutEffect(() => {
+    if (!open) return
+    const teVer = tekst.current.getBoundingClientRect().right - (document.documentElement.clientWidth - 16)
+    if (teVer > 0) tekst.current.style.marginLeft = `${-teVer}px`
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -30,7 +38,7 @@ function Info({ children, label = 'Uitleg' }) {
     <span className="info" ref={ref}>
       <button
         type="button"
-        className="info__knop"
+        className="info__knop tikruim"
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
@@ -43,7 +51,7 @@ function Info({ children, label = 'Uitleg' }) {
         <InformationCircleIcon aria-hidden />
       </button>
       {open && (
-        <span id={id} role="note" className="info__tekst">
+        <span ref={tekst} id={id} role="note" className="info__tekst">
           {children}
         </span>
       )}

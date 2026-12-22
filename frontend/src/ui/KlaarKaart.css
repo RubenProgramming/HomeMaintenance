@@ -48,8 +48,8 @@
 .klaarkaart__pijl {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: var(--hoek-pil);
   background: none;
@@ -68,28 +68,10 @@
 @keyframes klaarkaart-van-rechts { from { opacity: 0; transform: translateX(32px); } }
 @keyframes klaarkaart-van-links { from { opacity: 0; transform: translateX(-32px); } }
 
-/* Puntjes: waar ben je in de rij, tik = direct naar die klus */
-.klaarkaart__puntjes { display: flex; justify-content: center; gap: var(--r-0); margin: calc(-1 * var(--r-1)) 0; }
-.klaarkaart__puntje {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-}
-.klaarkaart__puntje::after {
-  content: '';
-  display: block;
-  width: 7px;
-  height: 7px;
-  margin: auto;
-  border-radius: var(--hoek-pil);
-  background: var(--k-zacht);
-  opacity: 0.45;
-  transition: width var(--duur-snel), opacity var(--duur-snel);
-}
-.klaarkaart__puntje[aria-current='true']::after { width: 18px; opacity: 1; background: var(--k-tekst); }
+/* Puntjes: waar ben je in de rij. Bladeren doe je met de pijlen of door te vegen. */
+.klaarkaart__puntjes { display: flex; justify-content: center; gap: var(--r-3); }
+.klaarkaart__puntje { width: 7px; height: 7px; border-radius: var(--hoek-pil); background: var(--k-zacht); opacity: 0.45; transition: width var(--duur-snel), opacity var(--duur-snel); }
+.klaarkaart__puntje--nu { width: 18px; opacity: 1; background: var(--k-tekst); }
 
 /* Apparaat + taak: tik = apparaatpaneel */
 .klaarkaart__apparaat {

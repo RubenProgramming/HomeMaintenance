@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
-import { BriefcaseIcon, ChevronRightIcon, PlusIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
+import { BriefcaseIcon, PlusIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
 import { getInkomen } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
@@ -14,12 +14,13 @@ import JaarKeuze from '../ui/JaarKeuze'
 import LoondienstPaneel from '../ui/LoondienstPaneel'
 import LoondienstSheet from '../ui/LoondienstSheet'
 import LoonOpbouw from '../ui/LoonOpbouw'
+import Rij from '../ui/Rij'
 import Melding from '../ui/Melding'
 import ZzpPaneel from '../ui/ZzpPaneel'
 import { BedrijfSheet } from '../ui/ZzpSheets'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
-import './VasteLasten.css' // rijen en het welkomstvak delen we met Vaste lasten
+import './VasteLasten.css' // het welkomstvak delen we met Vaste lasten
 import '../ui/Financien.css'
 
 const rond = (centen) => euro(centen, { rond: true })
@@ -138,41 +139,27 @@ function BaanRij({ baan, index, jaar }) {
       ? `Vanaf ${formatDatum(volgend.since)} ${rond(volgend.salary)}`
       : null
   return (
-    <div className="rij-wrap" style={{ '--i': index }}>
-      <div className="rij-clip">
-        <div className="rij lasten__rij">
-          <span className="rij__hoofd">
-            <Link to={`/financien/inkomen/${baan._id}?jaar=${jaar}`} className="rij__titel rij__link">{baan.employer}</Link>
-            {meta && <span className="rij__meta cijfers">{meta}</span>}
-          </span>
-          <span className="lasten__bedrag cijfers">
-            {rond(nu.salary)}
-            <small>bruto {LOON_PER[nu.per].label}</small>
-          </span>
-          <ChevronRightIcon aria-hidden className="rij__pijl" />
-        </div>
-      </div>
-    </div>
+    <Rij
+      index={index}
+      naar={`/financien/inkomen/${baan._id}?jaar=${jaar}`}
+      titel={baan.employer}
+      meta={meta}
+      bedrag={rond(nu.salary)}
+      klein={`bruto ${LOON_PER[nu.per].label}`}
+    />
   )
 }
 
 function BedrijfRij({ bedrijf, index, jaar, ditJaar }) {
   const { profit } = bedrijf.year
   return (
-    <div className="rij-wrap" style={{ '--i': index }}>
-      <div className="rij-clip">
-        <div className="rij lasten__rij">
-          <span className="rij__hoofd">
-            <Link to={`/financien/inkomen/zzp/${bedrijf._id}?jaar=${Math.min(jaar, ditJaar)}`} className="rij__titel rij__link">{bedrijf.name}</Link>
-          </span>
-          <span className="lasten__bedrag cijfers">
-            {rond(Math.abs(profit))}
-            <small>{profit < 0 ? 'verlies' : 'winst'} in {jaar}</small>
-          </span>
-          <ChevronRightIcon aria-hidden className="rij__pijl" />
-        </div>
-      </div>
-    </div>
+    <Rij
+      index={index}
+      naar={`/financien/inkomen/zzp/${bedrijf._id}?jaar=${Math.min(jaar, ditJaar)}`}
+      titel={bedrijf.name}
+      bedrag={rond(Math.abs(profit))}
+      klein={`${profit < 0 ? 'verlies' : 'winst'} in ${jaar}`}
+    />
   )
 }
 

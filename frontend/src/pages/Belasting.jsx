@@ -13,6 +13,7 @@ import JaarKeuze from '../ui/JaarKeuze'
 import FinKop from '../ui/FinKop'
 import MeerDetails from '../ui/MeerDetails'
 import PostPaneel from '../ui/PostPaneel'
+import Rij, { GroepKop, Label } from '../ui/Rij'
 import PostSheet from '../ui/PostSheet'
 import Info from '../ui/Info'
 import Melding from '../ui/Melding'
@@ -181,18 +182,14 @@ function Belasting() {
                 <div className="lijst">
                   {aangifteGroepen(deel).map(({ sleutel, label, icoon: Icoon, info, posten, totaal, voet, letOp }) => (
                     <div key={sleutel} className="groep">
-                      {/* Het totaal staat bij wat het optelt: in de kop van de groep */}
-                      <div className="groep__kop belasting__groep-kop">
-                        {Icoon && <Icoon aria-hidden className="belasting__groep-icoon" />}
-                        <span className="belasting__groep-naam">{label}</span>
-                        <span className="groep__aantal">{posten.length}</span>
-                        {info && <Info>{deel.id === 'box3' ? `Stand op 1 januari ${jaar}. ${info}` : info}</Info>}
-                        {totaal && (
-                          <span className="groep__rechts">
-                            <Kopieer centen={totaal.centen} wat={totaal.wat} aftrek={totaal.aftrek} toon={toon} />
-                          </span>
-                        )}
-                      </div>
+                      <GroepKop
+                        titel={label}
+                        icoon={Icoon}
+                        aantal={posten.length}
+                        info={info && <Info>{deel.id === 'box3' ? `Stand op 1 januari ${jaar}. ${info}` : info}</Info>}
+                      >
+                        {totaal && <Kopieer centen={totaal.centen} wat={totaal.wat} aftrek={totaal.aftrek} toon={toon} />}
+                      </GroepKop>
                       {posten.map((p, i) => (
                         <PostRij
                           key={p._id}
@@ -261,42 +258,38 @@ function PostRij({ post, index, verzamelen, bezig, onOpen, onUpload }) {
   const van = post.counterparty && post.counterparty !== post.title ? post.counterparty : null
   const meta = [van, aantal ? `${aantal} ${aantal === 1 ? 'document' : 'documenten'}` : null].filter(Boolean).join(' · ')
   const verwacht = post.status === 'expected'
+  const gift = post.kind === 'gift' ? post.gift ?? {} : null
   return (
-    <div className="rij-wrap" style={{ '--i': Math.min(index, 12) }}>
-      <div className="rij-clip">
-        <div className={`rij lasten__rij ${post.status === 'skipped' ? 'belasting__rij--niet' : ''}`}>
-          <span className="rij__hoofd">
-            <button type="button" className="rij__titel rij__knop rij__link" onClick={onOpen}>
-              {post.title}
-            </button>
-            <span className="rij__meta">
-              {meta || (post.recurring ? 'Elk jaar' : '\u00a0')}
-              {verwacht && !verzamelen && <span className="lasten__label lasten__label--amber">Verwacht</span>}
-              {post.status === 'skipped' && <span className="lasten__label lasten__label--stil">Niet nodig</span>}
-              {post.kind === 'gift' && post.gift?.anbi === false && <span className="lasten__label lasten__label--stil">Geen ANBI</span>}
-              {post.kind === 'gift' && post.periodic && post.gift?.anbi !== false && !post.gift?.deedNumber && (
-                <span className="lasten__label lasten__label--amber">Transactienr. ontbreekt</span>
-              )}
-            </span>
+    <Rij
+      index={index}
+      onOpen={onOpen}
+      titel={post.title}
+      uit={post.status === 'skipped'}
+      meta={meta || (post.recurring ? 'Elk jaar' : null)}
+      labels={
+        <>
+          {verwacht && !verzamelen && <Label toon="amber">Verwacht</Label>}
+          {post.status === 'skipped' && <Label>Niet nodig</Label>}
+          {gift?.anbi === false && <Label>Geen ANBI</Label>}
+          {gift && post.periodic && gift.anbi !== false && !gift.deedNumber && <Label toon="amber">Transactienr. ontbreekt</Label>}
+        </>
+      }
+      bedrag={post.amount != null ? euro(metTeken(post)) : null}
+      // Achteraan de status: binnen = vinkje, nog niet = knop om het document toe te voegen
+      achter={
+        verwacht ? (
+          <button type="button" className="btn btn--stil btn--icoon rij__achter" onClick={onUpload} disabled={bezig} aria-label={`Document toevoegen voor ${post.title}`} title="Document toevoegen">
+            <DocumentArrowUpIcon aria-hidden />
+          </button>
+        ) : post.status === 'received' ? (
+          <span className="rij__achter rij__klaar" role="img" aria-label="Binnen" title="Binnen">
+            <CheckIcon aria-hidden />
           </span>
-          <span className="lasten__bedrag cijfers">
-            {post.amount != null ? euro(metTeken(post)) : ''}
-          </span>
-          {/* Achteraan de status: binnen = vinkje, nog niet = knop om het document toe te voegen */}
-          {post.status === 'received' && (
-            <span className="belasting__status" role="img" aria-label="Binnen" title="Binnen">
-              <CheckIcon aria-hidden />
-            </span>
-          )}
-          {post.status === 'skipped' && <span className="belasting__status" />}
-          {verwacht && (
-            <button type="button" className="btn btn--stil btn--icoon belasting__upload" onClick={onUpload} disabled={bezig} aria-label={`Document toevoegen voor ${post.title}`} title="Document toevoegen">
-              <DocumentArrowUpIcon aria-hidden />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+        ) : (
+          <span className="rij__achter" />
+        )
+      }
+    />
   )
 }
 

@@ -114,17 +114,8 @@ function KlaarKaart({ taak, apparaat, icoon, nummer = 1, totaal = 1, richting = 
       </div>
 
       {meer && totaal <= MAX_PUNTJES && (
-        <div className="klaarkaart__puntjes" role="group" aria-label="Kies een klus">
-          {Array.from({ length: totaal }, (_, i) => (
-            <button
-              key={i}
-              type="button"
-              className="klaarkaart__puntje"
-              aria-current={i === index}
-              aria-label={`Klus ${i + 1}`}
-              onClick={() => i !== index && onNaar(i, i > index ? 1 : -1)}
-            />
-          ))}
+        <div className="klaarkaart__puntjes" aria-hidden>
+          {Array.from({ length: totaal }, (_, i) => <span key={i} className={`klaarkaart__puntje ${i === index ? 'klaarkaart__puntje--nu' : ''}`} />)}
         </div>
       )}
 

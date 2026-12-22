@@ -2,40 +2,7 @@
    Vaste lasten: totaal, filter, en de lijst per categorie of rekening
    ============================================================ */
 
-/* Groepskop met het totaal per maand */
-.lasten__groep-kop { gap: var(--r-1); height: 44px; }
-.lasten__groep-kop .groep__aantal { margin-left: var(--r-1); }
-.lasten__groep-kop .groep__rechts { color: var(--kl-tekst); font-size: var(--tekst-md); font-weight: var(--gewicht-vet); }
-.lasten__groep-kop .groep__rechts small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); font-weight: var(--gewicht-normaal); }
-.lasten__groep-naam { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
-
 .invoer.lasten__weergave { width: auto; margin-bottom: var(--r-3); }
-
-/* Rij: bedrag rechts, met eronder hoe vaak het afgaat */
-.rij.lasten__rij { padding-right: var(--r-3); }
-.rij__pijl { width: 16px; height: 16px; flex: none; margin-left: calc(-1 * var(--r-1)); color: var(--kl-tekst-zwak); }
-/* Een label ("Opzeggen binnen 10 dagen") mag naar een eigen regel, in plaats van afgekapt */
-.lasten__rij .rij__meta { display: flex; flex-wrap: wrap; column-gap: var(--r-2); white-space: normal; }
-.lasten__rij .lasten__label { margin-left: 0; }
-.lasten__bedrag {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex: none;
-  font-weight: var(--gewicht-medium);
-}
-.lasten__bedrag small { color: var(--kl-tekst-zwak); font-size: var(--tekst-xs); font-weight: var(--gewicht-normaal); }
-
-.lasten__label {
-  margin-left: var(--r-2);
-  padding: 1px var(--r-2);
-  border-radius: var(--hoek-pil);
-  font-size: var(--tekst-xs);
-  font-weight: var(--gewicht-vet);
-}
-.lasten__label--amber { background: var(--kl-amber-zacht); color: var(--kl-amber); }
-.lasten__label--rood { background: var(--kl-rood-zacht); color: var(--kl-rood); }
-.lasten__label--stil { background: var(--kl-vlak-diep); color: var(--kl-tekst-gedempt); font-weight: var(--gewicht-medium); }
 
 .lasten__beeindigd { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); margin-top: var(--r-6); }
 .lasten__beeindigd .lijst { align-self: stretch; }
@@ -83,7 +50,7 @@
 .maand__rij:disabled .maand__pijl { visibility: hidden; }
 .maand__rij:not(:disabled):hover { background: var(--kl-vlak-hover); }
 .maand__naam { display: flex; align-items: center; text-transform: capitalize; }
-.maand__naam .lasten__label { text-transform: none; }
+.maand__naam .tag { margin-left: var(--r-2); text-transform: none; }
 .maand__rij-wrap--nu .maand__naam { font-weight: var(--gewicht-vet); }
 .maand__balk { height: 6px; border-radius: var(--hoek-pil); background: linear-gradient(to right, var(--kl-accent) calc(var(--deel) * 100%), color-mix(in srgb, var(--kl-tekst) 8%, transparent) 0); }
 .maand__bedrag { font-weight: var(--gewicht-medium); text-align: right; }
@@ -93,7 +60,6 @@
 .maand__posten li { position: relative; display: flex; align-items: center; gap: var(--r-2); min-height: 36px; font-size: var(--tekst-sm); }
 .maand__posten li + li { border-top: var(--rand); }
 .maand__posten .rij__link { padding: 0; border: none; background: none; color: var(--kl-tekst); font: inherit; text-align: left; cursor: pointer; }
-.maand__posten .lasten__label { margin-left: 0; }
 .maand__posten .cijfers { margin-left: auto; }
 .maand > :first-child .maand__rij { border-radius: var(--hoek-groot) var(--hoek-groot) 0 0; }
 @media (max-width: 767px) {
