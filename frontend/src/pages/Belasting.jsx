@@ -17,6 +17,7 @@ import Rij, { GroepKop, Label } from '../ui/Rij'
 import PostSheet from '../ui/PostSheet'
 import Info from '../ui/Info'
 import KeuzeLijst from '../ui/KeuzeLijst'
+import Voortgang from '../ui/Voortgang'
 import Melding from '../ui/Melding'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import '../ui/Lijst.css'
@@ -91,6 +92,7 @@ function Belasting() {
   const delen = delenOverzicht(data.posten)
   const nodig = delen.flatMap((d) => d.posten.filter((p) => p.status === 'expected'))
   const verzamelen = verzamelJaar(jaar)
+  const meetellen = data.posten.filter((p) => p.status !== 'skipped').length
 
   function kiesVoor(post) {
     setUploadVoor(post)
@@ -150,7 +152,9 @@ function Belasting() {
         <>
           {nodig.length > 0 ? (
             <section aria-labelledby="kop-nodig">
-              <h2 id="kop-nodig" className="inkomen__kop belasting__kop">Nog nodig <span className="zwak-tekst cijfers">{nodig.length}</span></h2>
+              <Voortgang klaar={meetellen - nodig.length} totaal={meetellen} wat="binnen" />
+              <h2 id="kop-nodig" className="inkomen__kop">Nog nodig</h2>
+              <p className="belasting__hint">Tik op het icoon om het document toe te voegen, of op de naam voor de details.</p>
               <div className="lijst">
                 {nodig.map((p, i) => (
                   <PostRij key={p._id} post={p} index={i} verzamelen={verzamelen} bezig={bezigMet === p._id} onOpen={() => setPaneelId(p._id)} onUpload={() => kiesVoor(p)} />
@@ -169,7 +173,7 @@ function Belasting() {
           </Link>
 
           {/* key: een ander jaar begint weer ingeklapt. Via een link naar een onderdeel staat het meteen open. */}
-          <MeerDetails key={jaar} titel="Alles per onderdeel" samenvatting={`${data.posten.length - nodig.length} van ${data.posten.length} klaar`} open={params.has('deel')}>
+          <MeerDetails key={jaar} titel="Alles per onderdeel" samenvatting={`${data.posten.length} ${data.posten.length === 1 ? 'post' : 'posten'}`} open={params.has('deel')}>
             {delen.filter((d) => d.posten.length > 0).map((deel) => (
               <section key={deel.id} aria-labelledby={`deel-${deel.id}`}>
                 <h2 id={`deel-${deel.id}`} className="inkomen__kop belasting__kop">{deel.label}</h2>
@@ -218,9 +222,9 @@ function Belasting() {
           <div className="belasting__download">
             <a className="btn btn--stil" href={belastingZipUrl(jaar)} download={`belasting-${jaar}.zip`}>
               <ArrowDownTrayIcon aria-hidden />
-              Alles van {jaar} downloaden (ZIP)
+              Alles van {jaar} downloaden
             </a>
-            <Info>Per soort een map met de documenten, en een overzicht dat je in Excel opent.</Info>
+            <Info>Per soort een map met de documenten, en een overzicht dat je in Excel opent, samen in één ZIP-bestand.</Info>
           </div>
         </>
       )}

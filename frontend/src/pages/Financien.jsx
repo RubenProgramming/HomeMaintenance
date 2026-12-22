@@ -9,6 +9,7 @@ import { zzpWinstSamen } from '../utils/loon'
 import { AppContext } from '../ui/appContext'
 import FinKop from '../ui/FinKop'
 import FinTegel from '../ui/FinTegel'
+import Voortgang from '../ui/Voortgang'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 
 const VANDAAG = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -47,7 +48,9 @@ function Tegels({ inkomen, contracten, vermogen, posten, jaar }) {
       ? [rond(winst ?? 0), `winst in ${inkomen.year}`]
       : ['Toevoegen', 'je loon of ZZP']
   const lopend = contracten.filter(loopt)
-  const open = posten.filter((p) => p.status === 'expected').length
+  // Aangifte is geen bedrag maar iets om af te maken: hoeveel van wat je nodig hebt is er al?
+  const nodig = posten.filter((p) => p.status !== 'skipped')
+  const binnen = nodig.filter((p) => p.status !== 'expected').length
   const mist = vermogen.now.missing.length
   return (
     <>
@@ -82,14 +85,16 @@ function Tegels({ inkomen, contracten, vermogen, posten, jaar }) {
           naar="/financien/aangifte"
           icoon={DocumentCheckIcon}
           kleur="#c4572f"
-          naam="Aangifte"
-          cijfer={posten.length === 0 ? 'Beginnen' : open ? `${open} open` : 'Compleet'}
-          klein={open ? `nog nodig voor ${jaar}` : `over ${jaar}`}
+          naam={`Aangifte ${jaar}`}
+          cijfer={nodig.length === 0 ? 'Beginnen' : 'Compleet'}
+          klein={nodig.length === 0 ? 'wat je nodig hebt' : 'alles is binnen'}
           index={3}
-        />
+        >
+          {binnen < nodig.length && <Voortgang klein klaar={binnen} totaal={nodig.length} wat="binnen" />}
+        </FinTegel>
       </div>
       <Link to="/financien/box2" className="fin-later">
-        Box 2 <small>Binnenkort</small>
+        Box 2 komt later
       </Link>
     </>
   )

@@ -29,7 +29,7 @@ const som = (contracten) => contracten.reduce((t, c) => t + c.monthly, 0)
 
 // Vaste lasten: contracten, verzekeringen en abonnementen.
 // - bovenaan wat je in totaal per maand en per jaar kwijt bent
-// - per categorie of per rekening (met het totaal in de kop van elke groep), of per maand
+// - per categorie (een kop met totaal zodra er meer dan één contract in zit) of per rekening, of per maand
 //   (wat er in elke maand van het jaar echt afgaat)
 // - "let op": alleen wat aandacht vraagt (opzegdeadline nadert, of afgelopen)
 // - beëindigd ingeklapt onderaan; tik op een contract voor de eigen pagina
@@ -128,19 +128,22 @@ function VasteLasten() {
                     .filter((g) => g.contracten.length > 0)
                     .map((g) => (
                       <div key={g.sleutel} className="groep">
-                        <GroepKop
-                          titel={g.titel}
-                          aantal={g.contracten.length}
-                          info={g.sleutel === 'geen' && <Info>Kies bij een contract de rekening waar het van afgaat, dan zie je per rekening wat eraf gaat.</Info>}
-                        >
-                          {euro(g.totaal)} <small>p/m</small>
-                        </GroepKop>
+                        {/* Zonder titel: losse contracten, waar een kop alleen het bedrag zou herhalen */}
+                        {g.titel && (
+                          <GroepKop
+                            titel={g.titel}
+                            aantal={g.contracten.length}
+                            info={g.sleutel === 'geen' && <Info>Kies bij een contract de rekening waar het van afgaat, dan zie je per rekening wat eraf gaat.</Info>}
+                          >
+                            {euro(g.totaal)}
+                          </GroepKop>
+                        )}
                         {g.contracten.map((c, i) => (
                           <ContractRij
                             key={c._id}
                             contract={c}
                             rekening={rekeningPerId[c.accountId]}
-                            toonRekening={weergave !== 'rekeningen'}
+                            toonCategorie={g.los}
                             index={i}
                           />
                         ))}
@@ -209,13 +212,15 @@ export function Contract() {
   )
 }
 
-// Eén contract in de lijst: naam, aanbieder en rekening, rechts het bedrag per maand
-function ContractRij({ contract, rekening, toonRekening, metDatum = false, index }) {
+// Eén contract in de lijst: naam met aanbieder, rechts het bedrag per maand
+function ContractRij({ contract, rekening, toonRekening, toonCategorie, metDatum = false, index }) {
   const prijs = contract.currentPrice
   const a = aandacht(contract)
   const per = opgezegdPer(contract)
+  const categorie = toonCategorie && contract.category !== contract.name && contract.category
+  const bijschrift = [categorie, contract.provider, toonRekening && rekening?.name].filter(Boolean)
   // In de lijst "Let op" de datum waar het om gaat, in plaats van aanbieder en rekening
-  const meta = metDatum && a ? formatDatum(a.datum) : [contract.provider, toonRekening && rekening?.name].filter(Boolean).join(' · ')
+  const meta = metDatum && a ? formatDatum(a.datum) : bijschrift.join(' · ')
   const lopend = loopt(contract)
   return (
     <Rij
@@ -230,7 +235,8 @@ function ContractRij({ contract, rekening, toonRekening, metDatum = false, index
         </>
       }
       bedrag={lopend ? euro(contract.monthly) : <span className="zwak-tekst">beëindigd</span>}
-      klein={lopend && (prijs && prijs.per !== 'month' ? `${euro(prijs.amount)} ${PER[prijs.per].kort}` : 'p/m')}
+      // Bovenaan staat dat het bedragen per maand zijn; alleen als je anders betaalt staat dat erbij
+      klein={lopend && prijs && prijs.per !== 'month' && `${euro(prijs.amount)} ${PER[prijs.per].kort}`}
     />
   )
 }
@@ -300,15 +306,21 @@ function PerMaand({ contracten }) {
   )
 }
 
+// Een kop alleen bij een categorie met meer contracten; de rest staat bij elkaar, met de categorie in de rij
 function perCategorie(contracten) {
   const groepen = {}
   for (const c of contracten) {
     const titel = groepVan(c)
     ;(groepen[titel] ??= { sleutel: titel, titel, contracten: [] }).contracten.push(c)
   }
-  return Object.values(groepen)
+  const alle = Object.values(groepen)
     .map((g) => ({ ...g, totaal: som(g.contracten) }))
     .sort((a, b) => b.totaal - a.totaal)
+  const metKop = alle.filter((g) => g.contracten.length > 1)
+  const los = alle.filter((g) => g.contracten.length === 1).map((g) => g.contracten[0])
+  if (los.length === 0) return metKop
+  // Staan er ook groepen met een kop, dan krijgen de losse contracten er samen ook een
+  return [...metKop, { sleutel: 'los', titel: metKop.length > 0 && 'Overig', los: true, contracten: los, totaal: som(los) }]
 }
 
 function perRekening(contracten, rekeningen) {

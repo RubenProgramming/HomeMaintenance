@@ -1,0 +1,9 @@
+.voortgang { display: flex; flex-direction: column; gap: var(--r-2); width: 100%; }
+.voortgang__balk {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--hoek-pil);
+  background: linear-gradient(to right, var(--kl-groen) calc(var(--deel) * 100%), color-mix(in srgb, var(--kl-tekst) 12%, transparent) 0);
+}
+.voortgang__tekst { color: var(--kl-tekst); font-weight: var(--gewicht-vet); }
+.voortgang--klein .voortgang__tekst { color: var(--kl-tekst-zwak); font-size: var(--tekst-sm); font-weight: var(--gewicht-normaal); line-height: 1.35; }

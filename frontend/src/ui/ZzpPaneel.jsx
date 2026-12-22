@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
+import { PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { createBoeking, deleteBedrijf, deleteBoeking } from '../api'
 import { ZZP_VORM } from '../utils/belasting'
 import { formatDatum } from '../utils/datum'
 import { euro } from '../utils/geld'
 import { bedragInJaar } from '../utils/loon'
 import DetailPagina from './DetailPagina'
+import { GrootBedrag } from './FinTegel'
+import Gegevens from './Gegevens'
 import JaarKeuze from './JaarKeuze'
 import VerwijderSheet from './VerwijderSheet'
 import { BedrijfSheet, BoekingSheet } from './ZzpSheets'
@@ -27,7 +29,7 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
     ['KvK-nummer', bedrijf.kvk],
     ['Btw', bedrijf.kor ? 'Geen (KOR)' : 'Aangifte per kwartaal'],
     ['Notities', bedrijf.notes],
-  ].filter(([, waarde]) => waarde)
+  ]
 
   // Eén boeking is zo weer teruggezet, dus zonder vraag en met "Ongedaan maken"
   async function verwijderBoeking({ id, kind, amount, date, description }, naam) {
@@ -45,15 +47,18 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
 
   return (
     <>
-      <DetailPagina titel={bedrijf.name} terug={terug}>
+      <DetailPagina
+        titel={bedrijf.name}
+        terug={terug}
+        onBewerk={() => setSheet('bedrijf')}
+        acties={() => [{ label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg(true) }]}
+      >
         {({ sluit }) => (
           <div className="contract">
-            <JaarKeuze jaren={jaren} jaar={jaar} onKies={onKiesJaar} />
-            <section className="contract__bedrag">
-              <span className="contract__bedrag-groot serif cijfers">{euro(Math.abs(profit))}</span>
-              <span className="contract__bedrag-per">{profit < 0 ? 'verlies' : 'winst'} in {jaar}</span>
-              {costs > 0 && <span className="contract__bedrag-maand cijfers">{euro(revenue)} ontvangen, {euro(costs)} kosten</span>}
-            </section>
+            <GrootBedrag bedrag={euro(Math.abs(profit), { rond: profit % 100 === 0 })}>
+              {profit < 0 ? 'verlies' : 'winst'} in {jaar}
+              {costs > 0 && `: ${euro(revenue, { rond: true })} ontvangen, ${euro(costs, { rond: true })} kosten`}
+            </GrootBedrag>
             <div className="contract__acties">
               <button type="button" className="btn btn--primair" onClick={() => setSheet({ soort: 'revenue' })}>
                 <PlusIcon aria-hidden />
@@ -66,7 +71,10 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
             </div>
 
             <section aria-labelledby="kop-boekingen">
-              <h3 id="kop-boekingen" className="contract__kop">Ontvangsten en kosten</h3>
+              <div className="contract__kop">
+                <h3 id="kop-boekingen">Ontvangsten en kosten</h3>
+                <JaarKeuze jaren={jaren} jaar={jaar} onKies={onKiesJaar} />
+              </div>
               {boekingen.length === 0 ? (
                 <p className="loon__leeg">Nog niets in {jaar}. Komt er geld binnen, zet het er dan bij.</p>
               ) : (
@@ -102,30 +110,9 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
               )}
             </section>
 
-            <dl className="contract__gegevens">
-              {gegevens.map(([label, waarde]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{waarde}</dd>
-                </div>
-              ))}
-            </dl>
+            <Gegevens rijen={gegevens} />
             {fout && <p className="formfout" role="alert">{fout}</p>}
 
-            <div className="contract__acties">
-              <button type="button" className="btn" onClick={() => setSheet('bedrijf')}>
-                <PencilSquareIcon aria-hidden />
-                Bewerken
-              </button>
-              <button
-                type="button"
-                className="btn btn--weg"
-                onClick={() => setWeg(true)}
-              >
-                <TrashIcon aria-hidden />
-                Verwijderen
-              </button>
-            </div>
             {weg && (
               <VerwijderSheet
                 titel="ZZP verwijderen?"

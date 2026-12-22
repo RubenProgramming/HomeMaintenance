@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { ArchiveBoxIcon, ArrowTrendingUpIcon, BuildingLibraryIcon, ChevronRightIcon, HomeModernIcon, PlusIcon, ScaleIcon, ShieldCheckIcon } from '@heroicons/react/24/outline'
+import { BuildingLibraryIcon, ChevronRightIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { getVermogen } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useMelding } from '../hooks/useMelding'
@@ -9,7 +9,7 @@ import { euro } from '../utils/geld'
 import { bijdrage, GROEPEN, isDicht, oudeStanden, REKENING_SOORTEN, vermogenGroepen, verschilDitJaar } from '../utils/vermogen'
 import { AppContext } from '../ui/appContext'
 import FinKop from '../ui/FinKop'
-import FinTegel, { GrootBedrag } from '../ui/FinTegel'
+import { GrootBedrag } from '../ui/FinTegel'
 import Info from '../ui/Info'
 import { LijstFout, LijstLaden } from '../ui/LijstStatus'
 import MeerDetails from '../ui/MeerDetails'
@@ -22,17 +22,17 @@ import '../ui/Formulier.css' // de uitklapper (MeerDetails)
 import './VasteLasten.css' // het welkomstvak delen we met Vaste lasten
 import '../ui/Financien.css'
 
-// Drie pagina's, van groot naar klein: Vermogen (tegel per groep), een groep (lijst), één rekening.
+// Drie pagina's, van groot naar klein: Vermogen (rij per groep), een groep (lijst), één rekening.
 // Ze delen dezelfde gegevens, dus doorklikken gaat zonder laden.
 // Wat in box 3 hoort staat vanzelf ook bij Aangifte (zelfde cijfers, zie backend/vermogen.py).
 
-const TEGEL = {
-  bank: [BuildingLibraryIcon, '#4f7d95', 'rekening', 'rekeningen'],
-  beleggingen: [ArrowTrendingUpIcon, '#6b8a35', 'rekening', 'rekeningen'],
-  pensioen: [ShieldCheckIcon, '#7d5f8f', 'rekening', 'rekeningen'],
-  huis: [HomeModernIcon, '#8a6a4f', 'woning', 'woningen'],
-  bezit: [ArchiveBoxIcon, '#a8742a', 'bezitting', 'bezittingen'],
-  schulden: [ScaleIcon, '#a8423a', 'schuld', 'schulden'],
+const AANTAL = {
+  bank: 'rekeningen',
+  beleggingen: 'rekeningen',
+  pensioen: 'rekeningen',
+  huis: 'woningen',
+  bezit: 'bezittingen',
+  schulden: 'schulden',
 }
 const rond = (centen) => (centen === null ? '–' : euro(centen, { rond: true }))
 const groepAdres = (id) => `/financien/vermogen/${id}`
@@ -93,36 +93,45 @@ function Vermogen() {
         </Link>
       )}
 
-      <div className="huistegels">
+      <div className="lijst">
         {vermogenGroepen(data.accounts).map((g, i) => {
-          const [icoon, kleur, een, meer] = TEGEL[g.id]
-          const n = g.rekeningen.length
-          return <FinTegel key={g.id} naar={groepAdres(g.id)} icoon={icoon} kleur={kleur} naam={g.label} cijfer={rond(g.totaal)} klein={`${n} ${n === 1 ? een : meer}`} index={i} />
+          const [eerste, ...meer] = g.rekeningen
+          return (
+            <Rij
+              key={g.id}
+              index={i}
+              naar={groepAdres(g.id)}
+              titel={g.label}
+              meta={meer.length ? `${g.rekeningen.length} ${AANTAL[g.id]}` : eerste.name}
+              bedrag={rond(g.totaal)}
+            />
+          )
         })}
       </div>
 
-      <div className="fin-uitklap">
-        {data.history.length > 0 && (
-          <MeerDetails titel="Verloop per jaar">
-            <dl className="opbouw">
-              {data.history.map((h) => (
-                <div key={h.date}>
-                  <dt>
-                    1 januari {h.date.slice(0, 4)}
-                    {h.missing.length > 0 && <Info label="Niet compleet">Zonder {h.missing.join(', ')}: daarvan is de stand op die dag niet ingevuld.</Info>}
-                  </dt>
-                  <dd className="cijfers">{rond(h.total)}</dd>
-                </div>
-              ))}
-            </dl>
-          </MeerDetails>
-        )}
-        {dicht.length > 0 && (
+      {data.history.length > 0 && (
+        <>
+          <h2 className="inkomen__kop">Per jaar</h2>
+          <dl className="opbouw">
+            {data.history.map((h) => (
+              <div key={h.date}>
+                <dt>
+                  1 januari {h.date.slice(0, 4)}
+                  {h.missing.length > 0 && <Info label="Niet compleet">Zonder {h.missing.join(', ')}: daarvan is de stand op die dag niet ingevuld.</Info>}
+                </dt>
+                <dd className="cijfers">{rond(h.total)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      {dicht.length > 0 && (
+        <div className="fin-uitklap">
           <MeerDetails titel="Niet meer actief" samenvatting={String(dicht.length)}>
             <Rekeningen rekeningen={dicht} />
           </MeerDetails>
-        )}
-      </div>
+        </div>
+      )}
       {onder}
     </>
   )
