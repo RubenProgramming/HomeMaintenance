@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import AppShell from './ui/AppShell'
 import Kop from './ui/Kop'
 import MijnHuis from './pages/MijnHuis'
@@ -68,8 +68,7 @@ function App() {
           path="*"
           element={
             <>
-              <Kop titel="Pagina niet gevonden" />
-              <Link to="/">Naar Mijn huis</Link>
+              <Kop titel="Pagina niet gevonden" onder="Deze pagina bestaat niet of is verhuisd." terug={['/', 'Mijn huis']} />
             </>
           }
         />

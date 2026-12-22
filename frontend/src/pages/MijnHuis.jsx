@@ -1,13 +1,12 @@
 import { useContext, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ArchiveBoxIcon, ChevronLeftIcon, PlusIcon, Squares2X2Icon, CalendarDaysIcon } from '@heroicons/react/24/outline'
+import { ArchiveBoxIcon, PlusIcon, Squares2X2Icon, CalendarDaysIcon } from '@heroicons/react/24/outline'
 import { getAssets, getLabels, getTasks } from '../api'
 import { useApi } from '../hooks/useApi'
 import { useTaakActies } from '../hooks/useTaakActies'
 import { urgentie } from '../utils/datum'
 import { AppContext } from '../ui/appContext'
 import Kop from '../ui/Kop'
-import TandwielLink from '../ui/TandwielLink'
 import KlaarKaart, { AllesBijKaart } from '../ui/KlaarKaart'
 import HuisTegel from '../ui/HuisTegel'
 import Planning from '../ui/Planning'
@@ -53,19 +52,12 @@ function MijnHuis({ archief = false, nieuw = false }) {
   const { acties, panelen } = useTaakActies(herlaad)
 
   const kop = archief ? (
-    <>
-      <Link to="/" className="terug">
-        <ChevronLeftIcon aria-hidden />
-        Mijn huis
-      </Link>
-      <Kop titel="Archief" onder="Apparaten die je niet meer gebruikt. Hun taken staan stil." />
-    </>
+    <Kop titel="Archief" onder="Apparaten die je niet meer gebruikt. Hun taken staan stil." terug={['/', 'Mijn huis']} />
   ) : (
-    <Kop boven={<span className="eerste-hoofdletter">{VANDAAG.format(new Date())}</span>} titel="Mijn huis" onder={data && samenvatting(data)}>
+    <Kop boven={VANDAAG.format(new Date())} titel="Mijn huis" onder={data && samenvatting(data)}>
       <button type="button" className="btn btn--primair btn--icoon" onClick={openToevoegen} aria-label="Toevoegen" title="Toevoegen">
         <PlusIcon aria-hidden />
       </button>
-      <TandwielLink />
     </Kop>
   )
 

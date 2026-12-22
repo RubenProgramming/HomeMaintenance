@@ -258,22 +258,7 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             <span className="veld__label">Aanbieder</span>
             <input className="invoer" name="provider" value={form.provider} onChange={wijzig} maxLength={80} placeholder="Bijv. Vattenfall" />
           </label>
-          <div className="velden__rij">
-            <KeuzeVeld label="Categorie" opties={categorieen} waarde={form.category} onChange={kiesCategorie} />
-            <label className="veld">
-              <span className="veld__label">Soort</span>
-              <select
-                className="invoer"
-                value={form.kind}
-                onChange={(e) => {
-                  setSoortZelf(true)
-                  zet('kind', e.target.value)
-                }}
-              >
-                {Object.entries(SOORTEN).map(([waarde, { label }]) => <option key={waarde} value={waarde}>{label}</option>)}
-              </select>
-            </label>
-          </div>
+          <KeuzeVeld label="Categorie" opties={categorieen} waarde={form.category} onChange={kiesCategorie} />
 
           {nieuw && (
             <>
@@ -304,26 +289,6 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
           )}
 
           <fieldset className="veldgroep">
-            <legend className="veldgroep__titel">Betaling</legend>
-            <label className="veld">
-              <span className="veld__label">Van rekening</span>
-              <select className="invoer" name="accountId" value={form.accountId} onChange={wijzig}>
-                <option value="">Geen rekening gekozen</option>
-                {rekeningen.map((r) => (
-                  <option key={r._id} value={r._id}>{r.name}{r.last4 ? ` (•••• ${r.last4})` : ''}</option>
-                ))}
-                <option value={NIEUWE_REKENING}>+ Nieuwe rekening…</option>
-              </select>
-            </label>
-            {form.accountId === NIEUWE_REKENING && (
-              <label className="veld">
-                <span className="veld__label">Naam van de rekening</span>
-                <input className="invoer" name="nieuweRekening" value={form.nieuweRekening} onChange={wijzig} maxLength={60} placeholder="Bijv. Gezamenlijke rekening" autoFocus />
-              </label>
-            )}
-          </fieldset>
-
-          <fieldset className="veldgroep">
             <legend className="veldgroep__titel">Looptijd</legend>
             <label className="veld">
               <span className="veld__label">Hoe loopt het af?</span>
@@ -331,18 +296,12 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
                 {LOOPTIJDEN.map(({ waarde, label }) => <option key={waarde} value={waarde}>{label}</option>)}
               </select>
             </label>
-            <div className="velden__rij">
+            {form.renewal !== 'monthly' && (
               <label className="veld">
-                <span className="veld__label">Startdatum</span>
-                <input className="invoer" type="date" name="startDate" value={form.startDate} onChange={wijzig} />
+                <span className="veld__label">Einddatum</span>
+                <input className="invoer" type="date" name="endDate" value={form.endDate} onChange={wijzig} required />
               </label>
-              {form.renewal !== 'monthly' && (
-                <label className="veld">
-                  <span className="veld__label">Einddatum</span>
-                  <input className="invoer" type="date" name="endDate" value={form.endDate} onChange={wijzig} required />
-                </label>
-              )}
-            </div>
+            )}
             {form.renewal === 'renews' &&
               (verlengingWijzigen ? (
                 <div className="veld">
@@ -385,10 +344,47 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
             )}
           </fieldset>
 
+          {/* Heeft Claude een document gelezen, dan staat alles open om te controleren (key: opnieuw beginnen) */}
           <MeerDetails
-            samenvatting="klantnummer, belasting, notities"
-            open={!nieuw && Boolean(form.reference || form.taxKind || form.notes)}
-            >
+            key={lezen?.klaar ? 'gelezen' : 'leeg'}
+            samenvatting="rekening, startdatum, notities"
+            open={Boolean(lezen?.klaar) || !nieuw}
+          >
+            <div className="velden__rij">
+              <label className="veld">
+                <span className="veld__label">Soort</span>
+                <select
+                  className="invoer"
+                  value={form.kind}
+                  onChange={(e) => {
+                    setSoortZelf(true)
+                    zet('kind', e.target.value)
+                  }}
+                >
+                  {Object.entries(SOORTEN).map(([waarde, { label }]) => <option key={waarde} value={waarde}>{label}</option>)}
+                </select>
+              </label>
+              <label className="veld">
+                <span className="veld__label">Startdatum</span>
+                <input className="invoer" type="date" name="startDate" value={form.startDate} onChange={wijzig} />
+              </label>
+            </div>
+            <label className="veld">
+              <span className="veld__label">Van rekening</span>
+              <select className="invoer" name="accountId" value={form.accountId} onChange={wijzig}>
+                <option value="">Geen rekening gekozen</option>
+                {rekeningen.map((r) => (
+                  <option key={r._id} value={r._id}>{r.name}{r.last4 ? ` (•••• ${r.last4})` : ''}</option>
+                ))}
+                <option value={NIEUWE_REKENING}>+ Nieuwe rekening…</option>
+              </select>
+            </label>
+            {form.accountId === NIEUWE_REKENING && (
+              <label className="veld">
+                <span className="veld__label">Naam van de rekening</span>
+                <input className="invoer" name="nieuweRekening" value={form.nieuweRekening} onChange={wijzig} maxLength={60} placeholder="Bijv. Gezamenlijke rekening" autoFocus />
+              </label>
+            )}
             <label className="veld">
               <span className="veld__label">Polis-, klant- of contractnummer</span>
               <input className="invoer" name="reference" value={form.reference} onChange={wijzig} maxLength={80} />

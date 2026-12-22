@@ -39,7 +39,6 @@ h1, h2, h3, .serif {
 .cijfers { font-variant-numeric: tabular-nums; }
 .gedempt-tekst { color: var(--kl-tekst-gedempt); }
 .zwak-tekst { color: var(--kl-tekst-zwak); }
-.eerste-hoofdletter::first-letter { text-transform: uppercase; }
 
 :focus-visible {
   outline: 2px solid var(--kl-accent);
@@ -112,9 +111,8 @@ h1, h2, h3, .serif {
   display: inline-flex;
   align-items: center;
   gap: var(--r-0);
-  position: relative; /* boven de titel eronder, zodat het hele tikvlak werkt */
   min-height: var(--tikdoel);
-  margin: -12px 0 0 -4px;
+  margin: 0 0 0 -4px;
   color: var(--kl-tekst-gedempt);
   font-size: var(--tekst-sm);
   font-weight: var(--gewicht-vet);

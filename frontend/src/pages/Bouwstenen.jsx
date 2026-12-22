@@ -30,7 +30,7 @@ function Bouwstenen() {
 
   return (
     <>
-      <Kop titel="Bouwstenen" />
+      <Kop titel="Bouwstenen" terug={['/', 'Mijn huis']} />
 
       <Deel titel="Knoppen">
         <div className="bouw__regel">

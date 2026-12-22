@@ -26,7 +26,9 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 | Bouwstenen | Knoppen: `.btn--primair` (één per scherm), `.btn`, `.btn--stil`; verwijderen is `.btn--weg`, en `.btn--gevaar` alleen in het bevestigingsvenster. Lijsten: `ui/Rij.jsx` (`Rij`, `GroepKop`, `Label`), behalve taken (`ui/TaakRij.jsx`). Alles naast elkaar op `/bouwstenen`. |
 | Verwijderen | Niet terug te draaien: `ui/VerwijderSheet.jsx`, met wat er verdwijnt en zo nodig een minder definitieve tip. Wel terug te draaien (taak, losse boeking, bonus, stand, bedrag): meteen, met "Ongedaan maken" in de melding. Nooit `window.confirm`. |
 | Formulieren | Titel "… toevoegen" of "… bewerken", knoppen via `ui/FormVoet.jsx`: Annuleren en Toevoegen (nieuw) of Opslaan (bestaand). Kiezen in een formulier is een dropdown; een keuze die meteen iets doet staat in `ui/KeuzeLijst.jsx`. |
-| Bedragen | Altijd via `euro()` en `procent()` in `utils/geld.js`: "− € 120" en "+ 3,1%", met een echt minteken. |
+| Paginakop | Elke pagina gebruikt `ui/Kop.jsx` (bij Mijn financiën via `FinKop`). Balk: links terug, of de datum op een beginpagina; rechts het oogje en op een beginpagina het tandwiel. Daaronder de titel met rechts de plus of het menu. Terug (`ui/TerugLink.jsx`) brengt je naar de plek waar je was. |
+| Paneel of pagina | Iets waar je vaker naar terugkomt (apparaat, rekening, werkgever, contract) heeft een eigen pagina. Iets wat je even doet of bekijkt (taak, stuk voor de aangifte, elk formulier) opent als paneel. |
+| Bedragen | Hoofdcijfers en tegels in hele euro's, losse posten met centen. Altijd via `euro()` en `procent()` in `utils/geld.js`: "− € 120" en "+ 3,1%", met een echt minteken. |
 | Tikvlak | Minstens 44px op de telefoon. Kleine iconen krijgen `.tikruim`. Velden blijven bewust 40px hoog. |
 | Animatie | Kaarten en tegels komen gestaffeld binnen, knoppen veren bij indrukken. Uit bij `prefers-reduced-motion`. |
 | Techniek | Gewone CSS met tokens (`ui/tokens.css`); dezelfde variabelenamen als eerst, zodat elk component het thema volgt. |
