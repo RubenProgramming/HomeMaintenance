@@ -292,7 +292,7 @@ export const belastingZipUrl = (jaar) => `${BASIS}/tax/years/${jaar}/zip`
 
 // ---------- Inkomen (routers/inkomen.py) ----------
 
-// Loondienst met wat het in dit jaar oplevert: { year, jobs, total, net }. Bedragen in centen.
+// Loondienst met wat het in dit jaar oplevert: { year, jobs, businesses, total, net }. Bedragen in centen.
 // net = schatting ({ tax, year, holiday }), of null zonder tarieven voor dat jaar.
 export const getInkomen = (jaar) => verzoek(`/income?year=${jaar}`)
 // baan: { employer, startDate, notes, term: { since, salary, per, ... } }
@@ -322,3 +322,13 @@ export async function getLoonDocumentPdf(baanId, id) {
   if (!response.ok) throw new Error(response.status === 404 ? 'Geen document bij dit contract' : `Server gaf ${response.status}`)
   return response.arrayBuffer()
 }
+
+// ---------- Eigen onderneming (ZZP) ----------
+// Losse ontvangsten en kosten op datum. Alles geeft de onderneming terug, met de cijfers van dit jaar.
+// bedrijf: { name, form, kvk, kor, notes }; boeking: { kind: 'revenue' | 'cost', date, amount, description }
+export const createBedrijf = (bedrijf) => verzoek('/businesses', { methode: 'POST', body: bedrijf })
+export const updateBedrijf = (id, wijzigingen) => verzoek(`/businesses/${id}`, { methode: 'PATCH', body: wijzigingen })
+export const deleteBedrijf = (id) => verzoek(`/businesses/${id}`, { methode: 'DELETE' })
+export const createBoeking = (bedrijfId, boeking) => verzoek(`/businesses/${bedrijfId}/entries`, { methode: 'POST', body: boeking })
+export const updateBoeking = (bedrijfId, id, boeking) => verzoek(`/businesses/${bedrijfId}/entries/${id}`, { methode: 'PUT', body: boeking })
+export const deleteBoeking = (bedrijfId, id) => verzoek(`/businesses/${bedrijfId}/entries/${id}`, { methode: 'DELETE' })

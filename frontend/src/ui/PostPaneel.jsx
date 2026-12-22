@@ -135,6 +135,20 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
               </p>
             )}
             {post.expectedAmount != null && <LoonVergelijk post={post} />}
+            {post.calculatedBusiness && (
+              <p className="contract__let-op contract__let-op--stil">
+                {post.amountOverride ? (
+                  <>
+                    Je vulde hier zelf cijfers in. Bij <Link to={`/financien/inkomen/zzp/${post.businessId}?jaar=${post.year}`}>Inkomen</Link> staat{' '}
+                    {euro(post.calculatedBusiness.revenue)} omzet en {euro(post.calculatedBusiness.costs)} kosten.
+                  </>
+                ) : (
+                  <>
+                    Opgeteld uit je ontvangsten en kosten bij <Link to={`/financien/inkomen/zzp/${post.businessId}?jaar=${post.year}`}>Inkomen</Link>.
+                  </>
+                )}
+              </p>
+            )}
             {post.linked && !post.amountOverride && (
               <p className="contract__let-op contract__let-op--stil">
                 Uit <Link to="/financien/lasten">Vaste lasten</Link>: het bedrag is wat je in {post.year} aan dit contract betaalt
@@ -275,7 +289,7 @@ function PostPaneel({ post, onBewerk, onGewijzigd, onSluit }) {
                 onClick={() => {
                   const terug = post.linked
                     ? ' Het contract telt dan niet meer mee voor de belasting.'
-                    : post.jobId
+                    : post.jobId || post.businessId
                       ? ' Dit jaar komt hij niet meer terug.'
                     : post.sourceId
                       ? ' Hij komt ook volgend jaar niet meer terug.'

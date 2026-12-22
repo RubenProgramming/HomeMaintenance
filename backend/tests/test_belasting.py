@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from bson import ObjectId
 
-from belasting import herinnering, koppel_banen, koppel_contracten, met_verwachting, schuif_door, zet_klaar, zzp_status, zzp_stukken, zzp_winst
+from belasting import herinnering, koppel_banen, koppel_bedrijven, koppel_contracten, met_verwachting, schuif_door, zet_klaar, zzp_status, zzp_stukken, zzp_winst
 from conftest import dag
 
 
@@ -284,3 +284,85 @@ def test_geen_jaaropgave_na_uit_dienst_of_verwijderen(db):
     db.jobs.update_one({"_id": baan}, {"$set": {"taxSkip": [2025]}})
     koppel_banen(2025, 2026)
     assert db.tax_items.count_documents({}) == 0
+
+
+# ---------- Cijfers van een eigen onderneming (Inkomen) ----------
+
+def _boeking(soort, bedrag, datum):
+    return {"id": str(ObjectId()), "kind": soort, "amount": bedrag, "date": datum}
+
+
+def _bedrijf(db, *boekingen, naam="Klusbedrijf", **velden):
+    return db.businesses.insert_one({"name": naam, "form": "other", "kvk": "123", "kor": True, "entries": list(boekingen), **velden}).inserted_id
+
+
+def _zzp_post(db, **velden):
+    return db.tax_items.insert_one({
+        "year": 2026, "kind": "income", "income": "business", "title": "Mijn ZZP", "status": "expected",
+        "recurring": True, "documents": [], **velden,
+    }).inserted_id
+
+
+def test_onderneming_telt_bedragen_op_en_volgt_ze(db):
+    bid = _bedrijf(db, _boeking("revenue", 50_000, dag(2026, 3, 1)), _boeking("cost", 12_000, dag(2026, 4, 1)),
+                   _boeking("revenue", 99_000, dag(2025, 12, 31)))
+    koppel_bedrijven(2026, 2026)
+    db.businesses.update_one({"_id": bid}, {"$push": {"entries": _boeking("revenue", 10_000, dag(2026, 5, 1))}})
+    koppel_bedrijven(2026, 2026)
+    post, = db.tax_items.find()
+    assert (post["businessId"], post["counterparty"], post["amount"], post["status"]) == (bid, "Klusbedrijf", 48_000, "expected")
+    assert post["business"] == {"revenue": 60_000, "costs": 12_000, "form": "other", "kvk": "123", "kor": True, "received": []}
+
+
+def test_onderneming_zonder_bedragen_geen_post(db):
+    bid = _bedrijf(db)
+    koppel_bedrijven(2026, 2026)
+    assert db.tax_items.count_documents({}) == 0
+    db.businesses.update_one({"_id": bid}, {"$set": {"entries": [_boeking("revenue", 1, dag(2026, 1, 1))]}})
+    koppel_bedrijven(2026, 2026)
+    assert db.tax_items.count_documents({}) == 1
+    db.businesses.update_one({"_id": bid}, {"$set": {"entries": []}})
+    koppel_bedrijven(2026, 2026)
+    assert db.tax_items.count_documents({}) == 0
+
+
+def test_onderneming_neemt_bestaande_post_over_met_eigen_cijfers(db):
+    pid = _zzp_post(db, amount=70_000, business={"revenue": 80_000, "costs": 10_000, "received": ["results"]})
+    _bedrijf(db, _boeking("revenue", 50_000, dag(2026, 3, 1)))
+    koppel_bedrijven(2026, 2026)
+    koppel_bedrijven(2026, 2026)
+    post, = db.tax_items.find()
+    assert (post["_id"], post["title"], post["amount"], post["amountOverride"], post["recurring"]) == (pid, "Mijn ZZP", 70_000, True, False)
+    assert post["calculatedBusiness"] == {"revenue": 50_000, "costs": 0}
+    assert post["business"]["received"] == ["results"]
+
+
+def test_onderneming_vult_een_lege_bestaande_post(db):
+    pid = _zzp_post(db)
+    _bedrijf(db, _boeking("revenue", 50_000, dag(2026, 3, 1)))
+    koppel_bedrijven(2026, 2026)
+    post, = db.tax_items.find()
+    assert (post["_id"], post["amount"], post["amountOverride"]) == (pid, 50_000, False)
+
+
+def test_twee_ondernemingen_koppelen_alleen_op_naam(db):
+    pid = _zzp_post(db, counterparty="Studio Twee")
+    _bedrijf(db, _boeking("revenue", 1000, dag(2026, 1, 1)))
+    twee = _bedrijf(db, _boeking("revenue", 2000, dag(2026, 1, 1)), naam="Studio Twee")
+    koppel_bedrijven(2026, 2026)
+    assert db.tax_items.count_documents({}) == 2
+    assert db.tax_items.find_one({"businessId": twee})["_id"] == pid
+
+
+def test_onderneming_verwijderde_post_blijft_weg(db):
+    _bedrijf(db, _boeking("revenue", 1000, dag(2026, 1, 1)), taxSkip=[2026])
+    koppel_bedrijven(2026, 2026)
+    assert db.tax_items.count_documents({}) == 0
+
+
+def test_onderneming_binnen_als_alle_stukken_er_zijn(db):
+    _bedrijf(db, _boeking("revenue", 1000, dag(2026, 1, 1)))
+    koppel_bedrijven(2026, 2026)
+    db.tax_items.update_one({}, {"$set": {"business.received": ["results"]}})
+    koppel_bedrijven(2026, 2026)
+    assert db.tax_items.find_one()["status"] == "received"

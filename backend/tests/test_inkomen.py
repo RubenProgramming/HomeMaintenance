@@ -3,7 +3,7 @@ import pytest
 
 from arbeidscontract import ContractGegevens, naar_formulier
 from conftest import dag
-from inkomen import belasting, huidig_contract, jaaroverzicht, netto, per_maand, uit_dienst
+from inkomen import belasting, huidig_contract, jaaroverzicht, netto, per_maand, uit_dienst, zzp_jaar
 
 
 def contract(salaris, since, **velden):
@@ -153,3 +153,15 @@ def test_gelezen_contract_wordt_schoon():
     assert uit["since"] == "2027-01-01T00:00:00Z" and uit["until"] is None
     assert uit["salary"] == 325_050 and uit["per"] == "month"
     assert uit["holidayMonth"] is None
+
+
+# ---------- Eigen onderneming (ZZP) ----------
+
+def test_zzp_jaar():
+    b = {"entries": [
+        {"kind": "revenue", "amount": 50_000, "date": dag(2026, 1, 1)},
+        {"kind": "cost", "amount": 60_000, "date": dag(2026, 12, 31)},
+        {"kind": "revenue", "amount": 1, "date": dag(2025, 12, 31)},
+    ]}
+    assert zzp_jaar(b, 2026) == {"revenue": 50_000, "costs": 60_000, "profit": -10_000, "count": 2}
+    assert zzp_jaar({}, 2026)["count"] == 0

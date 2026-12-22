@@ -5,6 +5,7 @@ import { getContracten, getInkomen, getPosten, getVermogen } from '../api'
 import { useApi } from '../hooks/useApi'
 import { standaardJaar } from '../utils/belasting'
 import { euro, loopt } from '../utils/geld'
+import { zzpWinstSamen } from '../utils/loon'
 import { AppContext } from '../ui/appContext'
 import FinKop from '../ui/FinKop'
 import FinTegel from '../ui/FinTegel'
@@ -38,6 +39,13 @@ function Financien() {
 function Tegels({ inkomen, contracten, vermogen, posten, jaar }) {
   // Zonder month: de backend is nog niet bijgewerkt (de app staat bij een update soms eerder live)
   const { gross, net } = inkomen.month ?? { gross: null, net: null }
+  // Alleen ZZP, geen loondienst: geen vast bedrag per maand, dus de winst van dit jaar
+  const winst = zzpWinstSamen(inkomen.businesses ?? [])
+  const inkomenTegel = inkomen.jobs.length
+    ? [rond(net ?? gross), net === null ? 'bruto per maand' : 'netto per maand']
+    : inkomen.businesses?.length
+      ? [rond(winst ?? 0), `winst in ${inkomen.year}`]
+      : ['Toevoegen', 'je loon of ZZP']
   const lopend = contracten.filter(loopt)
   const open = posten.filter((p) => p.status === 'expected').length
   const mist = vermogen.now.missing.length
@@ -49,8 +57,8 @@ function Tegels({ inkomen, contracten, vermogen, posten, jaar }) {
           icoon={BriefcaseIcon}
           kleur="#4f7d95"
           naam="Inkomen"
-          cijfer={inkomen.jobs.length ? rond(net ?? gross) : 'Toevoegen'}
-          klein={inkomen.jobs.length ? (net === null ? 'bruto per maand' : 'netto per maand') : 'je arbeidscontract'}
+          cijfer={inkomenTegel[0]}
+          klein={inkomenTegel[1]}
         />
         <FinTegel
           naar="/financien/vermogen"

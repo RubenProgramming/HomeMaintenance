@@ -11,6 +11,7 @@ const Financien = lazy(() => import('./pages/Financien'))
 const Box2 = deel(() => import('./pages/Financien'), 'Box2')
 const Inkomen = lazy(() => import('./pages/Inkomen'))
 const Werkgever = deel(() => import('./pages/Inkomen'), 'Werkgever')
+const Zzp = deel(() => import('./pages/Inkomen'), 'Zzp')
 const Vermogen = lazy(() => import('./pages/Vermogen'))
 const VermogenGroep = deel(() => import('./pages/Vermogen'), 'VermogenGroep')
 const Rekening = deel(() => import('./pages/Vermogen'), 'Rekening')
@@ -44,6 +45,7 @@ function App() {
         {[
           ['/financien', <Financien key="financien" />],
           ['/financien/inkomen', <Inkomen key="inkomen" />],
+          ['/financien/inkomen/zzp/:id', <Zzp key="zzp" />],
           ['/financien/inkomen/:id', <Werkgever key="werkgever" />],
           ['/financien/vermogen', <Vermogen key="vermogen" />],
           ['/financien/vermogen/:groep', <VermogenGroep key="groep" />],

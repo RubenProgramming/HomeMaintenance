@@ -110,6 +110,8 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
   const [lezen, setLezen] = useState(voorinvulling ? { klaar: voorinvulling.bron, jaar: voorinvulling.gelezen.year } : null)
   const leesKiezer = useRef(null)
   const gekoppeld = Boolean(post?.linked) // bedrag komt uit Vaste lasten
+  const berekend = post?.calculatedBusiness ?? null // ZZP: omzet en kosten zoals opgeteld bij Inkomen
+  const vanBedrijf = Boolean(post?.businessId)
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
   const kiezer = useRef(null)
@@ -285,14 +287,14 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
               <span className="veld__label">
                 Soort <Info label="Uitleg over deze soort">{info.hint}</Info>
               </span>
-              <select className="invoer" value={form.kind} onChange={(e) => kiesSoort(e.target.value)}>
+              <select className="invoer" value={form.kind} onChange={(e) => kiesSoort(e.target.value)} disabled={vanBedrijf}>
                 {Object.entries(BELASTING_SOORTEN).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
             {(box3 || inkomen) && (
               <label className="veld">
                 <span className="veld__label">Type</span>
-                <select className="invoer" value={box3 ? form.asset : form.income} onChange={(e) => zet(box3 ? 'asset' : 'income', e.target.value)}>
+                <select className="invoer" value={box3 ? form.asset : form.income} onChange={(e) => zet(box3 ? 'asset' : 'income', e.target.value)} disabled={vanBedrijf}>
                   {Object.entries(box3 ? BOX3_TYPES : INKOMEN_TYPES).map(([id, { label, kort }]) => <option key={id} value={id}>{kort ?? label}</option>)}
                 </select>
               </label>
@@ -318,7 +320,7 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
           <div className="velden__rij">
             <label className="veld">
               <span className="veld__label">{form.kind === 'gift' ? 'Goed doel' : box3 ? box3.van : inkomen ? inkomen.van : 'Van wie'}</span>
-              <input className="invoer" value={form.counterparty} onChange={(e) => zet('counterparty', e.target.value)} maxLength={100} />
+              <input className="invoer" value={form.counterparty} disabled={vanBedrijf} onChange={(e) => zet('counterparty', e.target.value)} maxLength={100} />
             </label>
             {nieuw ? (
               <label className="veld">
@@ -345,25 +347,36 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
                 <span>{winst !== null && winst < 0 ? 'Verlies' : 'Winst'}</span>
                 <strong className="cijfers">{winst === null ? '–' : euro(Math.abs(winst))}</strong>
               </p>
-              <label className="veld">
-                <span className="veld__label">
-                  Opgeven als <Info>{ZZP_VORM[form.vorm].hint}</Info>
-                </span>
-                <select className="invoer" value={form.vorm} onChange={(e) => zet('vorm', e.target.value)}>
-                  {Object.entries(ZZP_VORM).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
-                </select>
-              </label>
-              <div className="velden__rij">
-                <label className="veld">
-                  <span className="veld__label">KvK-nummer</span>
-                  <input className="invoer cijfers" value={form.kvk} onChange={(e) => zet('kvk', e.target.value)} maxLength={20} inputMode="numeric" />
-                </label>
-                <label className="vink post-sheet__kor">
-                  <input type="checkbox" checked={form.kor} onChange={(e) => zet('kor', e.target.checked)} />
-                  <span>KOR</span>
-                  <Info>Kleineondernemersregeling: dan doe je geen btw-aangiftes.</Info>
-                </label>
-              </div>
+              {berekend && (
+                <p className="veld__hint">
+                  Bij Inkomen staat {euro(berekend.revenue)} omzet en {euro(berekend.costs)} kosten. Vul hier alleen iets anders in als dat niet klopt; leeg = weer die bedragen.
+                </p>
+              )}
+              {vanBedrijf ? (
+                <p className="veld__hint">Bedrijfsnaam, KvK-nummer en KOR wijzig je bij Inkomen.</p>
+              ) : (
+                <>
+                  <label className="veld">
+                    <span className="veld__label">
+                      Opgeven als <Info>{ZZP_VORM[form.vorm].hint}</Info>
+                    </span>
+                    <select className="invoer" value={form.vorm} onChange={(e) => zet('vorm', e.target.value)}>
+                      {Object.entries(ZZP_VORM).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                  </label>
+                  <div className="velden__rij">
+                    <label className="veld">
+                      <span className="veld__label">KvK-nummer</span>
+                      <input className="invoer cijfers" value={form.kvk} onChange={(e) => zet('kvk', e.target.value)} maxLength={20} inputMode="numeric" />
+                    </label>
+                    <label className="vink post-sheet__kor">
+                      <input type="checkbox" checked={form.kor} onChange={(e) => zet('kor', e.target.checked)} />
+                      <span>KOR</span>
+                      <Info>Kleineondernemersregeling: dan doe je geen btw-aangiftes.</Info>
+                    </label>
+                  </div>
+                </>
+              )}
               <fieldset className="veld post-sheet__stukken">
                 <legend className="veld__label">
                   Stukken die je al hebt
@@ -471,10 +484,12 @@ function PostSheet({ post = null, voorinvulling = null, jaar, jaren, soort = nul
               <GiftVelden waarden={form} zet={zet} />
             ))}
 
-          <label className="vink">
-            <input type="checkbox" checked={form.recurring} onChange={(e) => zet('recurring', e.target.checked)} />
-            <span>Komt elk jaar terug</span>
-          </label>
+          {!vanBedrijf && (
+            <label className="vink">
+              <input type="checkbox" checked={form.recurring} onChange={(e) => zet('recurring', e.target.checked)} />
+              <span>Komt elk jaar terug</span>
+            </label>
+          )}
 
           <div className="veld">
             <span className="veld__label">Documenten <small>PDF of foto</small></span>
