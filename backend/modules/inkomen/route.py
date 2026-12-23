@@ -151,12 +151,12 @@ def contract_wijzigen(job_id: str, term_id: str, contract: LoonContractWrite):
 @router.delete("/jobs/{job_id}/terms/{term_id}", response_model=Baan)
 def contract_verwijderen(job_id: str, term_id: str):
     baan = _baan(job_id)
-    weg = baan["terms"][_index(baan, term_id)]
+    oud = baan["terms"][_index(baan, term_id)]
     if len(baan["terms"]) == 1:
         raise HTTPException(status_code=422, detail="Dit is het enige contract. Verwijder dan de hele loondienst")
     resultaat = _bewaar_contracten(baan, [t for t in baan["terms"] if t["id"] != term_id])
-    if weg.get("document"):
-        weg(documenten, weg["document"]["fileId"])
+    if oud.get("document"):
+        weg(documenten, oud["document"]["fileId"])
     return resultaat
 
 
