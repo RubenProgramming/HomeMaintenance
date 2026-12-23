@@ -378,6 +378,10 @@ function ContractSheet({ contract = null, voorinvulling = null, onOpgeslagen, on
                 {rekeningen.map((r) => (
                   <option key={r._id} value={r._id}>{r.name}{r.last4 ? ` (•••• ${r.last4})` : ''}</option>
                 ))}
+                {/* Van je huisgenoot, en niet met jou gedeeld: laten staan wat er staat */}
+                {contract?.accountId && lijsten && !rekeningen.some((r) => r._id === contract.accountId) && (
+                  <option value={contract.accountId}>Rekening die je niet kunt zien</option>
+                )}
                 <option value={NIEUWE_REKENING}>+ Nieuwe rekening…</option>
               </select>
             </label>

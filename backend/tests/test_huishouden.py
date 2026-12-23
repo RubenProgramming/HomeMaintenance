@@ -1,33 +1,23 @@
-"""Het ene huishouden ziet en verandert nooit iets van het andere.
+"""Het ene huishouden ziet en verandert nooit iets van het andere. En binnen een huishouden is alles over geld
+privé, tot je het deelt.
 
 Eerst de bewaker zelf (kern/huishouden.py), dan de hele app: huishouden A zet overal iets neer, en
-huishouden B probeert er via elk adres bij te komen. Een nieuw adres doet vanzelf mee.
+huishouden B (en de huisgenoot van A, voor het geld) probeert er via elk adres bij te komen. Een nieuw adres
+doet vanzelf mee. Samen delen, uitnodigen en uit elkaar gaan staat in test_samen.py.
 """
 import io
 import re
-import sys
 from pathlib import Path
 
 import mongomock
 import pypdfium2
 import pytest
 from bson import ObjectId
-from fastapi.testclient import TestClient
+from conftest import ANNA, BRAM, CARLA, A, B, opslag_in
 from gridfs.errors import NoFile
-from mongomock.gridfs import enable_gridfs_integration
 
 from kern import huishouden
-from kern.huishouden import VELD, EigenOpslag, EigenVerzameling, GeenHuishouden, als
-
-enable_gridfs_integration()
-
-A, B = ObjectId(), ObjectId()
-
-
-def opslag_in(db, naam: str) -> EigenOpslag:
-    opslag = EigenOpslag(db, naam)
-    opslag._ruw._timeout = None  # pymongo leest dit van de database, en mongomock maakt er een verzameling van
-    return opslag
+from kern.huishouden import EIGENAAR, VELD, EigenVerzameling, GeenHuishouden, als
 
 
 @pytest.fixture
@@ -46,9 +36,9 @@ def test_zonder_huishouden_gebeurt_er_niets(col):
 
 
 def test_elk_huishouden_zijn_eigen_gegevens(col):
-    with als(A):
+    with als(A, ANNA):
         van_a = col.insert_one({"naam": "a"}).inserted_id
-    with als(B):
+    with als(B, BRAM):
         col.insert_many([{"naam": "b"}, {"naam": "b2"}])
         assert [d["naam"] for d in col.find().sort("naam", 1)] == ["b", "b2"]
         assert col.find_one({"_id": van_a}) is None
@@ -58,32 +48,43 @@ def test_elk_huishouden_zijn_eigen_gegevens(col):
         assert col.update_many({}, {"$set": {"gezien": True}}).matched_count == 2
         assert col.delete_one({"_id": van_a}).deleted_count == 0
         assert col.delete_many({}).deleted_count == 2
-    with als(A):
+    with als(A, ANNA):
         assert col.find_one({}) == {"_id": van_a, "naam": "a"}  # onaangeroerd, en zonder het huishouden erbij
 
 
 def test_upsert_krijgt_het_huishouden(col):
-    with als(A):
+    with als(A, ANNA):
         col.update_one({"sleutel": 1}, {"$set": {"x": 1}}, upsert=True)
     assert col.ruw.find_one({"sleutel": 1})[VELD] == A
 
 
+def test_persoonlijk_ziet_ook_je_huisgenoot_niet():
+    col = EigenVerzameling(mongomock.MongoClient(tz_aware=True)["onderhoud"]["geld"], persoonlijk=True)
+    with als(A, ANNA):
+        van_anna = col.insert_one({"naam": "a"}).inserted_id
+    with als(A, CARLA):
+        assert col.find_one({"_id": van_anna}) is None and col.count_documents({}) == 0
+        assert col.delete_many({}).deleted_count == 0
+        with pytest.raises(ValueError):
+            col.find({EIGENAAR: ANNA})
+
+
 def test_huishouden_kies_je_niet_zelf(col):
-    with als(B), pytest.raises(ValueError):
+    with als(B, BRAM), pytest.raises(ValueError):
         col.find({VELD: A})
 
 
 def test_alleen_wat_bewaakt_is_kan(col):
-    with als(A), pytest.raises(AttributeError):
+    with als(A, ANNA), pytest.raises(AttributeError):
         col.aggregate([])
 
 
 def test_bestanden_van_een_ander():
     opslag = opslag_in(mongomock.MongoClient(tz_aware=True)["onderhoud"], "documenten")
-    with als(A):
+    with als(A, ANNA):
         bestand = opslag.upload_from_stream("a.pdf", b"geheim", metadata={"contentType": "application/pdf"})
         assert opslag.open_download_stream(bestand).read() == b"geheim"
-    with als(B):
+    with als(B, BRAM):
         with pytest.raises(NoFile):
             opslag.open_download_stream(bestand)
         with pytest.raises(NoFile):
@@ -103,38 +104,6 @@ def test_modules_gebruiken_alleen_bewaakte_verzamelingen():
 
 
 # ---------- De hele app ----------
-
-@pytest.fixture
-def app(monkeypatch):
-    """De echte app op een database in het geheugen, met huishouden A en B."""
-    import main
-    from kern import database
-
-    db = mongomock.MongoClient(tz_aware=True)["onderhoud"]
-    monkeypatch.setattr(mongomock.collection.Cursor, "collation", lambda cursor, _: cursor, raising=False)
-    for module in list(sys.modules.values()):
-        for ding in list(vars(module).values()) if getattr(module, "__name__", "").startswith(("kern", "modules")) else []:
-            if isinstance(ding, EigenVerzameling):
-                monkeypatch.setattr(ding, "ruw", db[ding.name])
-            elif isinstance(ding, EigenOpslag):
-                nieuw = opslag_in(db, ding.naam)
-                monkeypatch.setattr(ding, "files", nieuw.files)
-                monkeypatch.setattr(ding, "_ruw", nieuw._ruw)
-        if hasattr(module, "NAAM_COLLATIE"):
-            monkeypatch.setattr(module, "NAAM_COLLATIE", None)  # mongomock kan niet sorteren met een collatie
-        for naam in ("instellingen_col", "huishoudens_col"):
-            if getattr(module, "__name__", "").startswith(("kern", "modules")) and hasattr(module, naam):
-                monkeypatch.setattr(module, naam, db[getattr(database, naam).name])
-    db["households"].insert_many([{"_id": A, "name": "A"}, {"_id": B, "name": "B"}])
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    client = TestClient(main.app, raise_server_exceptions=True)  # zonder "with": niet starten, geen echte database
-
-    def wordt(wie):
-        main.app.state.huishouden = wie
-        return client
-
-    return wordt, db, main.app
-
 
 def pdf() -> bytes:
     document = pypdfium2.PdfDocument.new()
@@ -204,7 +173,7 @@ D = "2026-01-01T00:00:00Z"
 # Geldige inhoud voor alle wijzigingen; elk adres pakt degene die erbij past
 LIJVEN = [
     {"json": lijf} for lijf in (
-        {}, {"name": "Gekaapt"}, {"title": "Gekaapt"}, {"notes": "Gekaapt"}, {"employer": "Gekaapt"}, {"date": D, "amount": 1},
+        {}, {"shared": True}, {"name": "Gekaapt"}, {"title": "Gekaapt"}, {"notes": "Gekaapt"}, {"employer": "Gekaapt"}, {"date": D, "amount": 1},
         {"since": D, "salary": 1}, {"kind": "cost", "date": D, "amount": 1}, {"into": str(ObjectId())},
     )
 ] + [
@@ -215,26 +184,22 @@ LIJVEN = [
 VAST = {"year": "2026", "jaar": "2026", "date": "2026-01-01", "datum": "2026-01-01"}
 
 
-def test_b_komt_nergens_bij(app):
-    wordt, db, main_app = app
-    vul(wordt(A))
-    voor, per_soort = alles(db), ids(db)
-    van_a = {i for lijst in per_soort.values() for i in lijst}
-    # Van elke soort één echt gegeven en één onderdeel is genoeg om overal mee aan te kloppen
-    proef = {i for naam, lijst in per_soort.items() if naam not in ("rooms", "categories") for i in (lijst[0], lijst[-1])} | {
-        per_soort["rooms"][0], per_soort["categories"][0]}
-    assert len(voor) >= 14, "vul() moet elke module raken"
-    client = wordt(B)
+# Een back-up is een zip (zie test_samen.py), en weggaan verhuist je eigen gegevens
+OVERSLAAN = {"/backup", "/household/leave"}
+
+
+def klop_overal_aan(client, main_app, proef: set[str], verboden) -> None:
+    """Elk adres met elk van deze ids. Geen enkel verzoek mag lukken of iets prijsgeven."""
     for pad, methodes in main_app.openapi()["paths"].items():
-        if pad == "/backup":
-            continue  # zie test_back_up_niet_met_meer_huishoudens
         variabel = re.findall(r"\{(\w+)\}", pad)
         for methode, uitleg in methodes.items():
-            if set(variabel) <= set(VAST):  # geen id: dan alleen kijken of er iets van A tussen staat
+            if pad in OVERSLAAN:
+                continue
+            if set(variabel) <= set(VAST):  # geen id: dan alleen kijken of er iets tussen staat
                 if methode == "get":
                     antwoord = client.get(pad.format(**VAST), params={"year": 2026, "include_archived": True})
                     assert antwoord.status_code == 200, pad
-                    assert "GEHEIM" not in antwoord.text and not any(i in antwoord.text for i in van_a), pad
+                    assert not verboden(antwoord.text), pad
                 continue
             is_json = "application/json" in (uitleg.get("requestBody") or {"content": ["application/json"]})["content"]
             lijven = [{}] if methode in ("get", "delete") else [lijf for lijf in LIJVEN if ("json" in lijf) == is_json]
@@ -243,18 +208,50 @@ def test_b_komt_nergens_bij(app):
                 for lijf in lijven:
                     antwoord = client.request(methode, pad.format(**{v: VAST.get(v, i) for v in variabel}), **lijf)
                     assert antwoord.status_code >= 400 or antwoord.json() == [], f"{methode} {pad} lukte: {antwoord.text[:100]}"
-                    assert "GEHEIM" not in antwoord.text, f"{methode} {pad}"
+                    assert not verboden(antwoord.text), f"{methode} {pad}"
                     codes.add(antwoord.status_code)
             # Zonder 404 is er alleen op de inhoud afgekeurd en is er niets bewezen: zet er iets bij in LIJVEN
             assert codes & {404, 200}, f"{methode} {pad} gaf alleen {codes}"
+
+
+def test_huisgenoot_komt_niet_bij_je_geld(app):
+    """Carla woont bij Anna. Mijn huis is van samen, maar van het geld ziet ze niets zolang Anna het niet deelt."""
+    wordt, db, main_app = app
+    vul(wordt(ANNA))
+    client = wordt(CARLA)
+    assert "GEHEIM ketel" in client.get("/assets").text
+    client.get("/tax/items?year=2026")
+    van_geld = {naam: lijst for naam, lijst in ids(db).items() if naam in GELD}
+    assert set(van_geld) == GELD
+    prive = {i for lijst in van_geld.values() for i in lijst}
+    voor = alles(db)
+    klop_overal_aan(client, main_app, {i for lijst in van_geld.values() for i in (lijst[0], lijst[-1])},
+                    lambda tekst: any(i in tekst for i in prive))
+    assert alles(db) == voor
+
+
+GELD = {"contracts", "contract_categories", "accounts", "jobs", "businesses", "tax_items", "documenten.files", "push_abonnementen"}
+
+
+def test_b_komt_nergens_bij(app):
+    wordt, db, main_app = app
+    vul(wordt(ANNA))
+    voor, per_soort = alles(db), ids(db)
+    van_a = {i for lijst in per_soort.values() for i in lijst}
+    # Van elke soort één echt gegeven en één onderdeel is genoeg om overal mee aan te kloppen
+    proef = {i for naam, lijst in per_soort.items() if naam not in ("rooms", "categories") for i in (lijst[0], lijst[-1])} | {
+        per_soort["rooms"][0], per_soort["categories"][0]}
+    assert len(voor) >= 14, "vul() moet elke module raken"
+    client = wordt(BRAM)
+    klop_overal_aan(client, main_app, proef, lambda tekst: "GEHEIM" in tekst or any(i in tekst for i in van_a))
     assert alles(db) == voor, "B heeft iets van A veranderd"
 
 
 def test_b_kan_niet_verwijzen_naar_iets_van_a(app):
     wordt, db, _ = app
-    vul(wordt(A))
+    vul(wordt(ANNA))
     van_a = ids(db)
-    client = wordt(B)
+    client = wordt(BRAM)
     prijs = [{"amount": 1, "per": "month", "since": "2025-01-01T00:00:00Z"}]
     assert client.post("/tasks", json={"assetId": van_a["assets"][0], "title": "x", "every": 1, "unit": "days", "nextDue": "2026-01-01T00:00:00Z"}).status_code == 404
     assert client.post("/contracts", json={"kind": "contract", "name": "x", "prices": prijs, "accountId": van_a["accounts"][0]}).status_code in (404, 422)
@@ -264,39 +261,34 @@ def test_b_kan_niet_verwijzen_naar_iets_van_a(app):
 
 def test_zelfde_namen_naast_elkaar(app):
     wordt, _, _ = app
-    for wie in (A, B):
+    for wie in (ANNA, BRAM):
         assert wordt(wie).post("/rooms", json={"name": "Keuken"}).status_code == 201
         assert wordt(wie).post("/rooms", json={"name": "Keuken"}).status_code == 409
-
-
-def test_back_up_niet_met_meer_huishoudens(app):
-    wordt, _, _ = app
-    assert wordt(B).get("/backup").status_code == 403
 
 
 def test_melding_gaat_alleen_naar_het_eigen_huishouden(app, monkeypatch):
     from kern import meldingen
 
     wordt, _, _ = app
-    vul(wordt(A))
-    wordt(B).post("/push/abonnementen", json={"endpoint": "https://push.example/van-b", "keys": {"a": "b"}})
-    taak_van_b = wordt(B).post("/assets", json={"name": "Lamp", "locations": ["Hal"]}).json()["_id"]
-    wordt(B).post("/tasks", json={"assetId": taak_van_b, "title": "Vervangen", "every": 1, "unit": "days", "nextDue": "2025-01-01T00:00:00Z"})
+    vul(wordt(ANNA))
+    wordt(BRAM).post("/push/abonnementen", json={"endpoint": "https://push.example/van-b", "keys": {"a": "b"}})
+    taak_van_b = wordt(BRAM).post("/assets", json={"name": "Lamp", "locations": ["Hal"]}).json()["_id"]
+    wordt(BRAM).post("/tasks", json={"assetId": taak_van_b, "title": "Vervangen", "every": 1, "unit": "days", "nextDue": "2025-01-01T00:00:00Z"})
     verstuurd = []
     monkeypatch.setattr(meldingen, "webpush", lambda subscription_info, data, **_: verstuurd.append((subscription_info["endpoint"], data)))
-    antwoord = wordt(A).post("/push/dagelijks").json()
-    assert len(antwoord["huishoudens"]) == 2
+    antwoord = wordt(ANNA).post("/push/dagelijks").json()
+    assert len(antwoord["personen"]) == 3
     assert verstuurd
     assert all(("GEHEIM" in tekst) == ("GEHEIM" in adres) for adres, tekst in verstuurd)
     assert any("Lamp" in tekst for _, tekst in verstuurd)
     aantal = len(verstuurd)
-    wordt(A).post("/push/dagelijks")
+    wordt(ANNA).post("/push/dagelijks")
     assert len(verstuurd) == aantal, "niet twee keer op een dag"
 
 
 def test_na_een_verzoek_is_er_geen_huishouden_meer(app):
     wordt, _, _ = app
-    wordt(A).get("/assets")
+    wordt(ANNA).get("/assets")
     with pytest.raises(GeenHuishouden):
         huishouden.huidig()
 
@@ -304,7 +296,7 @@ def test_na_een_verzoek_is_er_geen_huishouden_meer(app):
 def test_looncontract_met_document_verwijderen(app):
     """Ging in stap 2 mis: het contract verdween, maar daarna volgde een fout en het document bleef staan."""
     wordt, db, _ = app
-    client = wordt(A)
+    client = wordt(ANNA)
     baan = client.post("/jobs", json={"employer": "Bedrijf", "term": {"since": "2025-01-01T00:00:00Z", "salary": 1}}).json()
     client.post(f"/jobs/{baan['_id']}/terms", json={"since": "2026-01-01T00:00:00Z", "salary": 2})
     pad = f"/jobs/{baan['_id']}/terms/{baan['terms'][0]['id']}"

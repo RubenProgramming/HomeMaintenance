@@ -131,6 +131,22 @@ Zonder deze stap kan iedereen met de link je app gebruiken. Doe dit dus vóór j
 3. In **Pages → je project → Settings**: zet ook de access policy voor *preview deployments* aan,
    anders zijn de previewadressen (`<hash>.<project>.pages.dev`) wél open.
 
+### 5a. Samen gebruiken
+In de app: **Instellingen → Huishouden → Inloggen aanzetten**. Vanaf dan kijkt de backend wie er inlogt.
+Cloudflare stuurt daarvoor bij elk verzoek een ondertekend bewijs mee; `backend/kern/wie.py` controleert het.
+Er is niets in te stellen: het team en de app staan in het bewijs en worden bij het aanzetten bewaard.
+
+Iemand erbij:
+1. Zet het e-mailadres in Cloudflare bij dezelfde policy (**Access → Applications → je app → Policies**).
+2. Maak in de app een uitnodiging en stuur de link.
+
+Laat niemand toe vóór inloggen aan staat: tot dan ziet iedereen die binnenkomt alles.
+
+Kom je er niet meer in, bijvoorbeeld omdat je de Access-app opnieuw hebt gemaakt? Zet op Cloud Run de
+variabele `INLOGGEN` op `uit`. Dan is iedereen die Cloudflare binnenlaat weer de eerste persoon, ook je
+huisgenoot. Haal daarom eerst andere adressen uit de policy. Verwijder daarna in Atlas, in de verzameling
+`instellingen`, het document `inloggen`, haal de variabele weer weg en zet inloggen opnieuw aan.
+
 ## 6. Testen
 Open `https://<project>.pages.dev` op je telefoon → code uit je mail invullen → de app.
 De eerste keer na een tijdje stilte duurt het een paar seconden (Cloud Run start dan op).
@@ -205,6 +221,9 @@ dus zo'n vijftig dikke handleidingen. Daarna is een ander plan of opslag (bijv. 
 Het gratis Atlas-cluster maakt zelf geen back-ups. In de app staat bij **Instellingen → Back-up** een
 knop die alles in één zip zet, ook documenten en foto's (`backend/kern/backup.py`). Bewaar die zip op een
 veilige plek: er staan al je gegevens in, zonder wachtwoord erop.
+
+Gebruiken meer mensen de app, dan zit in je back-up alles van het huis en je eigen financiën, niet die van
+een ander. Terugzetten vervangt dan ook alleen dat deel. Dat kan zolang je nog in hetzelfde huishouden zit.
 
 Terugzetten gaat vanaf je computer, met Docker aan. Zet de zip in de projectmap. Eerst alleen controleren:
 

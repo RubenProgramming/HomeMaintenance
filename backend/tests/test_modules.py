@@ -8,7 +8,7 @@ from pathlib import Path
 import mongomock
 import pytest
 from bson import ObjectId
-from conftest import dag
+from conftest import dag, woont_alleen
 
 from modules import MODULES
 
@@ -67,6 +67,7 @@ def vol(monkeypatch):
                 monkeypatch.setattr(module, "vandaag", lambda: date(2026, 12, 21))
             if hasattr(module, "NAAM_COLLATIE"):
                 monkeypatch.setattr(module, "NAAM_COLLATIE", None)
+    woont_alleen(monkeypatch)
     apparaat, taak = ObjectId(), ObjectId()
     db["assets"].insert_one({"_id": apparaat, "name": "CV-ketel", "locations": ["Zolder"], "archivedAt": None})
     db["tasks"].insert_one({"_id": taak, "assetId": apparaat, "title": "Beurt", "every": 1, "unit": "years", "nextDue": dag(2027, 3, 1), "archivedAt": None})

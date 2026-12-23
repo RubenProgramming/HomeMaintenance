@@ -3,7 +3,7 @@ from kern.database import db
 from kern.huishouden import EigenVerzameling
 from kern.labels import unieke_naam
 
-accounts_col = EigenVerzameling(db["accounts"])
+accounts_col = EigenVerzameling(db["accounts"], persoonlijk=True)
 
 ACCOUNTS_SCHEMA = {
     "$jsonSchema": {

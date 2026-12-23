@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kern.modellen import MAX_CENTEN, pyObjectId
+from kern.modellen import MAX_CENTEN, Persoonlijk, pyObjectId
 
 # INKOMEN (loondienst: contracten per ingangsdatum en bonussen, zie route.py)
 
@@ -64,7 +64,7 @@ class LoonJaar(LoonTotaal):
     months: list[LoonMaand]
 
 
-class Baan(BaseModel):
+class Baan(Persoonlijk):
     id: pyObjectId = Field(alias="_id")
     employer: str
     startDate: datetime | None = None      # in dienst sinds, als dat eerder is dan het oudste contract
@@ -137,7 +137,7 @@ class BedrijfUpdate(BaseModel):
     notes: str | None = Field(default=None, max_length=4000)
 
 
-class Bedrijf(BedrijfWrite):
+class Bedrijf(BedrijfWrite, Persoonlijk):
     model_config = ConfigDict(extra="ignore")
     id: pyObjectId = Field(alias="_id")
     entries: list[ZzpBoeking]              # alle jaren, nieuwste eerst

@@ -1,11 +1,13 @@
 import { useContext } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArchiveBoxIcon, BanknotesIcon, BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon } from '@heroicons/react/20/solid'
+import { ArchiveBoxIcon, BanknotesIcon, BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, UsersIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
+import { AppContext } from '../ui/appContext'
 import { ThemaContext } from '../ui/themaContext'
 import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
 import PushInstelling from '../ui/PushInstelling'
+import HuishoudenInstelling from '../ui/HuishoudenInstelling'
 import BackupInstelling from '../ui/BackupInstelling'
 import Melding from '../ui/Melding'
 import './Instellingen.css'
@@ -19,10 +21,12 @@ const THEMAS = [
 // Kwam je van een beginpagina, dan staat die naam bij terug
 const NAMEN = { '/': 'Mijn huis', '/financien': 'Mijn financiën' }
 
-// Instellingen: thema, meldingen, de lijsten met ruimtes en categorieën, en de back-up.
+// Instellingen: thema, huishouden, meldingen, de lijsten met ruimtes en categorieën, en de back-up.
 // Hernoemen past de apparaten mee aan; verwijderen verplaatst ze eerst.
 function Instellingen() {
   const { thema, setThema } = useContext(ThemaContext)
+  const { huishouden } = useContext(AppContext)
+  const samen = huishouden?.members.length > 1
   const { melding, toon, sluit } = useMelding()
   const van = useLocation().state?.van ?? '/'
 
@@ -50,6 +54,14 @@ function Instellingen() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="instelling" aria-labelledby="kop-huishouden">
+        <div className="instelling__uitleg">
+          <h2 id="kop-huishouden"><UsersIcon aria-hidden />Huishouden</h2>
+          <p>Samen gebruik je dezelfde apparaten en hetzelfde onderhoud. Je geld blijft van jezelf, tot je er iets van deelt.</p>
+        </div>
+        <HuishoudenInstelling toon={toon} />
       </section>
 
       <section className="instelling" aria-labelledby="kop-meldingen">
@@ -84,7 +96,7 @@ function Instellingen() {
       <section className="instelling" aria-labelledby="kop-backup">
         <div className="instelling__uitleg">
           <h2 id="kop-backup"><ArchiveBoxIcon aria-hidden />Back-up</h2>
-          <p>Alles in één bestand, ook je documenten en foto's. Er zit geen wachtwoord op, dus bewaar het op een veilige plek.</p>
+          <p>Alles in één bestand, ook je documenten en foto's. {samen && 'De financiën van je huisgenoot zitten er niet in. '}Er zit geen wachtwoord op, dus bewaar het op een veilige plek.</p>
         </div>
         <BackupInstelling toon={toon} />
       </section>

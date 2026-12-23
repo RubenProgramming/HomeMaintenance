@@ -16,11 +16,13 @@ db = client["onderhoud"]
 # Verzamelingen van een module staan in modules/<naam>/gegevens.py. Hier alleen wat iedereen deelt.
 instellingen_col = db["instellingen"]        # van de hele app, zoals de sleutels voor meldingen (zie kern/instellingen.py)
 huishoudens_col = db["households"]           # wie samen gegevens deelt
-abonnementen_col = EigenVerzameling(db["push_abonnementen"])  # telefoons die meldingen krijgen
+leden_col = db["users"]                      # wie er kan inloggen, elk in één huishouden
+uitnodigingen_col = db["invites"]            # om bij een huishouden te komen (alleen een hash van de code)
+abonnementen_col = EigenVerzameling(db["push_abonnementen"], persoonlijk=True)  # telefoons die meldingen krijgen
 omzettingen_col = db["meta"]                 # welke omzettingen van gegevens al gedaan zijn (_id = de naam)
 
 # Documenten (PDF of foto) bij contracten, lonen en posten van de aangifte
-documenten = EigenOpslag(db, "documenten")
+documenten = EigenOpslag(db, "documenten", persoonlijk=True)
 
 # Namen van ruimtes en categorieën vergelijken we zonder op hoofdletters te letten:
 # "keuken" en "Keuken" zijn dezelfde ruimte. strength=2 = hoofdletterongevoelig.

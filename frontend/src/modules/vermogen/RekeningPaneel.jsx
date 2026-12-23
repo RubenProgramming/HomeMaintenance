@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { ArrowsPointingInIcon, ChevronRightIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { getPosten } from '../aangifte/api'
 import { deleteRekening, deleteStand, voegRekeningSamen, zetStand } from './api'
+import { useDelen } from '../../hooks/useDelen'
 import { formatDatum, naarInputDatum, vandaagInput, vanInputDatum } from '../../utils/datum'
 import { euro } from '../../utils/geld'
 import { bedragUitForm, nieuwsteEerst, REKENING_SOORTEN } from './regels'
@@ -26,14 +27,16 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
   const [sheet, setSheet] = useState(null) // null | 'stand' | 'bewerk' | 'samen' | { post }
   const [weg, setWeg] = useState(false) // het venster "Verwijderen?"
   const [fout, setFout] = useState(null)
+  const delen = useDelen('accounts', rekening, { onGewijzigd, onFout: setFout })
   const soort = REKENING_SOORTEN[rekening.type]
-  const kandidaten = rekeningen.filter((r) => r._id !== rekening._id && r.box3 === rekening.box3 && REKENING_SOORTEN[r.type].groep === soort.groep)
+  const kandidaten = rekeningen.filter((r) => r._id !== rekening._id && r.ownerId === rekening.ownerId && r.box3 === rekening.box3 && REKENING_SOORTEN[r.type].groep === soort.groep)
   const contracten = rekening.contractCount
   const gegevens = [
     [soort.van ?? 'Van', rekening.provider],
     ['Nummer', rekening.number ?? (rekening.last4 && `•••• ${rekening.last4}`)],
     ['Vaste lasten', contracten > 0 && `${contracten} ${contracten === 1 ? 'contract' : 'contracten'} van deze rekening`],
     [soort.einde, rekening.closedAt && formatDatum(rekening.closedAt)],
+    ['Gedeeld', delen.tekst],
     ['Notities', rekening.notes],
   ]
 
@@ -71,8 +74,9 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
         terug={terug}
         onBewerk={() => setSheet('bewerk')}
         acties={() => [
-          kandidaten.length > 0 && { label: 'Samenvoegen…', icoon: ArrowsPointingInIcon, onKies: () => setSheet('samen') },
-          { label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg(true) },
+          delen.actie,
+          delen.vanMij && kandidaten.length > 0 && { label: 'Samenvoegen…', icoon: ArrowsPointingInIcon, onKies: () => setSheet('samen') },
+          delen.vanMij && { label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg(true) },
         ]}
       >
         {({ sluit }) => (
@@ -90,19 +94,20 @@ function RekeningPaneel({ rekening, rekeningen, onGewijzigd, terug }) {
                     <ul className="loon__lijst">
                       {rekening.years.map((j) => (
                         <li key={j.itemId}>
-                          <button type="button" className="vermogen__jaar" onClick={() => openJaar(j)}>
+                          {/* De aangifte zelf is van ieder apart: bij een ander alleen de standen */}
+                          <button type="button" className="vermogen__jaar" onClick={() => openJaar(j)} disabled={!delen.vanMij}>
                             <span className="loon__regel">
                               <strong>{j.year}</strong>
                               <span>
-                                {[j.end != null && `31 dec: ${euro(j.end)}`, j.documents > 0 && `${j.documents} ${j.documents === 1 ? 'document' : 'documenten'}`]
-                                  .filter(Boolean).join(' · ') || 'Rente, dividend en jaaroverzicht'}
+                                {[j.end != null && `31 dec: ${euro(j.end)}`, delen.vanMij && j.documents > 0 && `${j.documents} ${j.documents === 1 ? 'document' : 'documenten'}`]
+                                  .filter(Boolean).join(' · ') || (delen.vanMij && 'Rente, dividend en jaaroverzicht')}
                               </span>
                             </span>
                             <span className="rij__bedrag cijfers">
-                              {j.start != null ? euro(j.start) : 'Invullen'}
+                              {j.start != null ? euro(j.start) : delen.vanMij ? 'Invullen' : '–'}
                               <small>op 1 januari</small>
                             </span>
-                            <ChevronRightIcon aria-hidden />
+                            {delen.vanMij && <ChevronRightIcon aria-hidden />}
                           </button>
                         </li>
                       ))}

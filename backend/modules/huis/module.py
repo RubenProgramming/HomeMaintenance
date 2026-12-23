@@ -26,6 +26,7 @@ MODULE = Module(
     klaarzetten=klaarzetten,
     beginwaarden=beginwaarden,
     omzettingen=OMZETTINGEN,
+    labels={"rooms": [("assets", "locations", True), ("assets", "location", False)], "categories": [("assets", "category", False)]},
     melding=melding,
     leesfuncties=LEESFUNCTIES,
 )

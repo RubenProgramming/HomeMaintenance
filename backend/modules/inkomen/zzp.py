@@ -2,6 +2,7 @@ from bson import ObjectId
 from fastapi import APIRouter, HTTPException
 
 from kern.datum import als_dag, vandaag
+from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar, zichtbaar
 from kern.helpers import find_or_404, parse_object_id
 from modules.aangifte.gegevens import tax_items_col
 from modules.inkomen.gegevens import businesses_col
@@ -13,7 +14,8 @@ from modules.inkomen.modellen import (
 )
 from modules.inkomen.regels import zzp_jaar
 
-router = APIRouter(tags=["Inkomen"])
+router = APIRouter(tags=["Inkomen"], dependencies=[namens_eigenaar(business_id=businesses_col)])
+deel_route(router, "businesses", businesses_col, "Onderneming niet gevonden")
 
 # Eigen onderneming (ZZP) bij Inkomen: geen contract, maar losse ontvangsten en kosten op datum.
 # Per jaar telt de app ze op; die cijfers komen ook bij Aangifte te staan (koppel_bedrijven in modules/aangifte/regels.py).
@@ -30,7 +32,7 @@ def verrijk(bedrijf: dict, jaar: int) -> dict:
 
 def bedrijven(jaar: int) -> list[dict]:
     """Alle ondernemingen op naam, met de cijfers van dit jaar."""
-    return sorted((verrijk(b, jaar) for b in businesses_col.find()), key=lambda b: b["name"].lower())
+    return sorted((verrijk(b, jaar) for b in zichtbaar(lambda: list(businesses_col.find()))), key=lambda b: b["name"].lower())
 
 
 def _nu(oid) -> dict:
@@ -52,7 +54,7 @@ def bedrijf_wijzigen(business_id: str, wijziging: BedrijfUpdate):
     return _nu(bedrijf["_id"])
 
 
-@router.delete("/businesses/{business_id}", status_code=204)
+@router.delete("/businesses/{business_id}", status_code=204, dependencies=[alleen_eigenaar])
 def bedrijf_verwijderen(business_id: str):
     """Echt weg, met alle ontvangsten en kosten. Een post bij Aangifte waar je zelf iets aan toevoegde
     (document, notitie, eigen bedrag of afgevinkt stuk) blijft staan, los van de onderneming."""

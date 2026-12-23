@@ -8,6 +8,7 @@ from kern.bestanden import lees_pdf_upload, weg
 from kern.claude import lees_pdf
 from kern.database import documenten
 from kern.datum import als_dag, als_datetime, vandaag
+from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar, van_iedereen
 from kern.helpers import find_or_404, parse_object_id
 from modules.aangifte.gegevens import tax_items_col
 from modules.inkomen.arbeidscontract import lees_arbeidscontract
@@ -24,12 +25,14 @@ from modules.inkomen.regels import (
     jaaroverzicht,
     netto,
     per_maand,
+    samen,
     tel_op,
     uit_dienst,
 )
 from modules.inkomen.zzp import bedrijven
 
-router = APIRouter(tags=["Inkomen"])
+router = APIRouter(tags=["Inkomen"], dependencies=[namens_eigenaar(job_id=jobs_col)])
+deel_route(router, "jobs", jobs_col, "Loondienst niet gevonden")
 
 # Loondienst: per werkgever de contracten met hun ingangsdatum, en de bonussen die je verwacht.
 # De rekenregels (jaarloon, vakantiegeld, netto) staan in regels.py.
@@ -80,14 +83,17 @@ def _nieuw(contract: LoonContractWrite) -> dict:
 def inkomen(year: int = Query(ge=2000, le=2100)):
     """Alle banen met wat ze in dit jaar opleveren, het totaal, en een schatting van het netto.
     Een eigen onderneming (ZZP) staat er los naast: daar gaat geen loonheffing af."""
-    banen = [_verrijk(b, year) for b in jobs_col.find()]
-    # Lopende banen eerst, daarna op naam
     nu = vandaag()
+    per_persoon = [banen for _, banen in van_iedereen(lambda: [_verrijk(b, year) for b in jobs_col.find()])]
+    banen = [b for van_een in per_persoon for b in van_een]
+    # Lopende banen eerst, daarna op naam
     banen.sort(key=lambda b: (b["endDate"] is not None and als_dag(b["endDate"]) < nu, b["employer"].lower()))
-    totaal = tel_op([b["year"] for b in banen])
+    # De belasting gaat per persoon: twee lonen bij elkaar zou in een hogere schijf vallen
+    totalen = [tel_op([b["year"] for b in van_een]) for van_een in per_persoon]
     return {
-        "year": year, "month": per_maand(banen, nu), "jobs": banen, "businesses": bedrijven(year),
-        "total": totaal, "net": netto(totaal, year) if totaal["gross"] else None,
+        "year": year, "month": samen([per_maand(van_een, nu) for van_een in per_persoon]), "jobs": banen,
+        "businesses": bedrijven(year), "total": tel_op(totalen),
+        "net": samen([netto(t, year) for t in totalen if t["gross"]]),
     }
 
 
@@ -117,7 +123,7 @@ def baan_wijzigen(job_id: str, wijziging: BaanUpdate):
     return _verrijk({**baan, **velden}, vandaag().year)
 
 
-@router.delete("/jobs/{job_id}", status_code=204)
+@router.delete("/jobs/{job_id}", status_code=204, dependencies=[alleen_eigenaar])
 def baan_verwijderen(job_id: str):
     """Echt weg, met alle contracten en documenten. Uit dienst? Zet dan een einddatum op het contract."""
     baan = _baan(job_id)

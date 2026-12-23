@@ -27,6 +27,11 @@ export async function onRequest({ request, env }) {
 
   const headers = new Headers(request.headers)
   headers.set('X-App-Sleutel', env.APP_SLEUTEL)
+  // Het bewijs van Cloudflare Access: wie er is ingelogd. De backend controleert de handtekening
+  // (backend/kern/wie.py). Altijd zelf zetten of weghalen, nooit overnemen wat de browser stuurt.
+  const bewijs = request.headers.get('Cf-Access-Jwt-Assertion')
+  if (bewijs) headers.set('X-Access-Token', bewijs)
+  else headers.delete('X-Access-Token')
   // De inlog-cookie van Cloudflare Access hoeft de backend niet te zien
   headers.delete('cookie')
   headers.delete('host')

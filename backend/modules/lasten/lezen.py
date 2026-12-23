@@ -1,14 +1,13 @@
 """Wat je over Vaste lasten kunt vragen."""
 from kern.lezen import datum, euro
 from kern.module import Leesfunctie
-from modules.lasten.gegevens import contracts_col
-from modules.lasten.regels import lopend_filter, verrijk
+from modules.lasten.route import contracten as alle_contracten
 
 SOORTEN = {"contract": "contract", "insurance": "verzekering", "subscription": "abonnement"}
 
 
 def vaste_lasten(categorie: str | None = None) -> dict:
-    contracten = [verrijk(c) for c in contracts_col.find(lopend_filter()).sort("name", 1)]
+    contracten = alle_contracten()
     if categorie:
         contracten = [c for c in contracten if (c.get("category") or "").lower() == categorie.strip().lower()]
     return {

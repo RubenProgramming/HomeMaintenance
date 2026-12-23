@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { BriefcaseIcon, PlusIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
 import { getInkomen } from './api'
 import { useApi } from '../../hooks/useApi'
+import { useHeeftLabel } from '../../hooks/useDelen'
 import { useMelding } from '../../hooks/useMelding'
 import { AppContext } from '../../ui/appContext'
 import { dagenTot, euro, heleEuros } from '../../utils/geld'
@@ -15,6 +16,7 @@ import LoondienstPaneel from './LoondienstPaneel'
 import LoondienstSheet from './LoondienstSheet'
 import LoonOpbouw from './LoonOpbouw'
 import Rij from '../../ui/Rij'
+import VanWie from '../../ui/VanWie'
 import Melding from '../../ui/Melding'
 import ZzpPaneel from './ZzpPaneel'
 import { BedrijfSheet } from './ZzpSheets'
@@ -133,6 +135,7 @@ function Inkomen() {
 }
 
 function BaanRij({ baan, index, jaar }) {
+  const heeftLabel = useHeeftLabel()
   const nu = baan.terms.find((t) => t.id === baan.currentTermId)
   const volgend = baan.terms.find((t) => dagenTot(t.since) > 0)
   const weg = baan.endDate && dagenTot(baan.endDate) < 0
@@ -147,6 +150,7 @@ function BaanRij({ baan, index, jaar }) {
       naar={`/financien/inkomen/${baan._id}?jaar=${jaar}`}
       titel={baan.employer}
       meta={meta}
+      labels={heeftLabel(baan) && <VanWie ding={baan} />}
       bedrag={heleEuros(nu.salary)}
       klein={`bruto ${LOON_PER[nu.per].label}`}
     />
@@ -154,12 +158,14 @@ function BaanRij({ baan, index, jaar }) {
 }
 
 function BedrijfRij({ bedrijf, index, jaar, ditJaar }) {
+  const heeftLabel = useHeeftLabel()
   const { profit } = bedrijf.year
   return (
     <Rij
       index={index}
       naar={`/financien/inkomen/zzp/${bedrijf._id}?jaar=${Math.min(jaar, ditJaar)}`}
       titel={bedrijf.name}
+      labels={heeftLabel(bedrijf) && <VanWie ding={bedrijf} />}
       bedrag={heleEuros(Math.abs(profit))}
       klein={`${profit < 0 ? 'verlies' : 'winst'} in ${jaar}`}
     />

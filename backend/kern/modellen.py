@@ -8,6 +8,12 @@ pyObjectId = Annotated[str, BeforeValidator(str)]
 MAX_CENTEN = 10_000_000_000  # € 100 miljoen; alle bedragen zijn in centen
 
 
+class Persoonlijk(BaseModel):
+    """Van wie het is, bij alles over geld (zie kern/delen.py)."""
+    ownerId: pyObjectId | None = None
+    shared: bool = False
+
+
 # LINKS (bij apparaten en taken: handleiding, instructievideo, onderdeel bestellen, ...)
 
 class Link(BaseModel):

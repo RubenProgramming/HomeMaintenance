@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { DocumentArrowUpIcon, DocumentTextIcon, PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { addLoonDocument, deleteBaan, deleteLoonContract, getLoonDocumentPdf, updateBaan } from './api'
+import { useDelen } from '../../hooks/useDelen'
 import { dagenTot, euro, naarCenten } from '../../utils/geld'
 import { formatDatum, naarInputDatum, vanInputDatum } from '../../utils/datum'
 import { betaaldIn, loonTekst, LOON_PER, MAANDEN } from './regels'
@@ -30,6 +31,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
   const [weg, setWeg] = useState(null) // wat je wilt verwijderen (zie VerwijderSheet)
   const [fout, setFout] = useState(null)
   const kiezer = useRef(null)
+  const delen = useDelen('jobs', baan, { onGewijzigd, onFout: setFout })
   const nu = baan.terms.find((t) => t.id === baan.currentTermId)
   const bonussen = baan.bonuses.filter((b) => Number(b.date.slice(0, 4)) === jaar)
   const dagenTotEinde = dagenTot(baan.endDate)
@@ -86,7 +88,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
         titel={baan.employer}
         terug={terug}
         onBewerk={() => setSheet('baan')}
-        acties={() => [{ label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg({ baan }) }]}
+        acties={() => [delen.actie, delen.vanMij && { label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg({ baan }) }]}
       >
         {({ sluit }) => (
           <div className="contract">
@@ -106,7 +108,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
                   {baan.year.gross > 0
                     ? <LoonOpbouw totaal={baan.year} vakantie={betaaldIn(baan.year.months, 'holiday')} />
                     : <p className="loon__leeg">Geen loon in {jaar}.</p>}
-                  {baan.actual != null && (
+                  {delen.vanMij && baan.actual != null && (
                     <p className="loon__jaaropgave">
                       Volgens je <Link to={`/financien/aangifte?jaar=${jaar}&deel=inkomen`}>jaaropgave</Link>: <strong className="cijfers">{euro(baan.actual)}</strong> fiscaal loon.
                     </p>
@@ -177,6 +179,7 @@ function LoondienstPaneel({ baan, jaar, onGewijzigd, terug }) {
                   rijen={[
                     ['Uren per week', nu.hours && String(nu.hours).replace('.', ',')],
                     ['In dienst sinds', baan.startDate && formatDatum(baan.startDate)],
+                    ['Gedeeld', delen.tekst],
                     ['Notities', baan.notes],
                   ]}
                 />

@@ -10,6 +10,7 @@ import {
   leesContractDocument,
   updateContract,
 } from './api'
+import { useDelen } from '../../hooks/useDelen'
 import { formatDatum, vandaagInput, vanInputDatum } from '../../utils/datum'
 import { BELASTING_SOORTEN } from '../aangifte/regels'
 import { PER, SOORTEN, aandacht, euro, loopt, looptijdTekst, naarCenten, opgezegdPer, procent, termijn } from '../../utils/geld'
@@ -43,6 +44,7 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   const let_op = aandacht(contract)
   const beeindigd = !loopt(contract)
   const opgezegd = opgezegdPer(contract) // opgezegd, maar loopt nog tot die datum
+  const delen = useDelen('contracts', contract, { onGewijzigd, onFout: setFout })
   const [beeindigen, setBeeindigen] = useState(false)
 
   async function doe(actie, tekst) {
@@ -93,7 +95,8 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
   const gegevens = [
     ['Aanbieder', contract.provider],
     ['Soort', [SOORTEN[contract.kind].label, contract.category].filter(Boolean).join(', ')],
-    ['Van rekening', rekening ? `${rekening.name}${rekening.last4 ? ` · •••• ${rekening.last4}` : ''}` : 'Niet gekozen'],
+    ['Van rekening', rekening ? `${rekening.name}${rekening.last4 ? ` · •••• ${rekening.last4}` : ''}` : contract.accountId ? 'Niet met jou gedeeld' : 'Niet gekozen'],
+    ['Gedeeld', delen.tekst],
     ['Nummer', contract.reference],
     ['Looptijd', looptijdTekst(contract)],
     ['Begonnen', contract.startDate && formatDatum(contract.startDate)],
@@ -142,9 +145,11 @@ function ContractPaneel({ contract, rekening, onBewerk, onGewijzigd, terug }) {
                   sluit(`${contract.name} loopt weer`)
                 }),
               },
-              { label: 'Definitief verwijderen…', icoon: TrashIcon, onKies: () => setWeg('contract') },
+              delen.actie,
+              delen.vanMij && { label: 'Definitief verwijderen…', icoon: TrashIcon, onKies: () => setWeg('contract') },
             ]
           : [
+              delen.actie,
               { label: opgezegd ? 'Datum aanpassen…' : 'Opgezegd of beëindigd…', icoon: ArchiveBoxIcon, onKies: () => setBeeindigen(true) },
               opgezegd && {
                 label: 'Toch niet opgezegd',

@@ -39,6 +39,11 @@ class Module:
     schemas: dict[str, dict]                      # verzameling -> schema; dit zijn ook meteen de eigen verzamelingen
     klaarzetten: Callable[[], None]               # indexen, bij elke start (mag vaker)
     beginwaarden: Callable[[], None] | None = None  # waar een huishouden mee begint, bij elke start (mag vaker)
+    persoonlijk: tuple[str, ...] = ()               # welke verzamelingen van één persoon zijn, en niet van het huishouden
     omzettingen: dict[str, Callable[[], None]] = field(default_factory=dict)  # naam -> functie, elk precies één keer
+    # Lijsten met namen (kern/labels.py) van het huishouden -> wat ernaar verwijst: (verzameling, veld, is een lijst)
+    labels: dict[str, list[tuple[str, str, bool]]] = field(default_factory=dict)
+    # Iemand gaat uit het huishouden: verwijzingen tussen zijn gegevens en die van een ander losmaken
+    uit_elkaar: Callable[[], None] | None = None
     melding: Callable[[date], Melding | None] | None = None
     leesfuncties: list[Leesfunctie] = field(default_factory=list)

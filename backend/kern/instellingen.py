@@ -1,10 +1,10 @@
-"""Kleine dingen die de app per huishouden onthoudt, zoals wanneer de laatste back-up was."""
+"""Kleine dingen die de app per persoon onthoudt, zoals wanneer de laatste back-up was."""
 from kern.database import instellingen_col
-from kern.huishouden import huidig
+from kern.huishouden import persoon
 
 
 def _sleutel(naam: str) -> str:
-    return f"{naam}:{huidig()}"
+    return f"{naam}:{persoon()}"
 
 
 def lees(naam: str) -> dict:

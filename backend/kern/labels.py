@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 
 from kern.database import NAAM_COLLATIE
 from kern.helpers import find_or_404, parse_object_id
-from kern.huishouden import VELD
+from kern.huishouden import EIGENAAR, VELD
 from kern.modellen import Label, LabelUpdate, LabelWrite
 
 # Ruimtes en categorieën werken bijna hetzelfde: een lijst met namen,
@@ -30,11 +30,14 @@ LABEL_SCHEMA = {
 
 
 def unieke_naam(col) -> None:
-    """Een naam maar één keer per huishouden, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet."""
-    col.ruw.create_index([(VELD, 1), ("name", 1)], unique=True, collation=NAAM_COLLATIE)
-    # Hiervoor was de naam uniek in de hele database
-    if "name_1" in col.ruw.index_information():
-        col.ruw.drop_index("name_1")
+    """Een naam maar één keer per huishouden (of per persoon, als het persoonlijk is), zonder op
+    hoofdletters te letten: "keuken" naast "Keuken" kan niet."""
+    van = [(VELD, 1), (EIGENAAR, 1)] if col.persoonlijk else [(VELD, 1)]
+    nieuw = col.ruw.create_index([*van, ("name", 1)], unique=True, collation=NAAM_COLLATIE)
+    # Hiervoor was de naam uniek in de hele database, of in het hele huishouden
+    for oud in ("name_1", f"{VELD}_1_name_1"):
+        if oud != nieuw and oud in col.ruw.index_information():
+            col.ruw.drop_index(oud)
 
 
 def vul_eenmalig(col, namen):

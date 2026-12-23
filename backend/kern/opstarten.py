@@ -4,8 +4,16 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError, OperationFailure
 
-from kern.database import db, huishoudens_col, instellingen_col, omzettingen_col
-from kern.huishouden import VELD, als
+from kern.backup import HUIS_OPSLAG
+from kern.database import (
+    db,
+    huishoudens_col,
+    instellingen_col,
+    leden_col,
+    omzettingen_col,
+    uitnodigingen_col,
+)
+from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
 from kern.module import Module
 
 
@@ -13,7 +21,8 @@ def zet_schema(name: str, schema: dict):
     # Bij welk huishouden het hoort. Niet verplicht in het schema: tijdens een update draait de vorige
     # versie van de app nog even door, en die kent het veld niet (zie hoort_bij_eerste).
     regels = schema["$jsonSchema"]
-    schema = {"$jsonSchema": {**regels, "properties": {**regels["properties"], VELD: {"bsonType": "objectId"}}}}
+    van_wie = {VELD: {"bsonType": "objectId"}, EIGENAAR: {"bsonType": "objectId"}, GEDEELD: {"bsonType": "bool"}}
+    schema = {"$jsonSchema": {**regels, "properties": {**regels["properties"], **van_wie}}}
     try:
         if name in db.list_collection_names():
             db.command("collMod", name, validator=schema,
@@ -53,13 +62,37 @@ def eerste_huishouden() -> ObjectId:
     return huishouden
 
 
+def eerste_persoon(huishouden: ObjectId) -> ObjectId:
+    """Wie de app al gebruikte. Zolang inloggen niet aan staat (kern/wie.py) is iedereen deze persoon."""
+    try:
+        omzettingen_col.insert_one({"_id": "eerste-persoon", EIGENAAR: ObjectId()})
+    except DuplicateKeyError:
+        pass
+    persoon = omzettingen_col.find_one({"_id": "eerste-persoon"})[EIGENAAR]
+    leden_col.update_one(
+        {"_id": persoon},
+        {"$setOnInsert": {"email": None, "name": None, VELD: huishouden, "createdAt": datetime.now(timezone.utc)}},
+        upsert=True,
+    )
+    return persoon
+
+
+def hoort_bij_eerste_persoon(verzamelingen: list[str], persoon: ObjectId) -> None:
+    """Hetzelfde als hoort_bij_eerste, voor alles wat van één persoon is."""
+    for naam in verzamelingen:
+        db[naam].update_many({EIGENAAR: {"$exists": False}}, {"$set": {EIGENAAR: persoon}})
+    db["documenten.files"].update_many(
+        {f"metadata.{EIGENAAR}": {"$exists": False}}, {"$set": {f"metadata.{EIGENAAR}": persoon}}
+    )
+
+
 def hoort_bij_eerste(verzamelingen: list[str], huishouden: ObjectId) -> None:
     """Alles zonder huishouden is van het eerste: het stond er al, of de vorige versie van de app zette
     het erbij terwijl de nieuwe al startte. Daarom bij elke start."""
     for naam in verzamelingen:
         db[naam].update_many({VELD: {"$exists": False}}, {"$set": {VELD: huishouden}})
         db[naam].create_index(VELD)
-    for opslag in OPSLAG:
+    for opslag in ("documenten", *HUIS_OPSLAG):
         bestanden = db[f"{opslag}.files"]
         # Los van elkaar: $set in metadata kan niet als metadata null is
         bestanden.update_many({"metadata": None}, {"$set": {"metadata": {}}})
@@ -74,13 +107,24 @@ def _instellingen_per_huishouden() -> None:
             instellingen_col.replace_one({"_id": f"{naam}:{huishouden}"}, {**oud, "_id": f"{naam}:{huishouden}"}, upsert=True)
 
 
-OPSLAG = ("documenten", "handleidingen", "bestanden")  # GridFS
+def _instellingen_per_persoon() -> None:
+    huishouden = eerste_huishouden()
+    persoon = eerste_persoon(huishouden)
+    for naam in ("dagelijks", "belasting", "backup"):
+        if oud := instellingen_col.find_one({"_id": f"{naam}:{huishouden}"}):
+            instellingen_col.replace_one({"_id": f"{naam}:{persoon}"}, {**oud, "_id": f"{naam}:{persoon}"}, upsert=True)
 
 
 def zet_klaar(modules: list[Module]) -> None:
     huishouden = eerste_huishouden()
     zet_om("instellingen-per-huishouden", _instellingen_per_huishouden)
     hoort_bij_eerste([naam for m in modules for naam in m.schemas] + ["push_abonnementen"], huishouden)
+    persoon = eerste_persoon(huishouden)
+    zet_om("instellingen-per-persoon", _instellingen_per_persoon)
+    hoort_bij_eerste_persoon([naam for m in modules for naam in m.persoonlijk] + ["push_abonnementen"], persoon)
+    leden_col.create_index("email", unique=True, partialFilterExpression={"email": {"$type": "string"}})
+    leden_col.create_index(VELD)
+    uitnodigingen_col.create_index("expiresAt", expireAfterSeconds=0)  # MongoDB ruimt verlopen uitnodigingen zelf op
     for module in modules:
         for naam, schema in module.schemas.items():
             zet_schema(naam, schema)
@@ -88,8 +132,13 @@ def zet_klaar(modules: list[Module]) -> None:
         for naam, functie in module.omzettingen.items():
             zet_om(naam, functie)
         module.klaarzetten()
-    for ander in huishoudens_col.find({}, {"_id": 1}):
-        with als(ander["_id"]):
-            for module in modules:
-                if module.beginwaarden:
-                    module.beginwaarden()
+    for lid in leden_col.find({}, {VELD: 1}):
+        with als(lid[VELD], lid["_id"]):
+            begin(modules)
+
+
+def begin(modules: list[Module]) -> None:
+    """Waar de huidige persoon mee begint, zoals een lijst ruimtes. Staat er al iets, dan verandert er niets."""
+    for module in modules:
+        if module.beginwaarden:
+            module.beginwaarden()

@@ -11,6 +11,7 @@ from modules.lasten.gegevens import (
 )
 from modules.lasten.lezen import LEESFUNCTIES
 from modules.lasten.melding import melding
+from modules.lasten.verhuizen import uit_elkaar
 
 MODULE = Module(
     naam="lasten",
@@ -23,8 +24,10 @@ MODULE = Module(
         ),
     ],
     schemas=SCHEMAS,
+    persoonlijk=("contracts", "contract_categories"),
     klaarzetten=klaarzetten,
     beginwaarden=beginwaarden,
+    uit_elkaar=uit_elkaar,
     melding=melding,
     leesfuncties=LEESFUNCTIES,
 )

@@ -11,7 +11,7 @@ import './Formulier.css'
 // - actie(): doet het echte werk (fout = throw, die staat dan in het venster)
 // - onVerwijderd(): pas als het venster dicht is, dus terug naar de lijst gaan mag hier
 // - uit: knop nog niet te gebruiken (bijv. zolang er nog geladen wordt)
-function VerwijderSheet({ titel, knop = 'Verwijderen', actie, onVerwijderd, onSluit, tip, uit = false, children }) {
+function VerwijderSheet({ titel, knop = 'Verwijderen', bezigTekst = 'Verwijderen…', actie, onVerwijderd, onSluit, tip, uit = false, children }) {
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(null)
   const gelukt = useRef(false)
@@ -39,7 +39,7 @@ function VerwijderSheet({ titel, knop = 'Verwijderen', actie, onVerwijderd, onSl
         if (gelukt.current) onVerwijderd?.()
       }}
       voet={({ sluit }) => (
-        <FormVoet sluit={sluit} onKnop={() => verwijder(sluit)} knop={knop} bezigTekst="Verwijderen…" bezig={bezig} uit={uit} gevaar />
+        <FormVoet sluit={sluit} onKnop={() => verwijder(sluit)} knop={knop} bezigTekst={bezigTekst} bezig={bezig} uit={uit} gevaar />
       )}
     >
       <div className="velden">

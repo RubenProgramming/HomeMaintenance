@@ -11,14 +11,40 @@ from pathlib import Path
 
 import mongomock
 import pytest
+from bson import ObjectId
+from fastapi.testclient import TestClient
+from mongomock.gridfs import enable_gridfs_integration
 
 os.environ.setdefault("MONGO_URL", "mongodb://localhost:1/test")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from kern.huishouden import VELD, EigenOpslag, EigenVerzameling  # noqa: E402
+
+enable_gridfs_integration()
 
 
 def dag(jaar: int, maand: int, d: int) -> datetime:
     """Een datum zoals de app hem stuurt en MongoDB hem bewaart: middernacht UTC."""
     return datetime(jaar, maand, d, tzinfo=timezone.utc)
+
+
+def woont_alleen(monkeypatch) -> None:
+    """Eén persoon die alleen woont: dan is alles wat er staat zichtbaar (kern/delen.py)."""
+    from modules.inkomen import route as inkomen
+    from modules.inkomen import zzp
+    from modules.lasten import route as lasten
+    from modules.vermogen import regels, route
+
+    alleen = {
+        "zichtbaar": lambda haal: haal(),
+        "van_iedereen": lambda haal: [(None, haal())],
+        "tel_zichtbaar": lambda col, zoek: col.count_documents(zoek),
+        "los_in_huis": lambda col, zoek, wijziging: col.update_many(zoek, wijziging),
+    }
+    for module in (inkomen, zzp, lasten, regels, route):
+        for naam, functie in alleen.items():
+            if hasattr(module, naam):
+                monkeypatch.setattr(module, naam, functie)
 
 
 @pytest.fixture
@@ -32,4 +58,58 @@ def db(monkeypatch):
     monkeypatch.setattr(belasting, "contracts_col", test_db["contracts"])
     monkeypatch.setattr(belasting, "jobs_col", test_db["jobs"])
     monkeypatch.setattr(belasting, "businesses_col", test_db["businesses"])
+    woont_alleen(monkeypatch)
     return test_db
+
+
+# ---------- De hele app (test_huishouden.py en test_samen.py) ----------
+
+A, B = ObjectId(), ObjectId()  # huishoudens
+ANNA, BRAM, CARLA = ObjectId(), ObjectId(), ObjectId()  # Anna en Carla wonen samen in A, Bram in B
+
+
+def opslag_in(db, naam: str, persoonlijk: bool = False) -> EigenOpslag:
+    opslag = EigenOpslag(db, naam, persoonlijk)
+    opslag._ruw._timeout = None  # pymongo leest dit van de database, en mongomock maakt er een verzameling van
+    return opslag
+
+
+@pytest.fixture
+def app(monkeypatch):
+    """De echte app op een database in het geheugen, met Anna en Carla in huishouden A en Bram in B."""
+    import main
+    from kern import database, wie
+
+    RUW = {naam: ding.name for naam, ding in vars(database).items() if naam.endswith("_col")}
+    db = mongomock.MongoClient(tz_aware=True)["onderhoud"]
+    monkeypatch.setattr(mongomock.collection.Cursor, "collation", lambda cursor, _: cursor, raising=False)
+    for module in list(sys.modules.values()):
+        for ding in list(vars(module).values()) if getattr(module, "__name__", "").startswith(("kern", "modules")) else []:
+            if isinstance(ding, EigenVerzameling):
+                monkeypatch.setattr(ding, "ruw", db[ding.name])
+            elif isinstance(ding, EigenOpslag):
+                nieuw = opslag_in(db, ding.naam, ding.persoonlijk)
+                monkeypatch.setattr(ding, "files", nieuw.files)
+                monkeypatch.setattr(ding, "_ruw", nieuw._ruw)
+        if hasattr(module, "NAAM_COLLATIE"):
+            monkeypatch.setattr(module, "NAAM_COLLATIE", None)  # mongomock kan niet sorteren met een collatie
+        for naam in ("instellingen_col", "huishoudens_col", "leden_col", "uitnodigingen_col", "omzettingen_col", "db"):
+            if getattr(module, "__name__", "").startswith(("kern", "modules")) and hasattr(module, naam):
+                monkeypatch.setattr(module, naam, db if naam == "db" else db[RUW[naam]])
+    db["households"].insert_many([{"_id": A, "name": "A"}, {"_id": B, "name": "B"}])
+    db["users"].insert_many([
+        {"_id": wie_, "email": f"{naam.lower()}@example.com", "name": naam, VELD: huis, "createdAt": datetime(2026, 1, i, tzinfo=timezone.utc)}
+        for i, (wie_, naam, huis) in enumerate(((ANNA, "Anna", A), (BRAM, "Bram", B), (CARLA, "Carla", A)), 1)
+    ])
+    ingelogd = {}
+    monkeypatch.setattr(wie, "bepaal", lambda token: db["users"].find_one({"_id": ingelogd["wie"]}))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    client = TestClient(main.app, raise_server_exceptions=True)  # zonder "with": niet starten, geen echte database
+
+    def wordt(persoon):
+        ingelogd["wie"] = persoon
+        return client
+
+    return wordt, db, main.app
+
+

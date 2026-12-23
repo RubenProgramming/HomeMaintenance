@@ -10,9 +10,9 @@ from pymongo.errors import DuplicateKeyError
 from pywebpush import WebPushException, webpush
 
 from kern import instellingen
-from kern.database import abonnementen_col, huishoudens_col, instellingen_col
+from kern.database import abonnementen_col, instellingen_col, leden_col
 from kern.datum import vandaag
-from kern.huishouden import als
+from kern.huishouden import EIGENAAR, VELD, als, kijker
 
 router = APIRouter(tags=["Meldingen"])
 
@@ -51,7 +51,7 @@ def vapid_sleutels() -> dict:
 
 
 def stuur_naar_iedereen(bericht: dict) -> dict:
-    """Stuur een melding naar alle aangemelde apparaten van dit huishouden. Verlopen abonnementen ruimen we op."""
+    """Stuur een melding naar alle aangemelde apparaten van deze persoon. Verlopen abonnementen ruimen we op."""
     sleutel = Vapid.from_pem(vapid_sleutels()["privatePem"].encode())
     verstuurd = mislukt = opgeruimd = 0
     for abonnement in abonnementen_col.find():
@@ -106,6 +106,8 @@ def abonnementen():
 
 @router.post("/push/abonnementen", status_code=201)
 def aanmelden(abonnement: Abonnement):
+    # Logt er een ander in op dezelfde telefoon, dan gaan de meldingen voortaan over die ander
+    abonnementen_col.ruw.delete_many({"endpoint": abonnement.endpoint, EIGENAAR: {"$ne": kijker()}})
     # Opnieuw aanmelden met hetzelfde adres overschrijft het oude (geen dubbele meldingen)
     abonnementen_col.update_one(
         {"endpoint": abonnement.endpoint},
@@ -132,27 +134,27 @@ def testmelding():
 
 @router.post("/push/dagelijks")
 def dagelijkse_melding(forceer: bool = False):
-    """Aangeroepen door Cloud Scheduler, elke ochtend om 08:00. Voor elk huishouden apart.
+    """Aangeroepen door Cloud Scheduler, elke ochtend om 08:00. Voor iedereen apart.
 
     Elke module mag één melding geven, alleen als er iets is (zie modules/<naam>/melding.py). Al
     verstuurd vandaag? Dan niet nog eens (Cloud Scheduler probeert het opnieuw als een verzoek te
     lang duurt). forceer=true negeert dat.
     """
     antwoorden, misgegaan = [], []
-    for huishouden in huishoudens_col.find({}, {"_id": 1}):
+    for lid in leden_col.find({}, {VELD: 1}):
         try:
-            with als(huishouden["_id"]):
+            with als(lid[VELD], lid["_id"]):
                 antwoorden.append(_meldingen_van_vandaag(forceer))
-        except Exception as fout:  # het ene huishouden mag het andere niet tegenhouden
+        except Exception as fout:  # bij de een mag het de ander niet tegenhouden
             misgegaan.append(fout)
-            print(f"FOUT bij de dagelijkse melding van huishouden {huishouden['_id']}: {fout!r}", flush=True)
+            print(f"FOUT bij de dagelijkse melding van {lid['_id']}: {fout!r}", flush=True)
     if misgegaan:
         raise misgegaan[0]  # Cloud Scheduler probeert het dan opnieuw
-    return {"huishoudens": antwoorden}
+    return {"personen": antwoorden}
 
 
 def _meldingen_van_vandaag(forceer: bool) -> dict:
-    """De meldingen van het huidige huishouden."""
+    """De meldingen voor de huidige persoon."""
     from modules import MODULES  # pas hier: de modules gebruiken zelf ook de kern
 
     dag = vandaag()
