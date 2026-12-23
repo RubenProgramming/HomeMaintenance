@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from kern.datum import bereken_volgende
 from kern.helpers import find_or_404, parse_object_id
-from modules.huis.gegevens import assets_col, logs_col, tasks_col
+from modules.huis.gegevens import assets_col, logs_col, met_ruimtes, tasks_col
 from modules.huis.modellen import (
     Log,
     LogCreate,
@@ -23,7 +23,7 @@ def get_tasks(include_archived: bool = False):
 
 @router.get("/tasks/upcoming", response_model=list[TaskOverview])
 def get_upcoming_tasks():
-    apparaten = {a["_id"]: a for a in assets_col.find({}, {"name": 1, "location": 1})}
+    apparaten = {a["_id"]: a for a in met_ruimtes(list(assets_col.find({}, {"name": 1, "roomIds": 1})))}
     return [
         {**taak, "location": apparaten[taak["assetId"]]["location"], "assetName": apparaten[taak["assetId"]]["name"]}
         for taak in tasks_col.find({"archivedAt": None}, {"title": 1, "nextDue": 1, "assetId": 1}).sort("nextDue", 1)

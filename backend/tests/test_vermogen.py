@@ -2,7 +2,7 @@
 from datetime import date
 
 import pytest
-from conftest import dag
+from conftest import dag, met_document
 from fastapi import HTTPException
 
 from modules.aangifte import regels as belasting
@@ -37,7 +37,7 @@ def stand(datum, bedrag):
 def post(db, jaar, titel, **velden):
     doc = {
         "year": jaar, "kind": "bank", "title": titel, "status": "expected", "amount": None, "recurring": True,
-        "documents": [], "sourceId": None, "box3": None, "asset": "bank", **velden,
+        "sourceId": None, "box3": None, "asset": "bank", **velden,
     }
     doc["_id"] = db["tax_items"].insert_one(doc).inserted_id
     return doc
@@ -180,10 +180,10 @@ def test_samenvoegen_kiest_niet_tussen_twee_standen(huis):
 
 def test_verwijderen_mag_niet_met_documenten(huis):
     r = maak(balances=[stand(dag(2026, 1, 1), 1)])
-    huis["tax_items"].update_one({}, {"$set": {"documents": [{"fileId": 1}]}})
+    met_document(huis, huis["tax_items"].find_one()["_id"])
     with pytest.raises(HTTPException):
         router.rekening_verwijderen(str(r["_id"]))
-    huis["tax_items"].update_one({}, {"$set": {"documents": []}})
+    huis["files"].delete_many({})
     router.rekening_verwijderen(str(r["_id"]))
     assert huis["accounts"].count_documents({}) == 0 and posten(huis) == {}
 

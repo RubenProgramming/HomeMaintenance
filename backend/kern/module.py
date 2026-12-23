@@ -41,7 +41,7 @@ class Module:
     beginwaarden: Callable[[], None] | None = None  # waar een huishouden mee begint, bij elke start (mag vaker)
     persoonlijk: tuple[str, ...] = ()               # welke verzamelingen van één persoon zijn, en niet van het huishouden
     omzettingen: dict[str, Callable[[], None]] = field(default_factory=dict)  # naam -> functie, elk precies één keer
-    # Lijsten met namen (kern/labels.py) van het huishouden -> wat ernaar verwijst: (verzameling, veld, is een lijst)
+    # Lijsten met namen (kern/labels.py) van het huishouden -> waar de verwijzing staat: (verzameling, veld, is een lijst)
     labels: dict[str, list[tuple[str, str, bool]]] = field(default_factory=dict)
     # Iemand gaat uit het huishouden: verwijzingen tussen zijn gegevens en die van een ander losmaken
     uit_elkaar: Callable[[], None] | None = None

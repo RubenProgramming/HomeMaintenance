@@ -1,7 +1,7 @@
 """Wat je over Mijn huis kunt vragen."""
 from kern.lezen import datum, euro
 from kern.module import Leesfunctie
-from modules.huis.gegevens import assets_col, logs_col, tasks_col
+from modules.huis.gegevens import assets_col, logs_col, met_ruimtes, tasks_col
 
 
 def _namen() -> dict:
@@ -12,7 +12,7 @@ def apparaten() -> dict:
     return {"apparaten": [
         {"id": str(a["_id"]), "naam": a["name"], "categorie": a.get("category"), "ruimtes": a.get("locations") or [],
          "merk": a.get("brand"), "model": a.get("model"), "geplaatst": datum(a.get("installedAt")), "specificaties": a.get("specs") or {}}
-        for a in assets_col.find({"archivedAt": None}).sort("name", 1)
+        for a in met_ruimtes(list(assets_col.find({"archivedAt": None}).sort("name", 1)))
     ]}
 
 

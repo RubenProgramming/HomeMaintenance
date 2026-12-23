@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 from bson import ObjectId
-from conftest import dag
+from conftest import dag, met_document
 
 from modules.aangifte.regels import (
     herinnering,
@@ -89,7 +89,7 @@ def test_zet_klaar_neemt_vaste_gegevens_mee_en_niet_de_cijfers(db):
     bron = db.tax_items.insert_one({
         "year": 2025, "kind": "bank", "title": "Spaarrekening", "counterparty": "Bank", "recurring": True,
         "periodic": False, "notes": "n", "asset": "bank", "amount": 100_000, "date": dag(2025, 1, 1),
-        "status": "received", "documents": [{"id": 1}],
+        "status": "received",
         "box3": {"accountNumber": "NL01BANK0123456789", "endValue": 120_000, "interest": 500},
     }).inserted_id
     db.tax_items.insert_one({"year": 2025, "kind": "care", "title": "Tandarts", "recurring": False})
@@ -99,7 +99,7 @@ def test_zet_klaar_neemt_vaste_gegevens_mee_en_niet_de_cijfers(db):
     assert nieuw["sourceId"] == bron
     assert (nieuw["title"], nieuw["counterparty"], nieuw["notes"], nieuw["asset"]) == ("Spaarrekening", "Bank", "n", "bank")
     assert nieuw["recurring"] is True
-    assert (nieuw["amount"], nieuw["date"], nieuw["status"], nieuw["documents"]) == (None, None, "expected", [])
+    assert (nieuw["amount"], nieuw["date"], nieuw["status"]) == (None, None, "expected")
     assert nieuw["box3"] == {"accountNumber": "NL01BANK0123456789"}
     assert nieuw["business"] is None
 
@@ -226,7 +226,7 @@ def test_koppel_contracten_post_verdwijnt_als_contract_niet_meer_meetelt(db):
 def test_koppel_contracten_post_met_documenten_blijft_staan(db):
     cid = gift_contract(db)
     koppel_contracten(2026, 2026)
-    db.tax_items.update_one({"contractId": cid}, {"$set": {"documents": [{"id": ObjectId()}]}})
+    met_document(db, db.tax_items.find_one({"contractId": cid})["_id"])
     db.contracts.update_one({"_id": cid}, {"$set": {"taxKind": None}})
     koppel_contracten(2026, 2026)
     post = db.tax_items.find_one({"contractId": cid})
@@ -279,7 +279,7 @@ def test_loondienst_zet_jaaropgave_klaar_met_verwacht_loon(db):
 
 def test_loondienst_neemt_bestaande_post_over(db):
     bestaand = db.tax_items.insert_one({
-        "year": 2026, "kind": "income", "title": "Jaaropgave Voorbeeld BV", "recurring": True, "amount": 5, "documents": [],
+        "year": 2026, "kind": "income", "title": "Jaaropgave Voorbeeld BV", "recurring": True, "amount": 5,
     }).inserted_id
     baan = _baan(db)
     koppel_banen(2026, 2026)
@@ -309,7 +309,7 @@ def _bedrijf(db, *boekingen, naam="Klusbedrijf", **velden):
 def _zzp_post(db, **velden):
     return db.tax_items.insert_one({
         "year": 2026, "kind": "income", "income": "business", "title": "Mijn ZZP", "status": "expected",
-        "recurring": True, "documents": [], **velden,
+        "recurring": True, **velden,
     }).inserted_id
 
 

@@ -19,14 +19,14 @@ MODULE = Module(
     titel="Mijn huis",
     routers=[
         apparaten.router, taken.router, logboek.router, handleiding_route.router, bestanden.router,
-        maak_router("rooms", rooms_col, "locations", "Ruimtes", True, "Ruimte", is_lijst=True, doel_col=assets_col),
-        maak_router("categories", categories_col, "category", "Categorieën", False, "Categorie", doel_col=assets_col),
+        maak_router("rooms", rooms_col, "roomIds", "Ruimtes", True, "Ruimte", is_lijst=True, doel_col=assets_col),
+        maak_router("categories", categories_col, "categoryId", "Categorieën", False, "Categorie", doel_col=assets_col),
     ],
     schemas=SCHEMAS,
     klaarzetten=klaarzetten,
     beginwaarden=beginwaarden,
     omzettingen=OMZETTINGEN,
-    labels={"rooms": [("assets", "locations", True), ("assets", "location", False)], "categories": [("assets", "category", False)]},
+    labels={"room": [("assets", "roomIds", True)], "category": [("assets", "categoryId", False)]},
     melding=melding,
     leesfuncties=LEESFUNCTIES,
 )

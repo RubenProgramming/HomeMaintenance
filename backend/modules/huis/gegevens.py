@@ -1,18 +1,19 @@
 """De verzamelingen van Mijn huis: apparaten, hun onderhoud en het logboek."""
+from kern.bestanden import Bijlagen
 from kern.database import db
 from kern.huishouden import EigenOpslag, EigenVerzameling
-from kern.labels import LABEL_SCHEMA, unieke_naam, vul_eenmalig
+from kern.labels import lijst_van, namen_van, verwijs, vul_eenmalig
 
 assets_col = EigenVerzameling(db["assets"])
 tasks_col = EigenVerzameling(db["tasks"])
 logs_col = EigenVerzameling(db["logs"])
-rooms_col = EigenVerzameling(db["rooms"])
-categories_col = EigenVerzameling(db["categories"])
-# Geüploade handleidingen (PDF). GridFS knipt grote bestanden in stukken, zodat ze in MongoDB passen.
-handleidingen = EigenOpslag(db, "handleidingen")
-# Bestanden bij apparaten (typeplaatje, garantiebewijs) en foto's bij het logboek (PDF of foto).
-# metadata.assetId staat er altijd bij, zodat definitief verwijderen alles van een apparaat vindt.
-bestanden = EigenOpslag(db, "bestanden")
+rooms_col = lijst_van("room")
+categories_col = lijst_van("category")
+# GridFS knipt grote bestanden in stukken, zodat ze in MongoDB passen
+_bestanden = EigenOpslag(db, "bestanden")
+handleidingen = Bijlagen("asset", EigenOpslag(db, "handleidingen"))  # hoogstens één per apparaat (PDF)
+apparaatbestanden = Bijlagen("asset", _bestanden)                    # typeplaatje, garantiebewijs, ... (PDF of foto)
+logfotos = Bijlagen("log", _bestanden)                               # foto's bij het logboek
 
 TASKS_SCHEMA = {
     "$jsonSchema": {
@@ -44,7 +45,6 @@ LOGS_SCHEMA = {
             "performedBy": { "bsonType": ["string", "null"] },
             "cost": { "bsonType": ["int", "long", "null"], "minimum": 0 },
             "notes": { "bsonType": ["string", "null"] },
-            "attachments": { "bsonType": "array"},
             "previousDue": { "bsonType": ["date", "null"] }
         },
     }
@@ -55,26 +55,21 @@ ASSETS_SCHEMA = {
        "bsonType": "object",
        "required": ["name", "location"],
        "properties": {
+         "location": { "bsonType": "string", "minLength": 1 },  # verplicht in het oude schema, zie docs/modules.md; niets leest het
          "name": { "bsonType": "string", "minLength": 1 },
-         "category": { "bsonType": ["string", "null"] },
-         "location": { "bsonType": "string", "minLength": 1 },
-         "locations": { "bsonType": "array", "minItems": 1, "items": { "bsonType": "string", "minLength": 1 } },
+         "categoryId": { "bsonType": ["objectId", "null"] },
+         "roomIds": { "bsonType": "array", "items": { "bsonType": "objectId" } },
          "brand": { "bsonType": ["string", "null"]},
          "model": { "bsonType": ["string", "null"]},
          "installedAt": { "bsonType": ["date", "null"]},
          "specs":{ "bsonType": "object" },
          "links": { "bsonType": "array" },
-         "manual": { "bsonType": ["object", "null"] },
-         "files": { "bsonType": "array" },
          "archivedAt" : { "bsonType": ["date", "null"]}
         },
     }
 }
 
-SCHEMAS = {
-    "tasks": TASKS_SCHEMA, "assets": ASSETS_SCHEMA, "logs": LOGS_SCHEMA,
-    "rooms": LABEL_SCHEMA, "categories": LABEL_SCHEMA,
-}
+SCHEMAS = {"tasks": TASKS_SCHEMA, "assets": ASSETS_SCHEMA, "logs": LOGS_SCHEMA}
 
 # Waarmee de ruimtelijst begint. Daarna beheer je hem zelf via Instellingen.
 STANDAARD_RUIMTES = [
@@ -83,20 +78,55 @@ STANDAARD_RUIMTES = [
 ]
 
 
+def met_ruimtes(apparaten: list[dict]) -> list[dict]:
+    """Bij elk apparaat de namen van de ruimtes (location is de eerste, de hoofdruimte) en de categorie."""
+    ruimtes, categorieen = namen_van(rooms_col), namen_van(categories_col)
+    uit = []
+    for a in apparaten:
+        namen = [ruimtes[i] for i in a.get("roomIds") or [] if i in ruimtes]
+        uit.append({**a, "locations": namen, "location": namen[0] if namen else "", "category": categorieen.get(a.get("categoryId"))})
+    return uit
+
+
+def met_alles(apparaten: list[dict]) -> list[dict]:
+    """Met ruimtes en categorie, de handleiding en de bestanden. Wat er van vóór `labels` en `files` nog in het
+    apparaat zelf staat, telt niet meer."""
+    ids = [a["_id"] for a in apparaten]
+    boeken, bestanden = handleidingen.van(*ids), apparaatbestanden.van(*ids)
+    return [
+        {**a, "manual": next(reversed(boeken[a["_id"]]), None), "files": bestanden[a["_id"]]} for a in met_ruimtes(apparaten)
+    ]
+
+
+def met_fotos(logs: list[dict]) -> list[dict]:
+    fotos = logfotos.van(*(r["_id"] for r in logs))
+    return [{**r, "attachments": [f["fileId"] for f in fotos[r["_id"]]]} for r in logs]
+
+
+HANDLEIDING_DETAILS = ("language", "firstPage", "lastPage", "scanned", "sourceUrl")
+
+
 def klaarzetten() -> None:
-    unieke_naam(rooms_col)
-    unieke_naam(categories_col)
     tasks_col.ruw.create_index([("archivedAt", 1), ("nextDue", 1)])
     logs_col.ruw.create_index([("assetId", 1), ("doneAt", -1)])
-
-    # Meerdere ruimtes per apparaat: oudere apparaten hebben alleen "location"
-    assets_col.ruw.update_many({"locations": {"$exists": False}}, [{"$set": {"locations": ["$location"]}}])
+    handleidingen.neem_over(
+        (a["_id"], {**a["manual"], "kind": "manual", "details": {v: a["manual"].get(v) for v in HANDLEIDING_DETAILS}})
+        for a in assets_col.ruw.find({"manual.fileId": {"$exists": True}}, {"manual": 1})
+    )
+    apparaatbestanden.neem_over(
+        (a["_id"], bestand) for a in assets_col.ruw.find({"files.0": {"$exists": True}}, {"files": 1}) for bestand in a["files"]
+    )
+    logfotos.neem_over(
+        (r["_id"], {"fileId": file_id, "kind": "photo"})
+        for r in logs_col.ruw.find({"attachments.0": {"$exists": True}}, {"attachments": 1}) for file_id in r["attachments"]
+    )
 
 
 def beginwaarden() -> None:
-    # Eerste keer: standaardruimtes + alles wat bestaande apparaten al gebruiken
-    vul_eenmalig(rooms_col, STANDAARD_RUIMTES + assets_col.distinct("location"))
-    vul_eenmalig(categories_col, assets_col.distinct("category"))
+    vul_eenmalig(rooms_col, STANDAARD_RUIMTES, oud="rooms")
+    vul_eenmalig(categories_col, [], oud="categories")
+    verwijs(assets_col, rooms_col, "roomIds", lambda a: a.get("locations") or [a.get("location")], is_lijst=True)
+    verwijs(assets_col, categories_col, "categoryId", lambda a: [a.get("category")])
 
 
 def _kosten_in_centen() -> None:

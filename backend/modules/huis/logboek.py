@@ -2,8 +2,13 @@ from fastapi import APIRouter, HTTPException
 
 from kern.datum import bereken_volgende
 from kern.helpers import find_or_404, parse_object_id
-from modules.huis.bestanden import weg
-from modules.huis.gegevens import assets_col, bestanden, logs_col, tasks_col
+from modules.huis.gegevens import (
+    assets_col,
+    logfotos,
+    logs_col,
+    met_fotos,
+    tasks_col,
+)
 from modules.huis.modellen import Log, LogUpdate, ManualLogCreate
 
 router = APIRouter(tags=["Logs"])
@@ -62,7 +67,7 @@ def get_uitvoerders():
 def get_logs(asset_id: str):
     asset_oid = parse_object_id(asset_id, "assetId")
     find_or_404(assets_col, {"_id": asset_oid}, "Apparaat niet gevonden")
-    return list(logs_col.find({"assetId": asset_oid}).sort("doneAt", -1))
+    return met_fotos(list(logs_col.find({"assetId": asset_oid}).sort("doneAt", -1)))
 
 
 @router.post("/assets/{asset_id}/logs", response_model=Log, status_code=201)
@@ -113,7 +118,7 @@ def update_log(log_id: str, updates: LogUpdate):
         nieuwe_datum = bereken_volgende(basis["doneAt"], task["every"], task["unit"])
         tasks_col.update_one({"_id": task["_id"]}, {"$set": {"nextDue": nieuwe_datum}})
 
-    return logs_col.find_one({"_id": log_oid})
+    return met_fotos([logs_col.find_one({"_id": log_oid})])[0]
 
 
 @router.delete("/logs/{log_id}", status_code=204)
@@ -131,7 +136,6 @@ def delete_log(log_id: str):
     terugzetten = "previousDue" in log and taak_leunt_op(log, task)
 
     logs_col.delete_one({"_id": log_oid})
-    for file_id in log.get("attachments", []):
-        weg(bestanden, file_id)
+    logfotos.alles_weg(log_oid)
     if terugzetten:
         tasks_col.update_one({"_id": task["_id"]}, {"$set": {"nextDue": log["previousDue"]}})

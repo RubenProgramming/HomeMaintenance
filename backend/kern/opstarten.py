@@ -4,7 +4,9 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError, OperationFailure
 
+from kern import labels
 from kern.backup import HUIS_OPSLAG
+from kern.bestanden import FILES_SCHEMA
 from kern.database import (
     db,
     huishoudens_col,
@@ -15,6 +17,8 @@ from kern.database import (
 )
 from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
 from kern.module import Module
+
+KERN_SCHEMAS = {"files": FILES_SCHEMA, "labels": labels.LABELS_SCHEMA}  # deels van het huis, deels van één persoon
 
 
 def zet_schema(name: str, schema: dict):
@@ -35,7 +39,16 @@ def zet_schema(name: str, schema: dict):
         # Het schema is een extra vangnet (Pydantic controleert de invoer al), dus de app
         # start gewoon door. Geef de gebruiker de rol dbAdmin op "onderhoud" om het wél te zetten.
         reden = "geen rechten (rol dbAdmin nodig)" if fout.code == 13 else (fout.details or {}).get("codeName", fout.code)
+        if weigert := _oude_eisen(name) - set(regels["required"]):
+            # Dan zou elk nieuw gegeven geweigerd worden. Niet starten: de vorige versie blijft gewoon draaien.
+            raise RuntimeError(f"Het oude schema van '{name}' eist nog {sorted(weigert)}: {reden}") from fout
         print(f"WAARSCHUWING: schema voor '{name}' niet ingesteld: {reden}", flush=True)
+
+
+def _oude_eisen(name: str) -> set[str]:
+    """Welke velden de database nu verplicht in deze verzameling."""
+    opties = next((c.get("options") or {} for c in db.list_collections(filter={"name": name})), {})
+    return set(((opties.get("validator") or {}).get("$jsonSchema") or {}).get("required") or [])
 
 
 def zet_om(naam: str, functie) -> None:
@@ -125,9 +138,11 @@ def zet_klaar(modules: list[Module]) -> None:
     leden_col.create_index("email", unique=True, partialFilterExpression={"email": {"$type": "string"}})
     leden_col.create_index(VELD)
     uitnodigingen_col.create_index("expiresAt", expireAfterSeconds=0)  # MongoDB ruimt verlopen uitnodigingen zelf op
-    for module in modules:
-        for naam, schema in module.schemas.items():
-            zet_schema(naam, schema)
+    for naam, schema in [*KERN_SCHEMAS.items(), *(s for m in modules for s in m.schemas.items())]:
+        zet_schema(naam, schema)
+    labels.klaarzetten()
+    db["files"].create_index([("owner.id", 1), ("owner.type", 1)])
+    db["files"].create_index(VELD)
     for module in modules:
         for naam, functie in module.omzettingen.items():
             zet_om(naam, functie)

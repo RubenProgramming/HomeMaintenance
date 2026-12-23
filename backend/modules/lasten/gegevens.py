@@ -1,10 +1,12 @@
 """De verzamelingen van Vaste lasten: contracten, verzekeringen en abonnementen."""
-from kern.database import db
+from kern.bestanden import Bijlagen
+from kern.database import db, documenten
 from kern.huishouden import EigenVerzameling
-from kern.labels import LABEL_SCHEMA, unieke_naam, vul_eenmalig
+from kern.labels import lijst_van, namen_van, verwijs, vul_eenmalig
 
 contracts_col = EigenVerzameling(db["contracts"], persoonlijk=True)
-contract_categories_col = EigenVerzameling(db["contract_categories"], persoonlijk=True)  # los van de categorieën van apparaten
+contract_categories_col = lijst_van("contract_category", persoonlijk=True)  # los van de categorieën van apparaten
+polissen = Bijlagen("contract", documenten)  # de polis of het contract zelf, hoogstens één
 
 CONTRACTS_SCHEMA = {
     "$jsonSchema": {
@@ -13,7 +15,7 @@ CONTRACTS_SCHEMA = {
         "properties": {
             "kind": {"enum": ["contract", "insurance", "subscription"]},
             "name": {"bsonType": "string", "minLength": 1},
-            "category": {"bsonType": ["string", "null"]},
+            "categoryId": {"bsonType": ["objectId", "null"]},
             "provider": {"bsonType": ["string", "null"]},
             "reference": {"bsonType": ["string", "null"]},
             "accountId": {"bsonType": ["objectId", "null"]},
@@ -39,7 +41,6 @@ CONTRACTS_SCHEMA = {
             "noticeUnit": {"enum": ["days", "weeks", "months", None]},
             "notes": {"bsonType": ["string", "null"]},
             "links": {"bsonType": "array"},
-            "document": {"bsonType": ["object", "null"]},
             "taxKind": {"enum": ["pension", "gift", "care", "home", "bank", "other", None]},
             "taxPeriodic": {"bsonType": "bool"},
             "taxGift": {"bsonType": ["object", "null"]},
@@ -49,7 +50,7 @@ CONTRACTS_SCHEMA = {
     }
 }
 
-SCHEMAS = {"contract_categories": LABEL_SCHEMA, "contracts": CONTRACTS_SCHEMA}
+SCHEMAS = {"contracts": CONTRACTS_SCHEMA}
 
 # Waarmee de categorieën van vaste lasten beginnen. Daarna beheer je ze zelf via Instellingen.
 STANDAARD_CATEGORIEEN_LASTEN = [
@@ -57,10 +58,23 @@ STANDAARD_CATEGORIEEN_LASTEN = [
 ]
 
 
+def met_alles(contracten: list[dict]) -> list[dict]:
+    """Bij elk contract de naam van de categorie en het document. Wat er van vóór `labels` en `files` nog in het
+    contract zelf staat, telt niet meer."""
+    namen, documenten_bij = namen_van(contract_categories_col), polissen.van(*(c["_id"] for c in contracten))
+    return [
+        {**c, "category": namen.get(c.get("categoryId")), "document": next(reversed(documenten_bij[c["_id"]]), None)}
+        for c in contracten
+    ]
+
+
 def klaarzetten() -> None:
-    unieke_naam(contract_categories_col)
+    polissen.neem_over(
+        (c["_id"], c["document"]) for c in contracts_col.ruw.find({"document.fileId": {"$exists": True}}, {"document": 1})
+    )
     contracts_col.ruw.create_index([("archivedAt", 1), ("accountId", 1)])
 
 
 def beginwaarden() -> None:
-    vul_eenmalig(contract_categories_col, STANDAARD_CATEGORIEEN_LASTEN + contracts_col.distinct("category"))
+    vul_eenmalig(contract_categories_col, STANDAARD_CATEGORIEEN_LASTEN, oud="contract_categories")
+    verwijs(contracts_col, contract_categories_col, "categoryId", lambda c: [c.get("category")])

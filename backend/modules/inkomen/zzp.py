@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from kern.datum import als_dag, vandaag
 from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar, zichtbaar
 from kern.helpers import find_or_404, parse_object_id
-from modules.aangifte.gegevens import tax_items_col
+from modules.aangifte.gegevens import tax_items_col, zonder_documenten
 from modules.inkomen.gegevens import businesses_col
 from modules.inkomen.modellen import (
     Bedrijf,
@@ -60,10 +60,10 @@ def bedrijf_verwijderen(business_id: str):
     (document, notitie, eigen bedrag of afgevinkt stuk) blijft staan, los van de onderneming."""
     bedrijf = _bedrijf(business_id)
     businesses_col.delete_one({"_id": bedrijf["_id"]})
-    tax_items_col.delete_many({
-        "businessId": bedrijf["_id"], "documents": [], "notes": None,
-        "amountOverride": {"$ne": True}, "business.received": [],
+    leeg = zonder_documenten({
+        "businessId": bedrijf["_id"], "notes": None, "amountOverride": {"$ne": True}, "business.received": [],
     })
+    tax_items_col.delete_many({"_id": {"$in": leeg}})
     tax_items_col.update_many(
         {"businessId": bedrijf["_id"]},
         {"$set": {"businessId": None, "calculatedBusiness": None, "amountOverride": False}},

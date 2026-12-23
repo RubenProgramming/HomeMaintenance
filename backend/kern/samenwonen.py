@@ -11,9 +11,10 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import HTTPException
 
-from kern.backup import HUIS_OPSLAG
+from kern.backup import GEMENGD, HUIS_OPSLAG
 from kern.database import NAAM_COLLATIE, db, huishoudens_col, leden_col
 from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
+from kern.labels import vervang
 from kern.opstarten import begin
 
 
@@ -35,14 +36,10 @@ def _neem_mee(persoon: ObjectId, oud: ObjectId, nieuw: ObjectId, **zet) -> None:
     """Alles van deze persoon naar het nieuwe huishouden."""
     for naam in _persoonlijk():
         db[naam].update_many({VELD: oud, EIGENAAR: persoon}, {"$set": {VELD: nieuw, **zet}})
+    for naam in GEMENGD:
+        db[naam].update_many({VELD: oud, EIGENAAR: persoon}, {"$set": {VELD: nieuw}})
     db["documenten.files"].update_many(
         {f"metadata.{VELD}": oud, f"metadata.{EIGENAAR}": persoon}, {"$set": {f"metadata.{VELD}": nieuw}}
-    )
-
-
-def _gebruikt(label: str, verwijst: list[tuple[str, str, bool]], huishouden: ObjectId) -> bool:
-    return any(
-        db[col].count_documents({VELD: huishouden, veld: label}, limit=1, collation=NAAM_COLLATIE) for col, veld, _ in verwijst
     )
 
 
@@ -53,23 +50,25 @@ def _maak_los(lid: dict) -> None:
                 module.uit_elkaar()
 
 
-def voeg_labels_samen(naam: str, verwijst: list[tuple[str, str, bool]], oud: ObjectId, nieuw: ObjectId) -> None:
-    """Een lijst met namen (ruimtes, categorieën) laten opgaan in die van het nieuwe huishouden. Bestaat een
-    naam daar al, dan geldt de schrijfwijze die daar gebruikt wordt. verwijst: (verzameling, veld, is_lijst)."""
-    laatste = db[naam].find_one({VELD: nieuw}, sort=[("order", -1)])
+def voeg_labels_samen(lijst: str, verwijst: list[tuple[str, str, bool]], oud: ObjectId, nieuw: ObjectId) -> None:
+    """Een lijst met namen (ruimtes, categorieën) laten opgaan in die van het nieuwe huishouden. Bestaat een naam
+    daar al, dan verwijzen de apparaten voortaan daarnaar. verwijst: (verzameling, veld, is_lijst)."""
+    labels = db["labels"]
+    van_nieuw, van_oud = ({VELD: huis, EIGENAAR: None, "list": lijst} for huis in (nieuw, oud))
+    laatste = labels.find_one(van_nieuw, sort=[("order", -1)])
     plek = laatste["order"] + 1 if laatste else 0
-    for label in list(db[naam].find({VELD: oud}).sort("order", 1)):
-        bestaat = db[naam].find_one({VELD: nieuw, "name": label["name"]}, collation=NAAM_COLLATIE)
-        if not bestaat and _gebruikt(label["name"], verwijst, oud):
-            db[naam].update_one({"_id": label["_id"]}, {"$set": {VELD: nieuw, "order": plek}})
+    for label in list(labels.find(van_oud).sort("order", 1)):
+        bestaat = labels.find_one({**van_nieuw, "name": label["name"]}, collation=NAAM_COLLATIE)
+        gebruikt = any(db[col].count_documents({VELD: oud, veld: label["_id"]}, limit=1) for col, veld, _ in verwijst)
+        if not bestaat and gebruikt:
+            labels.update_one({"_id": label["_id"]}, {"$set": {VELD: nieuw, "order": plek}})
             plek += 1
             continue
         # Nergens gebruikt, zoals de meeste ruimtes waar elk huishouden mee begint: die hoeft niet mee
-        if bestaat and bestaat["name"] != label["name"]:
+        if bestaat and gebruikt:
             for col, veld, is_lijst in verwijst:
-                plaats = f"{veld}.$" if is_lijst else veld
-                db[col].update_many({VELD: oud, veld: label["name"]}, {"$set": {plaats: bestaat["name"]}})
-        db[naam].delete_one({"_id": label["_id"]})
+                vervang(db[col], veld, is_lijst, label["_id"], bestaat["_id"])
+        labels.delete_one({"_id": label["_id"]})
 
 
 def sluit_aan(lid: dict, nieuw: ObjectId) -> None:
@@ -86,6 +85,7 @@ def sluit_aan(lid: dict, nieuw: ObjectId) -> None:
                 voeg_labels_samen(naam, verwijst, oud, nieuw)
         for naam in _van_huis():
             db[naam].update_many({VELD: oud}, {"$set": {VELD: nieuw}})
+        db["files"].update_many({VELD: oud, EIGENAAR: None}, {"$set": {VELD: nieuw}})  # de labels zijn hierboven al mee
         for opslag in HUIS_OPSLAG:
             db[f"{opslag}.files"].update_many({f"metadata.{VELD}": oud}, {"$set": {f"metadata.{VELD}": nieuw}})
     _neem_mee(lid["_id"], oud, nieuw, **{GEDEELD: False})
