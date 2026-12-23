@@ -1,0 +1,28 @@
+"""Vaste lasten: contracten, verzekeringen en abonnementen."""
+from kern.labels import maak_router
+from kern.module import Module
+from modules.lasten import route
+from modules.lasten.gegevens import (
+    SCHEMAS,
+    contract_categories_col,
+    contracts_col,
+    klaarzetten,
+)
+from modules.lasten.lezen import LEESFUNCTIES
+from modules.lasten.melding import melding
+
+MODULE = Module(
+    naam="lasten",
+    titel="Vaste lasten",
+    routers=[
+        route.router,
+        maak_router(
+            "contract-categories", contract_categories_col, "category", "Vaste lasten", False, "Categorie",
+            doel_col=contracts_col, item=("contract", "contracten"),
+        ),
+    ],
+    schemas=SCHEMAS,
+    klaarzetten=klaarzetten,
+    melding=melding,
+    leesfuncties=LEESFUNCTIES,
+)

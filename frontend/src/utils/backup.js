@@ -1,4 +1,4 @@
-// De back-up die je downloadt bij Instellingen: één zip met alles (backend/backup.py).
+// De back-up die je downloadt bij Instellingen: één zip met alles (backend/kern/backup.py).
 
 // Een zip eindigt met een inhoudsopgave die begint met "PK 5 6". Ontbreekt die, dan is de download
 // onderweg afgebroken. De browser merkt dat niet altijd zelf.

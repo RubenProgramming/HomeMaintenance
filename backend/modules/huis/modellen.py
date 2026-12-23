@@ -1,0 +1,203 @@
+from datetime import datetime, timezone
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from kern.modellen import MAX_CENTEN, Link, pyObjectId
+
+# HANDLEIDING (één PDF per apparaat, zie handleiding_route.py)
+
+class Manual(BaseModel):
+    fileId: pyObjectId
+    filename: str
+    size: int
+    pages: int
+    language: Literal["nl", "en"] | None = None   # welk deel we lezen; None = hele PDF
+    firstPage: int                                # dat deel, als PDF-paginanummers (vanaf 1)
+    lastPage: int
+    scanned: bool = False                         # geen tekst in de PDF (gescand)
+    uploadedAt: datetime
+    sourceUrl: str | None = None
+    suggestions: dict | None = None               # laatste voorstellen van Claude (taken, merk, model, specs)
+
+# BESTANDEN BIJ EEN APPARAAT (zie bestanden.py)
+
+BestandSoort = Literal["typeplate", "warranty", "receipt", "photo", "other"]
+
+class AssetFile(BaseModel):
+    fileId: pyObjectId
+    filename: str
+    contentType: str                  # application/pdf, image/jpeg, image/png of image/webp
+    size: int
+    kind: BestandSoort
+    uploadedAt: datetime
+
+# ASSETS
+#
+# Ruimtes: een apparaat kan in meerdere ruimtes staan (rookmelders, radiatoren).
+# - locations: alle ruimtes, de eerste is de "hoofdruimte"
+# - location: altijd gelijk aan locations[0]. Blijft bestaan voor het databaseschema en
+#   oudere versies van de app; de backend houdt hem bij, de app hoeft hem niet te sturen.
+
+def schone_ruimtes(namen):
+    """Spaties weg, lege eruit, dubbele eruit (zonder op hoofdletters te letten), volgorde blijft."""
+    uit = []
+    for naam in namen or []:
+        naam = (naam or "").strip()
+        if naam and naam.lower() not in [n.lower() for n in uit]:
+            uit.append(naam)
+    return uit
+
+
+def _ruimtes_invoer(data):
+    # Oudere app stuurt nog "location" (één ruimte): omzetten naar "locations"
+    if isinstance(data, dict):
+        data = dict(data)
+        oud = data.pop("location", None)
+        if "locations" not in data and oud is not None:
+            data["locations"] = [oud]
+        if isinstance(data.get("locations"), list):
+            data["locations"] = schone_ruimtes(data["locations"])
+    return data
+
+
+class Asset(BaseModel):
+    id: pyObjectId = Field(alias="_id")
+    name: str
+    category: str | None = None
+    location: str
+    locations: list[str] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def vul_locations(cls, data):
+        # Apparaat van vóór meerdere ruimtes: alleen "location"
+        if isinstance(data, dict) and not data.get("locations") and data.get("location"):
+            data = dict(data)
+            data["locations"] = [data["location"]]
+        return data
+    brand: str | None = None
+    model: str | None = None
+    installedAt: datetime | None = None
+    specs: dict = {}
+    links: list[Link] = []           # handleiding, website van de fabrikant, ...
+    manual: Manual | None = None     # geüploade handleiding (PDF)
+    files: list[AssetFile] = []      # typeplaatje, garantiebewijs, aankoopbon, ...
+    archivedAt: datetime | None = None
+
+class AssetCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1)
+    category: str | None = None
+    locations: list[str] = Field(min_length=1, max_length=30)
+    brand: str | None = None
+    model: str | None = None
+    installedAt: datetime | None = None
+    specs: dict = {}
+    links: list[Link] = Field(default=[], max_length=20)
+
+    @model_validator(mode="before")
+    @classmethod
+    def ruimtes(cls, data):
+        return _ruimtes_invoer(data)
+
+class AssetUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = None
+    category: str | None = None
+    locations: list[str] = Field(default=None, min_length=1, max_length=30)  # hele lijst vervangen
+    brand: str | None = None
+    model: str | None = None
+    installedAt: datetime | None = None
+    specs: dict = None
+    links: list[Link] = Field(default=None, max_length=20)  # hele lijst vervangen
+
+    @model_validator(mode="before")
+    @classmethod
+    def ruimtes(cls, data):
+        return _ruimtes_invoer(data)
+
+
+# TASKS
+
+class Task(BaseModel):
+    id: pyObjectId = Field(alias="_id")
+    assetId: pyObjectId
+    title: str
+    every: int
+    unit: Literal["days", "weeks", "months", "years"]
+    nextDue: datetime | None = None
+    notes: str | None = None          # uitleg: wat moet er precies gebeuren
+    links: list[Link] = []            # handleiding, video, onderdeel bestellen, ...
+    manualPage: int | None = None     # bron: pagina in de handleiding van het apparaat (PDF-pagina)
+    archivedAt: datetime | None = None
+
+class TaskOverview(BaseModel):
+    id: pyObjectId = Field(alias="_id")
+    title: str
+    nextDue: datetime | None = None
+    assetName: str
+    location: str
+
+class TaskCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    assetId: str
+    title: str
+    every: int = Field(gt=0)
+    unit: Literal["days", "weeks", "months", "years"]
+    nextDue: datetime
+    notes: str | None = Field(default=None, max_length=4000)
+    links: list[Link] = Field(default=[], max_length=20)
+    manualPage: int | None = Field(default=None, ge=1)
+
+class TaskUpdate(BaseModel):
+    # Alles optioneel: je stuurt alleen wat je wilt wijzigen (zie PATCH /tasks/{id}).
+    # Ook "uitstellen" is gewoon een PATCH met alleen nextDue.
+    # Een expliciete null (bijv. "title": null) mag niet: het type is dan geen str.
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(default=None, min_length=1)
+    every: int = Field(default=None, gt=0)
+    unit: Literal["days", "weeks", "months", "years"] = None
+    nextDue: datetime = None
+    notes: str | None = Field(default=None, max_length=4000)  # null = uitleg weghalen
+    links: list[Link] = Field(default=None, max_length=20)  # hele lijst vervangen
+    manualPage: int | None = Field(default=None, ge=1)      # null = bron weghalen
+
+# LOGS
+
+class Log(BaseModel):
+    id: pyObjectId = Field(alias="_id")
+    taskId: pyObjectId | None = None
+    assetId: pyObjectId
+    # Alleen bij los onderhoud (reparatie, storing). Bij een afgevinkte taak blijft dit leeg:
+    # de UI toont dan de titel van de taak.
+    title: str | None = None
+    doneAt: datetime
+    performedBy: str | None = None
+    cost: int | None = None  # in centen
+    notes: str | None = None
+    attachments: list[pyObjectId] = []   # foto's (fileId's in GridFS "bestanden"), zie bestanden.py
+
+class LogCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doneAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    performedBy: str | None = None
+    cost: int | None = Field(default=None, ge=0, le=MAX_CENTEN)  # in centen
+    notes: str | None = None
+    # Foto's gaan apart, na het aanmaken: POST /logs/{id}/fotos
+
+class ManualLogCreate(LogCreate):
+    # Los onderhoud vastleggen (POST /assets/{id}/logs): zonder taak, dus een titel is verplicht,
+    # bijv. "Pomp vervangen". str_strip_whitespace: alleen spaties telt niet als titel.
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=120)
+
+class LogUpdate(BaseModel):
+    # Een logregel achteraf corrigeren (PATCH /logs/{id}). Alles optioneel, alleen wat je
+    # meestuurt verandert (exclude_unset). title en doneAt mogen niet leeg (null) worden.
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(default=None, min_length=1, max_length=120)
+    doneAt: datetime = None
+    performedBy: str | None = None
+    cost: int | None = Field(default=None, ge=0, le=MAX_CENTEN)  # in centen
+    notes: str | None = None

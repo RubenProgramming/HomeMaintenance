@@ -1,0 +1,130 @@
+import { lazy, Suspense, useState } from 'react'
+import { ArrowPathIcon, BookOpenIcon, PlusIcon, SparklesIcon, TrashIcon } from '@heroicons/react/20/solid'
+import { deleteHandleiding, handleidingBron } from './api'
+import Popmenu from '../../ui/Popmenu'
+import VerwijderSheet from '../../ui/VerwijderSheet'
+import HandleidingToevoegenSheet from './HandleidingToevoegenSheet'
+import HandleidingVoorstellenSheet from './HandleidingVoorstellenSheet'
+import './HandleidingKaart.css'
+
+// pdf.js is groot: pas laden als je de handleiding echt opent
+const PdfLezer = lazy(() => import('../../ui/PdfLezer'))
+
+const TAAL = { nl: 'Nederlands', en: 'Engels' }
+
+// De handleiding van een apparaat, op de apparaatpagina onder het onderhoud:
+// - nog geen: toevoegen (PDF of link); in het venster staat wat je ervoor terugkrijgt
+// - wel: lezen, en Claude onderhoud, merk, model en specificaties laten voorstellen
+// Props: apparaat, taken (van dit apparaat), gearchiveerd, onGewijzigd()
+function HandleidingKaart({ apparaat, taken, gearchiveerd, onGewijzigd }) {
+  const [open, setOpen] = useState(null) // 'toevoegen' | 'voorstellen' | 'verwijderen'
+  const [lezen, setLezen] = useState(null) // paginanummer: de lezer ligt over de rest heen
+  const handleiding = apparaat.manual
+
+  if (!handleiding) {
+    if (gearchiveerd) return null
+    return (
+      <>
+        <button type="button" className="handleiding handleiding--nieuw" onClick={() => setOpen('toevoegen')}>
+          <PlusIcon aria-hidden />
+          <strong>Handleiding toevoegen</strong>
+        </button>
+        {open === 'toevoegen' && (
+          <HandleidingToevoegenSheet
+            apparaat={apparaat}
+            onToegevoegd={() => {
+              onGewijzigd()
+              setOpen('voorstellen')
+            }}
+            onSluit={() => setOpen((o) => (o === 'toevoegen' ? null : o))}
+          />
+        )}
+      </>
+    )
+  }
+
+  const deel = handleiding.scanned
+    ? 'gescand'
+    : handleiding.language
+      ? `${TAAL[handleiding.language]}, p. ${handleiding.firstPage}–${handleiding.lastPage}`
+      : 'geen Nederlands of Engels gevonden'
+
+  return (
+    <>
+      <div className="handleiding">
+        <button type="button" className="handleiding__open" onClick={() => setLezen(handleiding.firstPage)}>
+          <span className="handleiding__icoon"><BookOpenIcon aria-hidden /></span>
+          <span className="handleiding__tekst">
+            <strong>Handleiding</strong>
+            <span className="cijfers">{handleiding.pages} pagina's · {deel}</span>
+          </span>
+        </button>
+        {!gearchiveerd && (
+          <>
+            <button type="button" className="btn handleiding__ai" onClick={() => setOpen('voorstellen')}>
+              <SparklesIcon aria-hidden />
+              <span>Onderhoud voorstellen</span>
+            </button>
+            <Popmenu
+              label="Meer acties voor de handleiding"
+              items={[
+                { label: 'Lezen', icoon: BookOpenIcon, onKies: () => setLezen(handleiding.firstPage) },
+                { label: 'Andere handleiding', icoon: ArrowPathIcon, onKies: () => setOpen('toevoegen') },
+                { label: 'Verwijderen', icoon: TrashIcon, onKies: () => setOpen('verwijderen') },
+              ]}
+            />
+          </>
+        )}
+      </div>
+
+      {open === 'toevoegen' && (
+        <HandleidingToevoegenSheet
+          apparaat={apparaat}
+          onToegevoegd={() => {
+            onGewijzigd()
+            setOpen('voorstellen')
+          }}
+          onSluit={() => setOpen((o) => (o === 'toevoegen' ? null : o))}
+        />
+      )}
+      {open === 'voorstellen' && (
+        <HandleidingVoorstellenSheet
+          apparaat={apparaat}
+          taken={taken}
+          onLees={setLezen}
+          onOpgeslagen={onGewijzigd}
+          onSluit={() => setOpen(null)}
+        />
+      )}
+      {lezen && (
+        <Suspense fallback={null}>
+          <PdfLezer
+            bron={handleidingBron(apparaat._id)}
+            pagina={lezen}
+            handleiding={handleiding}
+            onSluit={() => setLezen(null)}
+          />
+        </Suspense>
+      )}
+      {open === 'verwijderen' && (
+        <VerwijderenSheet apparaat={apparaat} onVerwijderd={onGewijzigd} onSluit={() => setOpen(null)} />
+      )}
+    </>
+  )
+}
+
+function VerwijderenSheet({ apparaat, onVerwijderd, onSluit }) {
+  return (
+    <VerwijderSheet
+      titel="Handleiding verwijderen?"
+      actie={() => deleteHandleiding(apparaat._id)}
+      onVerwijderd={onVerwijderd}
+      onSluit={onSluit}
+      tip="Je taken blijven staan, maar verwijzen dan niet meer naar een pagina."
+    >
+      De PDF bij <strong>{apparaat.name}</strong> verdwijnt definitief.
+    </VerwijderSheet>
+  )
+}
+
+export default HandleidingKaart

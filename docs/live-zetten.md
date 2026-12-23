@@ -140,7 +140,7 @@ Tip: "Zet op beginscherm" in je browser, dan opent hij als een app.
 Elke ochtend om 08:00 een melding als er die dag iets moet of iets te laat is, en een aparte
 melding twee weken voor de opzegdeadline van een contract en op de einddatum, en in de eerste week
 van februari en maart een herinnering als er voor de belasting nog stukken verwacht worden
-(`backend/routers/push.py`, rekenregels in `backend/lasten.py`). Wat er die ochtend verstuurd is,
+(`backend/kern/meldingen.py`; wat er gemeld wordt staat per module in `melding.py`). Wat er die ochtend verstuurd is,
 staat in de logs van Cloud Run (zoek op `Dagelijkse melding`). Het sleutelpaar voor pushmeldingen maakt de backend zelf aan en
 bewaart het in Atlas (collectie `instellingen`); daar hoef je niets voor in te stellen.
 
@@ -184,9 +184,9 @@ En bij **Financiën**: Claude leest een arbeidscontract (PDF) en vult je loondie
 jaaropgave, kwitantie of foto daarvan voor de aangifte.
 
 Elk jaar in december: zet de nieuwe tarieven en heffingskortingen van belastingdienst.nl in
-`TARIEVEN` (`backend/inkomen.py`). Zonder die cijfers toont de app voor dat jaar geen netto.
+`TARIEVEN` (`backend/modules/inkomen/regels.py`). Zonder die cijfers toont de app voor dat jaar geen netto.
 Zet het heffingsvrij vermogen en de drempel voor schulden (box 3) in `BOX3_GRENZEN`
-(`frontend/src/utils/invullijst.js`).
+(`frontend/src/modules/aangifte/invulregels.js`).
 
 1. Ga naar **console.anthropic.com**, maak een account en zet onder **Billing** wat tegoed
    (een paar euro is genoeg: één handleiding kost met Sonnet ongeveer € 0,05–0,10).
@@ -203,7 +203,7 @@ dus zo'n vijftig dikke handleidingen. Daarna is een ander plan of opslag (bijv. 
 
 ## 9. Back-up
 Het gratis Atlas-cluster maakt zelf geen back-ups. In de app staat bij **Instellingen → Back-up** een
-knop die alles in één zip zet, ook documenten en foto's (`backend/backup.py`). Bewaar die zip op een
+knop die alles in één zip zet, ook documenten en foto's (`backend/kern/backup.py`). Bewaar die zip op een
 veilige plek: er staan al je gegevens in, zonder wachtwoord erop.
 
 Terugzetten gaat vanaf je computer, met Docker aan. Zet de zip in de projectmap. Eerst alleen controleren:

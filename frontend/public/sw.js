@@ -1,6 +1,6 @@
 // Service worker: draait op de achtergrond, ook als de app dicht is.
 // Hij doet hier maar twee dingen:
-// 1. een pushbericht van de backend (backend/routers/push.py) tonen als melding
+// 1. een pushbericht van de backend (backend/kern/meldingen.py) tonen als melding
 // 2. bij een tik op de melding de app openen op de juiste pagina
 // Geen offline-cache: de app werkt met actuele gegevens van de server.
 

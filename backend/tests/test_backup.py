@@ -8,8 +8,8 @@ import mongomock
 import pytest
 from bson import Int64, ObjectId
 
-import backup
 import terugzetten
+from kern import backup
 
 
 @pytest.fixture

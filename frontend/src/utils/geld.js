@@ -34,6 +34,9 @@ export function euro(centen, { rond = false, plus = false } = {}) {
   return teken + (rond ? EURO_ROND : EURO).format(Math.abs(bedrag))
 }
 
+// Voor een hoofdcijfer: zonder centen
+export const heleEuros = (centen) => euro(centen, { rond: true })
+
 // Een verschil als percentage, met hetzelfde teken als bij bedragen: 0,031 → "+ 3,1%"
 export function procent(deel) {
   const getal = Math.abs(deel * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })
@@ -132,7 +135,7 @@ export function aandacht(contract) {
 // Wat er per maand van een jaar afgaat. Per contract, per maand: liep het in die maand (al was
 // het één dag), en welk bedrag gold toen (op de eerste, of op de startdag als het later in de
 // maand begon)? Begonnen op 30 januari = januari telt mee; opgezegd per 1 januari = januari niet
-// meer. Zelfde regel als kosten_in_jaar in backend/lasten.py (voor de belasting).
+// meer. Zelfde regel als kosten_in_jaar in backend/modules/lasten/regels.py (voor de belasting).
 // - loopt vanaf de startdatum (of het eerste bedrag), tot het beëindigd is, of tot de
 //   einddatum als het daar stopt
 // - een bedrag per kwartaal of jaar gaat af in de maand waarin het betaald wordt: gerekend vanaf

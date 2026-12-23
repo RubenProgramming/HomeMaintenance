@@ -1,13 +1,23 @@
-"""Rekenregels van Belasting (belasting.py): ZZP, doorzetten naar volgend jaar, box 3 en
+"""Rekenregels van Belasting (modules/aangifte/regels.py): ZZP, doorzetten naar volgend jaar, box 3 en
 de koppeling met Vaste lasten. De database-functies draaien op mongomock (zie conftest.db)."""
 from datetime import date
 
 import pytest
 from bson import ObjectId
-
-from belasting import herinnering, koppel_banen, koppel_bedrijven, koppel_contracten, met_verwachting, schuif_door, zet_klaar, zzp_status, zzp_stukken, zzp_winst
 from conftest import dag
 
+from modules.aangifte.regels import (
+    herinnering,
+    koppel_banen,
+    koppel_bedrijven,
+    koppel_contracten,
+    met_verwachting,
+    schuif_door,
+    zet_klaar,
+    zzp_status,
+    zzp_stukken,
+    zzp_winst,
+)
 
 # ---------- Eigen onderneming (ZZP) ----------
 
