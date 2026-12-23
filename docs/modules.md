@@ -48,6 +48,12 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
   verwijderen vanzelf alleen binnen het huishouden van wie de app gebruikt. `tests/test_huishouden.py`
   probeert via elk adres bij de gegevens van een ander te komen. Zet in `vul()` ook iets van je nieuwe
   module, en in `LIJVEN` wat je adressen verwachten.
+- **Alles over geld is van één persoon.** Zet er `persoonlijk=True` bij, en noem de verzameling in `module.py`
+  bij `persoonlijk`. Dan ziet ook een huisgenoot er niets van. Mag iemand iets delen, gebruik dan
+  `backend/kern/delen.py`: `deel_route` voor de knop, `namens_eigenaar` op de router, `alleen_eigenaar` bij
+  weggooien, en `zichtbaar` of `van_iedereen` in lijsten. De rekenregels werken altijd met de gegevens van
+  één persoon en hoeven niets van delen te weten. Aangifte is van ieder apart en kun je niet delen. In de app
+  doen `hooks/useDelen.js` en `ui/VanWie.jsx` de rest.
 - **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
   geldt dat voor `ui`, `hooks`, `utils` en `api.js`. Wat twee modules nodig hebben, gaat naar de kern.
 - **Een omzetting draait precies één keer.** Verandert de vorm van bestaande gegevens, zet dan een functie

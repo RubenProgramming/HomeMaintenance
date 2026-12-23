@@ -5,6 +5,7 @@ import { getPosten } from './api'
 import { getVermogen } from '../vermogen/api'
 import { useApi } from '../../hooks/useApi'
 import { useMelding } from '../../hooks/useMelding'
+import { vanWie } from '../../utils/huishouden'
 import { AppContext } from '../../ui/appContext'
 import { standaardJaar, verzamelJaar } from './regels'
 import { euro } from '../../utils/geld'
@@ -23,7 +24,7 @@ import './Invullijst.css'
 // De invullijst: open hem naast de aangifte op belastingdienst.nl. Zelfde volgorde, tik op een bedrag
 // om het te kopiëren. Wat nog ontbreekt staat in het oranje; tik erop om het in te vullen.
 function Invullijst() {
-  const { versie } = useContext(AppContext)
+  const { versie, huishouden } = useContext(AppContext)
   const { melding, toon, sluit } = useMelding()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -45,7 +46,9 @@ function Invullijst() {
   if (fout && !data) return <>{kop}<LijstFout melding={fout} opnieuw={herlaad} /></>
   if (!data) return <>{kop}{traag && <LijstLaden rijen={5} />}</>
 
-  const secties = invullijst({ ...data, jaar })
+  // De aangifte is van jezelf: een rekening die een ander met je deelt hoort er niet in
+  const rekeningen = data.rekeningen.filter((r) => vanWie(r, huishouden).vanMij)
+  const secties = invullijst({ ...data, rekeningen, jaar })
   const { klaar, totaal, mist } = voortgang(secties)
   const samen = box3Samen(data.posten, jaar)
 

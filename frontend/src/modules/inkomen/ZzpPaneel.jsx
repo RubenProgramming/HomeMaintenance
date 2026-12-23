@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { createBoeking, deleteBedrijf, deleteBoeking } from './api'
 import { ZZP_VORM } from '../aangifte/regels'
+import { useDelen } from '../../hooks/useDelen'
 import { formatDatum } from '../../utils/datum'
 import { euro } from '../../utils/geld'
 import { bedragInJaar } from './regels'
@@ -22,12 +23,14 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
   const [sheet, setSheet] = useState(null) // null | 'bedrijf' | { soort, boeking? }
   const [weg, setWeg] = useState(false) // het venster "Verwijderen?"
   const [fout, setFout] = useState(null)
+  const delen = useDelen('businesses', bedrijf, { onGewijzigd, onFout: setFout })
   const { revenue, costs, profit } = bedrijf.year
   const boekingen = bedrijf.entries.filter((b) => bedragInJaar(b, jaar))
   const gegevens = [
     ['In de aangifte', ZZP_VORM[bedrijf.form].label],
     ['KvK-nummer', bedrijf.kvk],
     ['Btw', bedrijf.kor ? 'Geen (KOR)' : 'Aangifte per kwartaal'],
+    ['Gedeeld', delen.tekst],
     ['Notities', bedrijf.notes],
   ]
 
@@ -51,7 +54,7 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
         titel={bedrijf.name}
         terug={terug}
         onBewerk={() => setSheet('bedrijf')}
-        acties={() => [{ label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg(true) }]}
+        acties={() => [delen.actie, delen.vanMij && { label: 'Verwijderen…', icoon: TrashIcon, onKies: () => setWeg(true) }]}
       >
         {({ sluit }) => (
           <div className="contract">
@@ -105,7 +108,7 @@ function ZzpPaneel({ bedrijf, jaar, jaren, onKiesJaar, onGewijzigd, terug }) {
                       })}
                     </ul>
                   )}
-                  {boekingen.length > 0 && jaar <= new Date().getFullYear() && (
+                  {delen.vanMij && boekingen.length > 0 && jaar <= new Date().getFullYear() && (
                     <p className="loon__jaaropgave">
                       Deze cijfers staan ook bij <Link to={`/financien/aangifte?jaar=${jaar}&deel=inkomen`}>Aangifte</Link>.
                     </p>

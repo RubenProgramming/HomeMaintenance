@@ -7,4 +7,5 @@ import { createContext } from 'react'
 // - openToevoegen(): de "+": kiezen tussen apparaten of een taak toevoegen
 // - openTaakVoor(apparaat): meteen het formulier "Taak toevoegen" voor dit apparaat
 // - verborgen, wisselVerborgen(): bedragen bij Mijn financiën verbergen (het oogje)
-export const AppContext = createContext({ versie: 0, ververs: () => {}, openToevoegen: () => {}, openTaakVoor: () => {}, verborgen: false, wisselVerborgen: () => {} })
+// - huishouden: wie er in huis zijn (api.js, getHuishouden), of null zolang dat nog laadt
+export const AppContext = createContext({ versie: 0, huishouden: null, ververs: () => {}, openToevoegen: () => {}, openTaakVoor: () => {}, verborgen: false, wisselVerborgen: () => {} })

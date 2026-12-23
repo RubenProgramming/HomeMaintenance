@@ -1,0 +1,6 @@
+.huishouden { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); font-size: var(--tekst-sm); }
+.huishouden .lijst { width: 100%; }
+.huishouden__knoppen { display: flex; flex-wrap: wrap; gap: var(--r-2); }
+.huishouden__stappen { display: flex; flex-direction: column; gap: var(--r-3); margin: 0 0 var(--r-4); padding-left: var(--r-5); }
+.uitnodiging { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-4); max-width: 520px; }
+.uitnodiging ul { display: flex; flex-direction: column; gap: var(--r-2); margin: 0; padding-left: var(--r-5); }

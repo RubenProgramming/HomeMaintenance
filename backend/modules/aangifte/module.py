@@ -10,6 +10,7 @@ MODULE = Module(
     titel="Aangifte",
     routers=[route.router],
     schemas=SCHEMAS,
+    persoonlijk=("tax_items",),
     klaarzetten=klaarzetten,
     melding=melding,
     leesfuncties=LEESFUNCTIES,

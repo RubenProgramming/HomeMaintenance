@@ -9,6 +9,7 @@ MODULE = Module(
     titel="Vermogen",
     routers=[route.router],
     schemas=SCHEMAS,
+    persoonlijk=("accounts",),
     klaarzetten=klaarzetten,
     leesfuncties=LEESFUNCTIES,
 )

@@ -13,6 +13,7 @@ from pymongo.errors import DuplicateKeyError
 
 from kern.database import NAAM_COLLATIE
 from kern.datum import vandaag
+from kern.delen import los_in_huis, tel_zichtbaar, zichtbaar
 from modules.aangifte.gegevens import tax_items_col
 from modules.aangifte.regels import schuif_door, zet_klaar
 from modules.lasten.gegevens import contracts_col
@@ -333,8 +334,8 @@ def _optellen(rekeningen: list[dict], datum: datetime) -> dict:
     return {"assets": bezit, "debts": schuld, "total": bezit - schuld, "missing": mist}
 
 
-def overzicht() -> dict:
-    """Alles voor de tab Vermogen: de rekeningen met hun standen, het totaal nu en op elke 1 januari."""
+def _met_standen() -> list[dict]:
+    """De rekeningen van één persoon, met hun standen."""
     nu = _nu()
     koppel_posten()
     zet_klaar(nu.year, nu.year)
@@ -346,7 +347,7 @@ def overzicht() -> dict:
         r["standen"] = standen(r, posten)
         laatste = stand_op(r["standen"], nu)
         r.update({
-            "contractCount": contracts_col.count_documents({"accountId": r["_id"], **lopend_filter()}),
+            "contractCount": tel_zichtbaar(contracts_col, {"accountId": r["_id"], **lopend_filter()}),
             "balances": r.get("balances") or [],
             "box3": box3_type(r) is not None,
             "current": laatste,
@@ -357,6 +358,14 @@ def overzicht() -> dict:
             ],
         })
         rekeningen.append(r)
+    return rekeningen
+
+
+def overzicht() -> dict:
+    """Alles voor de tab Vermogen: de rekeningen met hun standen, het totaal nu en op elke 1 januari.
+    Ook de rekeningen die je huisgenoot met je deelt."""
+    nu = _nu()
+    rekeningen = zichtbaar(_met_standen)
     jaren = [s["date"].year + (0 if (s["date"].month, s["date"].day) == (1, 1) else 1) for r in rekeningen for s in r["standen"]]
     verloop = [
         {"date": _dag(j, 1, 1), **_optellen(rekeningen, _dag(j, 1, 1))}
@@ -388,7 +397,7 @@ def voeg_samen(bron: dict, doel: dict) -> None:
         tax_items_col.update_many({"sourceId": weg["_id"]}, {"$set": {"sourceId": blijft["_id"]}})
         tax_items_col.delete_one({"_id": weg["_id"]})
     tax_items_col.update_many({"accountId": bron["_id"]}, {"$set": {"accountId": doel["_id"]}})
-    contracts_col.update_many({"accountId": bron["_id"]}, {"$set": {"accountId": doel["_id"]}})
+    los_in_huis(contracts_col, {"accountId": bron["_id"]}, {"$set": {"accountId": doel["_id"]}})
     balances = {s["date"]: s for s in [*(bron.get("balances") or []), *(doel.get("balances") or [])]}
     zet = {"balances": [balances[d] for d in sorted(balances)]}
     for veld in ("provider", "number", "last4", "notes"):
@@ -409,5 +418,5 @@ def verwijder(rekening: dict) -> None:
     if any(p.get("documents") for p in posten):
         raise HTTPException(status_code=409, detail="Bij Aangifte staan documenten van deze rekening. Vul liever een einddatum in, dan blijft dat bewaard.")
     tax_items_col.delete_many({"accountId": rekening["_id"]})
-    contracts_col.update_many({"accountId": rekening["_id"]}, {"$set": {"accountId": None}})
+    los_in_huis(contracts_col, {"accountId": rekening["_id"]}, {"$set": {"accountId": None}})
     accounts_col.delete_one({"_id": rekening["_id"]})

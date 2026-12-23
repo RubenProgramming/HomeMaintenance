@@ -2,7 +2,7 @@
 from kern.database import db
 from kern.huishouden import EigenVerzameling
 
-tax_items_col = EigenVerzameling(db["tax_items"])
+tax_items_col = EigenVerzameling(db["tax_items"], persoonlijk=True)
 
 TAX_ITEMS_SCHEMA = {
     "$jsonSchema": {

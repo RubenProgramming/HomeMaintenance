@@ -16,6 +16,7 @@ import ContractSheet from './ContractSheet'
 import Melding from '../../ui/Melding'
 import Info from '../../ui/Info'
 import Rij, { GroepKop, Label } from '../../ui/Rij'
+import VanWie from '../../ui/VanWie'
 import { LijstFout, LijstLaden, LijstLeeg } from '../../ui/LijstStatus'
 import '../../ui/Welkom.css'
 import './VasteLasten.css'
@@ -238,6 +239,7 @@ function ContractRij({ contract, rekening, toonRekening, toonCategorie, metDatum
       labels={
         <>
           {a && <Label toon={a.toon}>{a.tekst}</Label>}
+          <VanWie ding={contract} />
           {per && <Label>Opgezegd per {formatDatum(per)}</Label>}
         </>
       }

@@ -9,6 +9,7 @@ MODULE = Module(
     titel="Inkomen",
     routers=[route.router, zzp.router],
     schemas=SCHEMAS,
+    persoonlijk=("jobs", "businesses"),
     klaarzetten=klaarzetten,
     leesfuncties=LEESFUNCTIES,
 )

@@ -3,8 +3,8 @@ from kern.database import db
 from kern.huishouden import EigenVerzameling
 from kern.labels import LABEL_SCHEMA, unieke_naam, vul_eenmalig
 
-contracts_col = EigenVerzameling(db["contracts"])
-contract_categories_col = EigenVerzameling(db["contract_categories"])  # los van de categorieën van apparaten
+contracts_col = EigenVerzameling(db["contracts"], persoonlijk=True)
+contract_categories_col = EigenVerzameling(db["contract_categories"], persoonlijk=True)  # los van de categorieën van apparaten
 
 CONTRACTS_SCHEMA = {
     "$jsonSchema": {

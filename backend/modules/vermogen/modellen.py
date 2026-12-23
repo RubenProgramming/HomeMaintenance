@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kern.modellen import MAX_CENTEN, pyObjectId
+from kern.modellen import MAX_CENTEN, Persoonlijk, pyObjectId
 from modules.aangifte.modellen import TaxStatus
 
 # VERMOGEN (rekeningen, beleggingen, bezit en schulden, zie regels.py)
@@ -17,7 +17,7 @@ class Balance(BaseModel):
     amount: int = Field(ge=0, le=MAX_CENTEN)  # een schuld ook positief: de soort bepaalt het teken
 
 
-class Account(BaseModel):
+class Account(Persoonlijk):
     id: pyObjectId = Field(alias="_id")
     name: str
     type: RekeningSoort = "payment"

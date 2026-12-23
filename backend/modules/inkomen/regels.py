@@ -187,6 +187,13 @@ def tel_op(overzichten: list[dict]) -> dict:
     return {k: sum(o[k] for o in overzichten) for k in ("salary", "holiday", "yearEnd", "bonus", "gross", "pension", "taxable")}
 
 
+def samen(per_persoon: list[dict | None]) -> dict | None:
+    """Bedragen van meer personen bij elkaar. Is er één niet bekend, dan is het totaal dat ook niet."""
+    if not per_persoon or None in per_persoon:
+        return None
+    return {k: None if any(p[k] is None for p in per_persoon) else sum(p[k] for p in per_persoon) for k in per_persoon[0]}
+
+
 # ---------- Eigen onderneming (ZZP) ----------
 
 def zzp_jaar(bedrijf: dict, jaar: int) -> dict:

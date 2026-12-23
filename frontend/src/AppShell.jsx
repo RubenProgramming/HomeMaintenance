@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { Cog6ToothIcon, CurrencyEuroIcon, HomeIcon } from '@heroicons/react/24/outline'
+import { getHuishouden } from './api'
+import { useApi } from './hooks/useApi'
 import { useScrollPlek } from './hooks/useScrollPlek'
 import { useThema } from './hooks/useThema'
 import { isVerborgen, zetVerborgen } from './utils/geld'
@@ -38,9 +40,11 @@ function AppShell() {
   const storing = useSyncExternalStore(volgStoring, leesStoring)
   // Welke toevoeg-sheet open is: null | 'kies' | 'rondgang' | 'taak' (apparaat kiezen) | { taakVoor: apparaat }
   const [toevoegen, setToevoegen] = useState(null)
+  const { data: huishouden } = useApi(getHuishouden, versie, { bewaar: 'huishouden' })
   const app = useMemo(
     () => ({
       versie,
+      huishouden,
       ververs: () => setVersie((v) => v + 1),
       openToevoegen: () => setToevoegen('kies'),
       openTaakVoor: (apparaat) => setToevoegen({ taakVoor: apparaat }),
@@ -50,7 +54,7 @@ function AppShell() {
         setVerborgen(!verborgen)
       },
     }),
-    [versie, verborgen],
+    [versie, verborgen, huishouden],
   )
 
   // Startscherm weg als de eerste pagina niets hoeft te laden. Laadt hij wel iets, dan wacht

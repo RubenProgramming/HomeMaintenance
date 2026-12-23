@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { BuildingLibraryIcon, ChevronRightIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { getVermogen } from './api'
 import { useApi } from '../../hooks/useApi'
+import { useHeeftLabel } from '../../hooks/useDelen'
 import { useMelding } from '../../hooks/useMelding'
 import { formatDatum } from '../../utils/datum'
 import { euro } from '../../utils/geld'
@@ -14,6 +15,7 @@ import Info from '../../ui/Info'
 import { LijstFout, LijstLaden, LijstLeeg } from '../../ui/LijstStatus'
 import MeerDetails from '../../ui/MeerDetails'
 import Melding from '../../ui/Melding'
+import VanWie from '../../ui/VanWie'
 import RekeningPaneel from './RekeningPaneel'
 import Rij from '../../ui/Rij'
 import RekeningSheet from './RekeningSheet'
@@ -172,6 +174,7 @@ export function VermogenGroep() {
 }
 
 function Rekeningen({ rekeningen }) {
+  const heeftLabel = useHeeftLabel()
   return (
     <div className="lijst">
       {rekeningen.map((r, i) => {
@@ -183,6 +186,7 @@ function Rekeningen({ rekeningen }) {
             naar={`/financien/rekening/${r._id}`}
             titel={r.name}
             meta={r.closedAt && `Tot ${formatDatum(r.closedAt)}`}
+            labels={heeftLabel(r) && <VanWie ding={r} />}
             bedrag={bedrag === null ? <span className="zwak-tekst">Invullen</span> : rond(bedrag)}
             klein={r.current && formatDatum(r.current.date)}
           />

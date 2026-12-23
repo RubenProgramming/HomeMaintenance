@@ -1,6 +1,13 @@
 from fastapi import APIRouter, HTTPException
 
 from kern.database import NAAM_COLLATIE
+from kern.delen import (
+    alleen_eigenaar,
+    deel_route,
+    namens_eigenaar,
+    tel_zichtbaar,
+    zichtbaar,
+)
 from kern.helpers import find_or_404, parse_object_id
 from modules.lasten.gegevens import contracts_col
 from modules.lasten.regels import lopend_filter
@@ -15,7 +22,8 @@ from modules.vermogen.modellen import (
     Vermogen,
 )
 
-router = APIRouter(tags=["Vermogen"])
+router = APIRouter(tags=["Vermogen"], dependencies=[namens_eigenaar(account_id=accounts_col)])
+deel_route(router, "accounts", accounts_col, "Rekening niet gevonden")
 
 # Rekeningen, beleggingen, bezit en schulden. Bij Vaste lasten kies je er een betaalrekening uit,
 # bij Aangifte staat elke rekening die in box 3 hoort vanzelf klaar. De regels staan in regels.py.
@@ -27,7 +35,7 @@ def _rekening(account_id: str) -> dict:
 
 def met_aantal(rekening: dict) -> dict:
     rekening["type"] = vermogen.soort(rekening)
-    rekening["contractCount"] = contracts_col.count_documents({"accountId": rekening["_id"], **lopend_filter()})
+    rekening["contractCount"] = tel_zichtbaar(contracts_col, {"accountId": rekening["_id"], **lopend_filter()})
     return rekening
 
 
@@ -44,7 +52,7 @@ def overzicht():
 @router.get("/accounts", response_model=list[Account])
 def betaalrekeningen():
     """Rekeningen waarvan je kunt betalen (voor Vaste lasten), en alle andere waar al een contract aan hangt."""
-    alle = [met_aantal(r) for r in accounts_col.find().sort("order", 1)]
+    alle = [met_aantal(r) for r in zichtbaar(lambda: list(accounts_col.find().sort("order", 1)))]
     return [r for r in alle if r["contractCount"] or (vermogen.box3_type(r) == "bank" and not r.get("closedAt"))]
 
 
@@ -82,7 +90,7 @@ def rekening_wijzigen(account_id: str, wijziging: AccountUpdate):
     return met_aantal(_rekening(account_id))
 
 
-@router.delete("/accounts/{account_id}", status_code=204)
+@router.delete("/accounts/{account_id}", status_code=204, dependencies=[alleen_eigenaar])
 def rekening_verwijderen(account_id: str):
     """Contracten van deze rekening blijven bestaan, maar zonder rekening."""
     vermogen.verwijder(_rekening(account_id))
@@ -105,7 +113,7 @@ def stand_verwijderen(account_id: str, datum: str):
     return met_aantal(_rekening(account_id))
 
 
-@router.post("/accounts/{account_id}/merge", response_model=Account)
+@router.post("/accounts/{account_id}/merge", response_model=Account, dependencies=[alleen_eigenaar])
 def rekening_samenvoegen(account_id: str, met: AccountMerge):
     """Deze rekening gaat op in `into`: contracten, standen en posten bij Aangifte verhuizen mee."""
     vermogen.voeg_samen(_rekening(account_id), _rekening(met.into))

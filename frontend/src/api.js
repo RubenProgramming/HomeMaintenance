@@ -74,6 +74,25 @@ export const afmeldenPush = (endpoint) =>
 
 export const testPush = () => verzoek('/push/test', { methode: 'POST' })
 
+// ---------- Huishouden ----------
+
+// → { signIn, canEnable, members: [{ _id, name, email, me }], invites: [{ _id, expiresAt }] }
+export const getHuishouden = () => verzoek('/household')
+export const zetInloggenAan = () => verzoek('/household/sign-in', { methode: 'POST' })
+export const updateMijnNaam = (naam) => verzoek('/household/me', { methode: 'PATCH', body: { name: naam } })
+// → { _id, expiresAt, code }: de code krijg je alleen nu te zien
+export const maakUitnodiging = () => verzoek('/household/invites', { methode: 'POST' })
+export const trekUitnodigingIn = (id) => verzoek(`/household/invites/${id}`, { methode: 'DELETE' })
+// → { members: [naam], mine, expiresAt }
+export const getUitnodiging = (code) => verzoek(`/household/join/${encodeURIComponent(code)}`)
+export const neemUitnodigingAan = (code) => verzoek(`/household/join/${encodeURIComponent(code)}`, { methode: 'POST' })
+export const verlaatHuishouden = () => verzoek('/household/leave', { methode: 'POST' })
+
+// Iets van je geld delen met je huishouden, of weer voor jezelf houden (alleen wat van jou is).
+// soort: 'contracts', 'accounts', 'jobs' of 'businesses'
+export const zetGedeeld = (soort, id, gedeeld) =>
+  verzoek(`/${soort}/${id}/shared`, { methode: 'PUT', body: { shared: gedeeld } })
+
 // ---------- Back-up ----------
 
 // Alles in één zip. Met een grote verzameling documenten duurt dit even.

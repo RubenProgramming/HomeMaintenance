@@ -10,6 +10,7 @@ const ROUTES = [
   ...MODULES.flatMap((m) => m.routes),
   // Pagina's die niet bij één module horen
   { pad: '/instellingen', Pagina: Instellingen },
+  { pad: '/uitnodiging/:code', Pagina: lui(() => import('./pages/Uitnodiging')) },
   { pad: '/financien', Pagina: lui(() => import('./pages/Financien')) },
   { pad: '/financien/box2', Pagina: lui(() => import('./pages/Financien'), 'Box2') },
   // Alle bouwstenen naast elkaar, om te vergelijken bij het ontwerpen. Staat in geen enkel menu.

@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kern.modellen import Link, pyObjectId
+from kern.modellen import Link, Persoonlijk, pyObjectId
 
 # VASTE LASTEN: contracten (zie regels.py en route.py)
 #
@@ -46,7 +46,7 @@ class GiftGegevens(BaseModel):
     deedYears: int | None = Field(default=None, ge=1, le=99)
 
 
-class Contract(BaseModel):
+class Contract(Persoonlijk):
     id: pyObjectId = Field(alias="_id")
     kind: Literal["contract", "insurance", "subscription"]
     name: str
