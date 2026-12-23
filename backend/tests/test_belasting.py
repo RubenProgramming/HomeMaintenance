@@ -3,19 +3,18 @@ de koppeling met Vaste lasten. De database-functies draaien op mongomock (zie co
 from datetime import date
 
 import pytest
-from bson import ObjectId
 from conftest import dag, met_document
 
 from modules.aangifte.bronnen import haal_op, met_verwachting
 from modules.aangifte.gegevens import bron
 from modules.aangifte.melding import herinnering
 from modules.aangifte.regels import (
-    schuif_door,
     zet_klaar,
     zzp_status,
     zzp_stukken,
     zzp_winst,
 )
+from modules.inkomen.gegevens import als_boeking, zzp_boekingen
 
 # ---------- Eigen onderneming (ZZP) ----------
 
@@ -134,42 +133,6 @@ def test_zet_klaar_onderneming_vaste_gegevens(db):
     assert db.tax_items.find_one({"year": 2026})["business"] == {
         "form": "enterprise", "kvk": "12345678", "kor": False, "received": [],
     }
-
-
-# ---------- Box 3: stand op 31 december = stand op 1 januari erna ----------
-
-def rekening(db, eind=None, begin_erna=None):
-    bron = db.tax_items.insert_one({"year": 2025, "kind": "bank", "recurring": True,
-                                    "box3": {"accountNumber": "NL01", "endValue": eind}}).inserted_id
-    erna = db.tax_items.insert_one({"year": 2026, "kind": "bank", "previousId": bron, "amount": begin_erna,
-                                    "box3": {"accountNumber": "NL01"}}).inserted_id
-    return bron, erna
-
-
-def test_schuif_door_eindstand_vult_beginstand_erna(db):
-    bron, erna = rekening(db, eind=120_000)
-    schuif_door(2025)
-    assert db.tax_items.find_one({"_id": erna})["amount"] == 120_000
-
-
-def test_schuif_door_beginstand_vult_eindstand_ervoor(db):
-    bron, erna = rekening(db, begin_erna=130_000)
-    schuif_door(2026)  # vanaf het jaar erna gezien werkt het ook
-    assert db.tax_items.find_one({"_id": bron})["box3"] == {"accountNumber": "NL01", "endValue": 130_000}
-
-
-def test_schuif_door_overschrijft_niets_wat_al_ingevuld_is(db):
-    bron, erna = rekening(db, eind=120_000, begin_erna=119_000)
-    schuif_door(2025)
-    assert db.tax_items.find_one({"_id": erna})["amount"] == 119_000
-    assert db.tax_items.find_one({"_id": bron})["box3"]["endValue"] == 120_000
-
-
-def test_schuif_door_alleen_bezit_en_schulden(db):
-    bron = db.tax_items.insert_one({"year": 2025, "kind": "home", "box3": {"endValue": 5}}).inserted_id
-    erna = db.tax_items.insert_one({"year": 2026, "kind": "home", "previousId": bron, "amount": None}).inserted_id
-    schuif_door(2025)
-    assert db.tax_items.find_one({"_id": erna})["amount"] is None
 
 
 # ---------- Koppeling met Vaste lasten ----------
@@ -297,11 +260,14 @@ def test_geen_jaaropgave_na_uit_dienst_of_verwijderen(db):
 # ---------- Cijfers van een eigen onderneming (Inkomen) ----------
 
 def _boeking(soort, bedrag, datum):
-    return {"id": str(ObjectId()), "kind": soort, "amount": bedrag, "date": datum}
+    return als_boeking({"kind": soort, "amount": bedrag, "date": datum})
 
 
 def _bedrijf(db, *boekingen, naam="Klusbedrijf", **velden):
-    return db.businesses.insert_one({"name": naam, "form": "other", "kvk": "123", "kor": True, "entries": list(boekingen), **velden}).inserted_id
+    bid = db.businesses.insert_one({"name": naam, "form": "other", "kvk": "123", "kor": True, **velden}).inserted_id
+    for boeking in boekingen:
+        zzp_boekingen.voeg_toe(bid, **boeking)
+    return bid
 
 
 def _zzp_post(db, **velden):
@@ -315,7 +281,7 @@ def test_onderneming_telt_bedragen_op_en_volgt_ze(db):
     bid = _bedrijf(db, _boeking("revenue", 50_000, dag(2026, 3, 1)), _boeking("cost", 12_000, dag(2026, 4, 1)),
                    _boeking("revenue", 99_000, dag(2025, 12, 31)))
     haal_op(2026, 2026)
-    db.businesses.update_one({"_id": bid}, {"$push": {"entries": _boeking("revenue", 10_000, dag(2026, 5, 1))}})
+    zzp_boekingen.voeg_toe(bid, **_boeking("revenue", 10_000, dag(2026, 5, 1)))
     haal_op(2026, 2026)
     post, = db.tax_items.find()
     assert (post["source"]["id"], post["counterparty"], post["amount"], post["status"]) == (bid, "Klusbedrijf", 48_000, "expected")
@@ -326,10 +292,10 @@ def test_onderneming_zonder_bedragen_geen_post(db):
     bid = _bedrijf(db)
     haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
-    db.businesses.update_one({"_id": bid}, {"$set": {"entries": [_boeking("revenue", 1, dag(2026, 1, 1))]}})
+    zzp_boekingen.voeg_toe(bid, **_boeking("revenue", 1, dag(2026, 1, 1)))
     haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 1
-    db.businesses.update_one({"_id": bid}, {"$set": {"entries": []}})
+    zzp_boekingen.alles_weg(bid)
     haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
 

@@ -2,7 +2,8 @@
 
 Rekenregels zonder FastAPI, zodat ze los te testen zijn:
 - terugkerende posten van vorig jaar staan dit jaar vanzelf als "verwacht" klaar
-- de stand op 31 december van een rekening is de stand op 1 januari van het jaar erna
+- van een eigen onderneming volgt de winst uit omzet en kosten, en is de post binnen als alles er is
+De standen van rekeningen staan in box3.py.
 """
 from pymongo.errors import DuplicateKeyError
 
@@ -83,21 +84,3 @@ def zzp_winst(post: dict) -> int | None:
     if cijfers.get("revenue") is None or cijfers.get("costs") is None:
         return None
     return max(cijfers["revenue"] - cijfers["costs"], 0)
-
-
-def schuif_door(jaar: int) -> None:
-    """Bezit & schulden: de stand op 31 december (box3.endValue) en die op 1 januari van het jaar
-    erna (amount van de doorgezette post) zijn hetzelfde getal. Wat je als eerste invult, vult het
-    andere aan zolang dat nog leeg is. Kijkt naar `jaar` en het jaar erna (vanuit beide kanten)."""
-    for post in tax_items_col.find({"year": {"$in": [jaar, jaar + 1]}, "kind": "bank", "previousId": {"$ne": None}}):
-        bron = tax_items_col.find_one({"_id": post["previousId"]}, {"box3": 1})
-        if not bron:
-            continue
-        eind = (bron.get("box3") or {}).get("endValue")
-        if post.get("amount") is None and eind is not None:
-            tax_items_col.update_one({"_id": post["_id"], "amount": None}, {"$set": {"amount": eind}})
-        elif post.get("amount") is not None and eind is None:
-            tax_items_col.update_one(
-                {"_id": bron["_id"]},
-                {"$set": {"box3": {**(bron.get("box3") or {}), "endValue": post["amount"]}}},
-            )

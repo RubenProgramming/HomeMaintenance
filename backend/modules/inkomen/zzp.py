@@ -1,11 +1,15 @@
-from bson import ObjectId
 from fastapi import APIRouter, HTTPException
 
 from kern.datum import als_dag, vandaag
 from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar, zichtbaar
 from kern.helpers import find_or_404, parse_object_id
 from modules.aangifte.bronnen import bron_weg
-from modules.inkomen.gegevens import businesses_col
+from modules.inkomen.gegevens import (
+    als_boeking,
+    businesses_col,
+    met_boekingen,
+    zzp_boekingen,
+)
 from modules.inkomen.modellen import (
     Bedrijf,
     BedrijfUpdate,
@@ -18,7 +22,7 @@ router = APIRouter(tags=["Inkomen"], dependencies=[namens_eigenaar(business_id=b
 deel_route(router, "businesses", businesses_col, "Onderneming niet gevonden")
 
 # Eigen onderneming (ZZP) bij Inkomen: geen contract, maar losse ontvangsten en kosten op datum.
-# Per jaar telt de app ze op; die cijfers komen ook bij Aangifte te staan (koppel_bedrijven in modules/aangifte/regels.py).
+# Per jaar telt de app ze op; die cijfers komen ook bij Aangifte te staan (aangifte.py).
 
 
 def _bedrijf(business_id: str) -> dict:
@@ -26,17 +30,16 @@ def _bedrijf(business_id: str) -> dict:
 
 
 def verrijk(bedrijf: dict, jaar: int) -> dict:
-    boekingen = sorted(bedrijf.get("entries") or [], key=lambda b: (als_dag(b["date"]), b["id"]), reverse=True)
-    return {**bedrijf, "entries": boekingen, "year": zzp_jaar(bedrijf, jaar)}
+    return {**bedrijf, "year": zzp_jaar(bedrijf, jaar)}
 
 
 def bedrijven(jaar: int) -> list[dict]:
     """Alle ondernemingen op naam, met de cijfers van dit jaar."""
-    return sorted((verrijk(b, jaar) for b in zichtbaar(lambda: list(businesses_col.find()))), key=lambda b: b["name"].lower())
+    return sorted((verrijk(b, jaar) for b in zichtbaar(lambda: met_boekingen(list(businesses_col.find())))), key=lambda b: b["name"].lower())
 
 
 def _nu(oid) -> dict:
-    return verrijk(find_or_404(businesses_col, {"_id": oid}, "Onderneming niet gevonden"), vandaag().year)
+    return verrijk(met_boekingen([find_or_404(businesses_col, {"_id": oid}, "Onderneming niet gevonden")])[0], vandaag().year)
 
 
 @router.post("/businesses", response_model=Bedrijf, status_code=201)
@@ -59,31 +62,26 @@ def bedrijf_verwijderen(business_id: str):
     """Echt weg, met alle ontvangsten en kosten. Een post bij Aangifte waar je zelf iets aan toevoegde
     (document, notitie, eigen bedrag of afgevinkt stuk) blijft staan, los van de onderneming."""
     bedrijf = _bedrijf(business_id)
+    zzp_boekingen.alles_weg(bedrijf["_id"])
     businesses_col.delete_one({"_id": bedrijf["_id"]})
     bron_weg("business", bedrijf["_id"])
 
 
 # ---------- Ontvangsten en kosten ----------
-# Met $push en $pull: twee tegelijk (telefoon en computer) raken elkaar niet kwijt
 
 @router.post("/businesses/{business_id}/entries", response_model=Bedrijf, status_code=201)
 def boeking_toevoegen(business_id: str, boeking: ZzpBoekingWrite):
     bedrijf = _bedrijf(business_id)
-    nieuw = {"id": str(ObjectId()), **boeking.model_dump()}
+    zzp_boekingen.voeg_toe(bedrijf["_id"], **als_boeking(boeking.model_dump()))
     # Verwijderde je de post bij Aangifte, maar komt er nu weer geld bij? Dan hoort hij er weer.
-    jaar = als_dag(nieuw["date"]).year
-    businesses_col.update_one({"_id": bedrijf["_id"]}, {"$push": {"entries": nieuw}, "$pull": {"taxSkip": jaar}})
+    businesses_col.update_one({"_id": bedrijf["_id"]}, {"$pull": {"taxSkip": als_dag(boeking.date).year}})
     return _nu(bedrijf["_id"])
 
 
 @router.put("/businesses/{business_id}/entries/{entry_id}", response_model=Bedrijf)
 def boeking_wijzigen(business_id: str, entry_id: str, boeking: ZzpBoekingWrite):
     bedrijf = _bedrijf(business_id)
-    klaar = businesses_col.update_one(
-        {"_id": bedrijf["_id"], "entries.id": entry_id},
-        {"$set": {"entries.$": {"id": entry_id, **boeking.model_dump()}}},
-    )
-    if not klaar.matched_count:
+    if not zzp_boekingen.wijzig(bedrijf["_id"], parse_object_id(entry_id, "id"), **als_boeking(boeking.model_dump())):
         raise HTTPException(status_code=404, detail="Dit bedrag staat er niet meer")
     return _nu(bedrijf["_id"])
 
@@ -91,5 +89,5 @@ def boeking_wijzigen(business_id: str, entry_id: str, boeking: ZzpBoekingWrite):
 @router.delete("/businesses/{business_id}/entries/{entry_id}", response_model=Bedrijf)
 def boeking_verwijderen(business_id: str, entry_id: str):
     bedrijf = _bedrijf(business_id)
-    businesses_col.update_one({"_id": bedrijf["_id"]}, {"$pull": {"entries": {"id": entry_id}}})
+    zzp_boekingen.weg(bedrijf["_id"], parse_object_id(entry_id, "id"))
     return _nu(bedrijf["_id"])

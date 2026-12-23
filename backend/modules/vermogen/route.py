@@ -5,12 +5,10 @@ from kern.delen import (
     alleen_eigenaar,
     deel_route,
     namens_eigenaar,
-    tel_zichtbaar,
     zichtbaar,
 )
 from kern.helpers import find_or_404, parse_object_id
-from modules.lasten.gegevens import contracts_col
-from modules.lasten.regels import lopend_filter
+from modules.lasten.rekeningen import aantal_lopend
 from modules.vermogen import regels as vermogen
 from modules.vermogen.gegevens import accounts_col
 from modules.vermogen.modellen import (
@@ -35,7 +33,7 @@ def _rekening(account_id: str) -> dict:
 
 def met_aantal(rekening: dict) -> dict:
     rekening["type"] = vermogen.soort(rekening)
-    rekening["contractCount"] = tel_zichtbaar(contracts_col, {"accountId": rekening["_id"], **lopend_filter()})
+    rekening["contractCount"] = aantal_lopend(rekening["_id"])
     return rekening
 
 
@@ -62,7 +60,7 @@ def rekening_toevoegen(rekening: AccountWrite):
     doc = rekening.model_dump(exclude={"balances"})
     if doc["number"]:
         doc["last4"] = vermogen.laatste4(doc["number"])
-    doc.update({"order": vermogen.volgorde(), "balances": []})
+    doc["order"] = vermogen.volgorde()
     doc["_id"] = accounts_col.insert_one(doc).inserted_id
     try:
         for stand in rekening.balances:
@@ -108,8 +106,7 @@ def stand_bijwerken(account_id: str, stand: Balance):
 def stand_verwijderen(account_id: str, datum: str):
     """Een tussentijdse stand weg (datum als 2026-06-30). Die van 1 januari wijzig je bij Aangifte."""
     rekening = _rekening(account_id)
-    rest = [s for s in rekening.get("balances") or [] if s["date"].strftime("%Y-%m-%d") != datum]
-    accounts_col.update_one({"_id": rekening["_id"]}, {"$set": {"balances": rest}})
+    vermogen.verwijder_stand(rekening, datum)
     return met_aantal(_rekening(account_id))
 
 

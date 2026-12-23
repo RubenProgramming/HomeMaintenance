@@ -8,7 +8,6 @@ from kern.delen import (
     alleen_eigenaar,
     deel_route,
     namens_eigenaar,
-    vind_zichtbaar,
     zichtbaar,
 )
 from kern.helpers import find_or_404, parse_object_id
@@ -24,7 +23,7 @@ from modules.lasten.gegevens import (
 from modules.lasten.modellen import Contract, ContractUpdate, ContractWrite
 from modules.lasten.polis import lees_polis
 from modules.lasten.regels import lopend_filter, verrijk
-from modules.vermogen.gegevens import accounts_col
+from modules.vermogen.rekeningen import te_gebruiken
 
 router = APIRouter(tags=["Vaste lasten"], dependencies=[namens_eigenaar(contract_id=contracts_col)])
 deel_route(router, "contracts", contracts_col, "Contract niet gevonden")
@@ -48,7 +47,7 @@ def controleer(doc: dict, rekening_was=None):
     if doc.get("accountId") and str(doc["accountId"]) != str(rekening_was):
         oid = parse_object_id(str(doc["accountId"]), "accountId")
         # Van de eigenaar van het contract, of een rekening die je huisgenoot deelt
-        if not (accounts_col.find_one({"_id": oid}) or vind_zichtbaar(accounts_col, oid)):
+        if not te_gebruiken(oid):
             raise HTTPException(status_code=404, detail="Rekening niet gevonden")
         doc["accountId"] = oid
     elif doc.get("accountId"):

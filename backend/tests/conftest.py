@@ -54,10 +54,26 @@ def bestanden_in(monkeypatch, db) -> None:
         monkeypatch.setattr(col, "ruw", db["files"])
 
 
+def standen_in(monkeypatch, db) -> None:
+    """Standen en boekingen, met alles wat bij een rekening hoort, ook in de nep-database."""
+    from kern import boekingen
+    from modules.aangifte import box3
+    from modules.lasten import rekeningen as contracten
+    from modules.vermogen import rekeningen, standen
+
+    monkeypatch.setattr(boekingen.transactions_col, "ruw", db["transactions"])
+    monkeypatch.setattr(standen, "balances_col", db["balances"])
+    monkeypatch.setattr(box3, "tax_items_col", db["tax_items"])
+    monkeypatch.setattr(contracten, "contracts_col", db["contracts"])
+    for module in (rekeningen, standen):
+        monkeypatch.setattr(module, "accounts_col", db["accounts"])
+
+
 def woont_alleen(monkeypatch) -> None:
     """Eén persoon die alleen woont: dan is alles wat er staat zichtbaar (kern/delen.py)."""
     from modules.inkomen import route as inkomen
     from modules.inkomen import zzp
+    from modules.lasten import rekeningen
     from modules.lasten import route as lasten
     from modules.vermogen import regels, route
 
@@ -67,7 +83,7 @@ def woont_alleen(monkeypatch) -> None:
         "tel_zichtbaar": lambda col, zoek: col.count_documents(zoek),
         "los_in_huis": lambda col, zoek, wijziging: col.update_many(zoek, wijziging),
     }
-    for module in (inkomen, zzp, lasten, regels, route):
+    for module in (inkomen, zzp, lasten, rekeningen, regels, route):
         for naam, functie in alleen.items():
             if hasattr(module, naam):
                 monkeypatch.setattr(module, naam, functie)
@@ -91,6 +107,7 @@ def db(monkeypatch):
     monkeypatch.setattr(inkomen, "businesses_col", test_db["businesses"])
     woont_alleen(monkeypatch)
     bestanden_in(monkeypatch, test_db)
+    standen_in(monkeypatch, test_db)
     with als(A, ANNA):
         yield test_db
 

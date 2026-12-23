@@ -12,11 +12,11 @@ from kern.bestanden import lees_upload
 from kern.claude import lees_pdf
 from kern.datum import vandaag
 from kern.helpers import find_or_404, parse_object_id
+from modules.aangifte.box3 import met_standen, schrijf_standen
 from modules.aangifte.bronnen import haal_op, met_verwachting, post_verwijderd
 from modules.aangifte.gegevens import bron_id, met_documenten, stukken, tax_items_col
 from modules.aangifte.modellen import TaxItem, TaxItemUpdate, TaxItemWrite
 from modules.aangifte.regels import (
-    schuif_door,
     zet_klaar,
     zzp_status,
     zzp_winst,
@@ -32,7 +32,14 @@ router = APIRouter(tags=["Belasting"])
 
 
 def _post(oid) -> dict:
-    return met_documenten([find_or_404(tax_items_col, {"_id": oid}, "Post niet gevonden")])[0]
+    return met_standen(met_documenten([find_or_404(tax_items_col, {"_id": oid}, "Post niet gevonden")]))[0]
+
+
+def _van_jaar(jaar: int) -> list[dict]:
+    """Alle posten van een belastingjaar, bijgewerkt."""
+    zet_klaar(jaar, vandaag().year)
+    haal_op(jaar, vandaag().year)
+    return met_standen(met_documenten(list(tax_items_col.find({"year": jaar}).sort([("kind", 1), ("title", 1)]))))
 
 
 def jaren() -> list[int]:
@@ -48,10 +55,7 @@ def belastingjaren():
 
 @router.get("/tax/items", response_model=list[TaxItem])
 def posten(year: int):
-    zet_klaar(year, vandaag().year)
-    haal_op(year, vandaag().year)
-    schuif_door(year)
-    return met_documenten(met_verwachting(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])), year))
+    return met_verwachting(_van_jaar(year), year)
 
 
 @router.post("/tax/items", response_model=TaxItem, status_code=201)
@@ -97,7 +101,8 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
         velden["amount"] = zzp_winst(nieuw)  # ZZP: de winst volgt uit omzet en kosten (leeg = leeg)
     if status := zzp_status({**huidig, **velden}):
         velden["status"] = status  # ZZP: binnen als alles er is
-    tax_items_col.update_one({"_id": oid}, {"$set": velden})
+    if velden := schrijf_standen(huidig, velden):
+        tax_items_col.update_one({"_id": oid}, {"$set": velden})
     post_gewijzigd(_post(oid))
     return _post(oid)
 
@@ -105,7 +110,7 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
 @router.delete("/tax/items/{item_id}", status_code=204)
 def post_verwijderen(item_id: str):
     """Weg, met de documenten. Kwam hij van vorig jaar of uit Vaste lasten, dan komt hij ook niet
-    meer terug (anders zet de backend hem meteen opnieuw klaar). Alleen dit jaar overslaan: status skipped."""
+    meer terug (anders zet de backend hem meteen opnieuw klaar). De standen van een rekening blijven bij Vermogen staan. Alleen dit jaar overslaan: status skipped."""
     oid = parse_object_id(item_id, "id")
     huidig = _post(oid)
     if huidig.get("previousId"):
@@ -200,10 +205,7 @@ def _bestandsnaam(tekst: str) -> str:
 def jaar_downloaden(year: int):
     """Alle documenten van een belastingjaar: per soort een map, plus overzicht.csv
     (opent in Excel) met elke post, het bedrag en welke bestanden erbij horen."""
-    zet_klaar(year, vandaag().year)
-    haal_op(year, vandaag().year)
-    schuif_door(year)
-    posten = met_documenten(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])))
+    posten = _van_jaar(year)
 
     # Tijdelijk bestand (tot 20 MB in het geheugen, daarboven op schijf), daarna in stukjes
     # versturen: zo past ook een groot jaar (Cloud Run weigert antwoorden boven 32 MB in één keer).

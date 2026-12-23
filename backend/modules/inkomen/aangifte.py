@@ -1,6 +1,6 @@
 """Loondienst en eigen onderneming, als post voor Aangifte."""
 from kern.module import Bron, Post
-from modules.inkomen.gegevens import businesses_col, jobs_col
+from modules.inkomen.gegevens import businesses_col, jobs_col, met_boekingen
 from modules.inkomen.regels import jaaroverzicht, zzp_jaar
 
 
@@ -20,7 +20,7 @@ def banen(jaar: int) -> list[Post]:
 def bedrijven(jaar: int) -> list[Post]:
     """De opgetelde ontvangsten en kosten van elke eigen onderneming."""
     uit = []
-    for bedrijf in businesses_col.find():
+    for bedrijf in met_boekingen(list(businesses_col.find())):
         cijfers = zzp_jaar(bedrijf, jaar)
         uit.append(Post(
             bedrijf["_id"], {"kind": "income", "income": "business", "title": "Eigen onderneming"},

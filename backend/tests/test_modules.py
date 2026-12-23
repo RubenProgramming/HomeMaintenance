@@ -8,20 +8,12 @@ from pathlib import Path
 import mongomock
 import pytest
 from bson import ObjectId
-from conftest import ANNA, A, bestanden_in, dag, woont_alleen
+from conftest import ANNA, A, bestanden_in, dag, standen_in, woont_alleen
 
 from kern.huishouden import als
 from modules import MODULES
 
 MAP = Path(__file__).parent.parent / "modules"
-
-# Modules die nog in de verzameling van een ander kijken: (wie, van wie). Dit wordt minder als
-# Standen verbouwd zijn (stap 6). Er komt niets bij: vraag het aan de andere module.
-NOG_TOEGESTAAN = {
-    ("vermogen", "aangifte"), ("vermogen", "lasten"),
-    ("lasten", "vermogen"),
-}
-
 
 def test_elke_map_is_aangemeld():
     assert sorted(m.naam for m in MODULES) == sorted(p.parent.name for p in MAP.glob("*/module.py"))
@@ -33,12 +25,13 @@ def test_elke_verzameling_hoort_bij_een_module():
 
 
 def test_modules_blijven_uit_elkaars_verzamelingen():
+    """Vraag het aan de andere module, en kijk niet zelf in de database."""
     gevonden = set()
     for bestand in MAP.glob("*/*.py"):
         for ander in re.findall(r"^\s*from modules\.(\w+)\.gegevens import", bestand.read_text(), re.M):
             if ander != bestand.parent.name:
                 gevonden.add((bestand.parent.name, ander))
-    assert gevonden == NOG_TOEGESTAAN
+    assert gevonden == set()
 
 
 def test_kern_kent_geen_losse_modules():
@@ -68,6 +61,7 @@ def vol(monkeypatch):
                 monkeypatch.setattr(module, "NAAM_COLLATIE", None)
     woont_alleen(monkeypatch)
     bestanden_in(monkeypatch, db)
+    standen_in(monkeypatch, db)
     zolder, *cats = db["labels"].insert_many([{"name": n} for n in ("Zolder", "Verzekeringen", "Abonnementen", "Wonen")]).inserted_ids
     apparaat, taak = ObjectId(), ObjectId()
     db["assets"].insert_one({"_id": apparaat, "name": "CV-ketel", "roomIds": [zolder], "archivedAt": None})
@@ -82,7 +76,8 @@ def vol(monkeypatch):
         {"name": "Krant", "kind": "subscription", "categoryId": cats[1], "prices": prijs, "renewal": "monthly", "archivedAt": None},
         {"name": "Oud", "kind": "contract", "categoryId": cats[2], "prices": prijs, "renewal": "monthly", "archivedAt": dag(2025, 1, 1)},
     ])
-    db["accounts"].insert_one({"name": "Huis", "type": "home", "order": 0, "balances": [{"date": dag(2026, 5, 1), "amount": 30000000}]})
+    huis = db["accounts"].insert_one({"name": "Huis", "type": "home", "order": 0}).inserted_id
+    db["balances"].insert_one({"accountId": huis, "date": dag(2026, 5, 1), "amount": 30000000})
     db["jobs"].insert_one({"employer": "Bedrijf", "bonuses": [], "terms": [
         {"id": "a", "since": dag(2026, 1, 1), "salary": 400000, "per": "month", "holidayPct": 8, "holidayMonth": 5, "yearEndPct": 0, "pension": 0},
     ]})
