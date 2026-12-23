@@ -7,13 +7,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from kern import backup_route, meldingen
-from kern.opstarten import zet_klaar
+from kern.huishouden import als
+from kern.opstarten import eerste_huishouden, zet_klaar
 from modules import MODULES
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     zet_klaar(MODULES)
+    # Er is nu nog één huishouden. Straks bepaalt wie er inlogt welk huishouden het is.
+    app.state.huishouden = eerste_huishouden()
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -31,7 +34,9 @@ async def controleer_sleutel(request: Request, call_next):
         # compare_digest: even lang over elke vergelijking, zodat je de sleutel niet kunt raden via de tijd
         if not secrets.compare_digest(meegestuurd, APP_SLEUTEL):
             return JSONResponse(status_code=401, content={"detail": "Geen toegang"})
-    return await call_next(request)
+    # Vanaf hier ziet elk verzoek alleen de gegevens van dit huishouden (kern/huishouden.py)
+    with als(request.app.state.huishouden):
+        return await call_next(request)
 
 # Toegestane adressen voor de browser (CORS), komma-gescheiden. Live gaat alles via
 # Cloudflare (zelfde adres als de frontend), dus daar is dit niet nodig.

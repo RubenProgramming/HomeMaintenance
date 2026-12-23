@@ -1,7 +1,8 @@
 """De verzameling van Aangifte: stukken voor de belastingaangifte, per jaar."""
 from kern.database import db
+from kern.huishouden import EigenVerzameling
 
-tax_items_col = db["tax_items"]
+tax_items_col = EigenVerzameling(db["tax_items"])
 
 TAX_ITEMS_SCHEMA = {
     "$jsonSchema": {
@@ -42,10 +43,10 @@ SCHEMAS = {"tax_items": TAX_ITEMS_SCHEMA}
 
 
 def klaarzetten() -> None:
-    tax_items_col.create_index([("year", 1), ("kind", 1)])
+    tax_items_col.ruw.create_index([("year", 1), ("kind", 1)])
     # Per jaar hoogstens één post per bron, ook als twee verzoeken tegelijk komen: een terugkerende
     # post (sourceId), een contract, een rekening, een loondienst en een eigen onderneming
     for bron in ("sourceId", "contractId", "accountId", "jobId", "businessId"):
-        tax_items_col.create_index(
+        tax_items_col.ruw.create_index(
             [("year", 1), (bron, 1)], unique=True, partialFilterExpression={bron: {"$type": "objectId"}}
         )

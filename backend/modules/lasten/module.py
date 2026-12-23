@@ -4,6 +4,7 @@ from kern.module import Module
 from modules.lasten import route
 from modules.lasten.gegevens import (
     SCHEMAS,
+    beginwaarden,
     contract_categories_col,
     contracts_col,
     klaarzetten,
@@ -23,6 +24,7 @@ MODULE = Module(
     ],
     schemas=SCHEMAS,
     klaarzetten=klaarzetten,
+    beginwaarden=beginwaarden,
     melding=melding,
     leesfuncties=LEESFUNCTIES,
 )

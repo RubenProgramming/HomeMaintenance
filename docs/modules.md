@@ -32,6 +32,7 @@ Een module heeft alleen de bestanden die hij nodig heeft. Een groot onderwerp ma
    staat in `backend/kern/module.py`.
 2. Zet hem in de lijst in `backend/modules/__init__.py`. Bij de volgende start maakt de backend de
    verzamelingen en indexen aan, en doen de adressen, de melding, de back-up en de leesfuncties mee.
+   Begint een huishouden met iets, zoals een lijst ruimtes, zet dat dan in `beginwaarden`.
 3. Maak `frontend/src/modules/<naam>/` met een `module.js` en zet hem in `frontend/src/modules/index.js`.
 4. Hoort hij bij Mijn financiën: maak een `tegel.js` en zet hem in `frontend/src/modules/tegels.js`.
 
@@ -42,6 +43,11 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
 - **Een verzameling hoort bij één module.** Een andere module vraagt het aan die module en kijkt niet
   zelf in de database. Een paar modules doen dat nu nog wel; die staan in de test op een lijst die
   alleen korter mag worden.
+- **Elk gegeven hoort bij een huishouden.** Maak een verzameling met `EigenVerzameling(db["naam"])` en
+  bestanden met `EigenOpslag(db, "naam")` (`backend/kern/huishouden.py`). Die zoeken, wijzigen en
+  verwijderen vanzelf alleen binnen het huishouden van wie de app gebruikt. `tests/test_huishouden.py`
+  probeert via elk adres bij de gegevens van een ander te komen. Zet in `vul()` ook iets van je nieuwe
+  module, en in `LIJVEN` wat je adressen verwachten.
 - **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
   geldt dat voor `ui`, `hooks`, `utils` en `api.js`. Wat twee modules nodig hebben, gaat naar de kern.
 - **Een omzetting draait precies één keer.** Verandert de vorm van bestaande gegevens, zet dan een functie
