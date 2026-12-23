@@ -1,9 +1,17 @@
-"""Rekenregels voor loondienst (inkomen.py)."""
+"""Rekenregels voor loondienst (modules/inkomen/regels.py)."""
 import pytest
-
-from arbeidscontract import ContractGegevens, naar_formulier
 from conftest import dag
-from inkomen import belasting, huidig_contract, jaaroverzicht, netto, per_maand, uit_dienst, zzp_jaar
+
+from modules.inkomen.arbeidscontract import ContractGegevens, naar_formulier
+from modules.inkomen.regels import (
+    belasting,
+    huidig_contract,
+    jaaroverzicht,
+    netto,
+    per_maand,
+    uit_dienst,
+    zzp_jaar,
+)
 
 
 def contract(salaris, since, **velden):

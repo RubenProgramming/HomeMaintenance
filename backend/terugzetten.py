@@ -11,7 +11,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-import backup
+from kern import backup
 
 
 def main(argumenten=None, db=None) -> int:
@@ -37,7 +37,7 @@ def main(argumenten=None, db=None) -> int:
         return 0
 
     if db is None:
-        from database import db  # pas hier: controleren kan ook zonder database
+        from kern.database import db  # pas hier: controleren kan ook zonder database
 
     vorige = keuze.bestand.resolve().with_name(f"voor-terugzetten-{datetime.now():%Y-%m-%d-%H%M%S}.zip")
     with open(vorige, "wb") as uit:

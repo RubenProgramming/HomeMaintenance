@@ -1,0 +1,15 @@
+/* Welkomstvak op een pagina waar nog niets staat: icoon, kop, uitleg en een knop */
+.welkom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--r-3);
+  max-width: 560px;
+  padding: var(--r-6);
+  border-radius: var(--hoek-groot);
+  background: var(--kl-vlak);
+  box-shadow: var(--schaduw-kaart);
+}
+.welkom > svg { width: 36px; height: 36px; color: var(--kl-accent); }
+.welkom h2 { margin: 0; font-family: var(--font-kop); font-size: var(--tekst-2xl); font-weight: var(--gewicht-medium); }
+.welkom p { margin: 0 0 var(--r-2); color: var(--kl-tekst-gedempt); }

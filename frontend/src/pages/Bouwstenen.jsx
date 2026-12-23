@@ -4,7 +4,7 @@ import { BoltIcon, CheckIcon, PencilSquareIcon, TrashIcon } from '@heroicons/rea
 import { useMelding } from '../hooks/useMelding'
 import { euro } from '../utils/geld'
 import GeldVeld from '../ui/GeldVeld'
-import HuisTegel from '../ui/HuisTegel'
+import HuisTegel from '../modules/huis/HuisTegel'
 import Info from '../ui/Info'
 import KeuzeLijst from '../ui/KeuzeLijst'
 import KeuzeVeld from '../ui/KeuzeVeld'

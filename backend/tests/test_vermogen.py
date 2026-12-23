@@ -1,14 +1,14 @@
-"""Vermogen (vermogen.py en routers/vermogen.py): één stand op één plek, en bestaande posten koppelen."""
+"""Vermogen (modules/vermogen): één stand op één plek, en bestaande posten koppelen."""
 from datetime import date
 
 import pytest
+from conftest import dag
 from fastapi import HTTPException
 
-import belasting
-import vermogen
-from conftest import dag
-from models import AccountMerge, AccountUpdate, AccountWrite, Balance
-from routers import vermogen as router
+from modules.aangifte import regels as belasting
+from modules.vermogen import regels as vermogen
+from modules.vermogen import route as router
+from modules.vermogen.modellen import AccountMerge, AccountUpdate, AccountWrite, Balance
 
 
 @pytest.fixture

@@ -1,17 +1,19 @@
 import os
 import secrets
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
-from routers import assets, backup, belasting, bestanden, handleiding, inkomen, lasten, logs, tasks, labels, push, vermogen, zzp
-from setup_db import init_db
-
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from kern import backup_route, meldingen
+from kern.opstarten import zet_klaar
+from modules import MODULES
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
+    zet_klaar(MODULES)
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -45,18 +47,8 @@ app.add_middleware(
 def root():
     return {"status": "ok"}
 
-app.include_router(assets.router)
-app.include_router(tasks.router)
-app.include_router(logs.router)
-app.include_router(labels.rooms_router)
-app.include_router(labels.categories_router)
-app.include_router(labels.contract_categories_router)
-app.include_router(push.router)
-app.include_router(handleiding.router)
-app.include_router(bestanden.router)
-app.include_router(lasten.router)
-app.include_router(belasting.router)
-app.include_router(inkomen.router)
-app.include_router(zzp.router)
-app.include_router(vermogen.router)
-app.include_router(backup.router)
+for kern in (meldingen, backup_route):
+    app.include_router(kern.router)
+for module in MODULES:
+    for router in module.routers:
+        app.include_router(router)

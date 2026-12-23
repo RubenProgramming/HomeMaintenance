@@ -1,11 +1,17 @@
-"""Rekenregels van Vaste lasten (lasten.py)."""
+"""Rekenregels van Vaste lasten (modules/lasten/regels.py)."""
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-
 from conftest import dag
-from lasten import (
-    als_dag, huidige_prijs, kosten_in_jaar, loopt_nog, meldingen_voor, opzeggen_voor, per_maand,
+
+from kern.datum import als_dag
+from modules.lasten.regels import (
+    huidige_prijs,
+    kosten_in_jaar,
+    loopt_nog,
+    meldingen_voor,
+    opzeggen_voor,
+    per_maand,
     volgende_einde,
 )
 

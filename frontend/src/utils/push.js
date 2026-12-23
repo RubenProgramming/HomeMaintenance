@@ -1,4 +1,4 @@
-// Hulpfuncties voor pushmeldingen in de browser. De backend-kant staat in routers/push.py,
+// Hulpfuncties voor pushmeldingen in de browser. De backend-kant staat in backend/kern/meldingen.py,
 // het tonen van de melding in public/sw.js.
 
 export function pushOndersteund() {

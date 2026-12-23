@@ -1,0 +1,63 @@
+# Modules
+
+De app bestaat uit een **kern** en **modules**. De kern doet wat elke module nodig heeft: de database,
+bestanden, Claude, labels, meldingen, de back-up. Een module is één onderwerp: Mijn huis, Vaste lasten,
+Vermogen, Inkomen, Aangifte. Alles van een module staat bij elkaar, in de backend en in de app onder
+dezelfde naam.
+
+```
+backend/kern/                 gedeeld door alle modules
+backend/modules/<naam>/       module.py      aanmelden: routes, verzamelingen, melding, leesfuncties
+                              gegevens.py    verzamelingen, schema's, indexen, omzettingen
+                              modellen.py    wat de app mag insturen
+                              regels.py      de rekenregels
+                              route.py       de adressen (endpoints)
+                              melding.py     wanneer er 's ochtends een pushmelding komt
+                              lezen.py       wat je de module kunt vragen (voor de AI-agent)
+
+frontend/src/ui hooks utils   gedeeld door alle modules
+frontend/src/modules/<naam>/  module.js      aanmelden: pagina's en oude adressen
+                              tegel.js       de tegel op Mijn financiën
+                              api.js         aanroepen naar de backend
+                              regels.js      rekenen en teksten, met regels.test.js ernaast
+                              *.jsx          pagina's, panelen en formulieren
+```
+
+Een module heeft alleen de bestanden die hij nodig heeft. Een groot onderwerp mag meer bestanden hebben
+(Mijn huis heeft `apparaten.py`, `taken.py` en `logboek.py` in plaats van één `route.py`).
+
+## Een module toevoegen
+
+1. Maak `backend/modules/<naam>/` met een `module.py` met daarin `MODULE = Module(...)`. Wat erin kan
+   staat in `backend/kern/module.py`.
+2. Zet hem in de lijst in `backend/modules/__init__.py`. Bij de volgende start maakt de backend de
+   verzamelingen en indexen aan, en doen de adressen, de melding, de back-up en de leesfuncties mee.
+3. Maak `frontend/src/modules/<naam>/` met een `module.js` en zet hem in `frontend/src/modules/index.js`.
+4. Hoort hij bij Mijn financiën: maak een `tegel.js` en zet hem in `frontend/src/modules/tegels.js`.
+
+## Afspraken
+
+De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/src/modules/modules.test.js`).
+
+- **Een verzameling hoort bij één module.** Een andere module vraagt het aan die module en kijkt niet
+  zelf in de database. Een paar modules doen dat nu nog wel; die staan in de test op een lijst die
+  alleen korter mag worden.
+- **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
+  geldt dat voor `ui`, `hooks`, `utils` en `api.js`. Wat twee modules nodig hebben, gaat naar de kern.
+- **Een omzetting draait precies één keer.** Verandert de vorm van bestaande gegevens, zet dan een functie
+  in `OMZETTINGEN`. De naam ervan komt in de verzameling `meta`, dus verander die naam later niet.
+- **Adressen in de app blijven werken.** Verhuist een pagina, zet het oude adres dan bij `verhuisd`.
+- **In `frontend/src/modules` geen twee bestanden waarvan de naam alleen in hoofdletters verschilt**
+  (`belasting.js` naast `Belasting.jsx`): op Windows en macOS pakt de app dan de verkeerde.
+
+## Leesfuncties
+
+Een leesfunctie is een vraag die een module kan beantwoorden, zoals `vaste_lasten` of `vermogen`. De
+AI-agent krijgt straks alleen deze functies en komt zelf nooit in de database. Daarom:
+
+- alleen lezen, nooit iets veranderen;
+- bedragen in euro's en datums als JJJJ-MM-DD (`backend/kern/lezen.py`);
+- de code rekent, de agent vertelt: geef het totaal mee in plaats van losse regels om op te tellen;
+- een uitleg in gewone taal, want daarop kiest de agent welke functie hij gebruikt.
+
+Ze zijn er nu alvast, maar nog niet van buiten te bereiken.

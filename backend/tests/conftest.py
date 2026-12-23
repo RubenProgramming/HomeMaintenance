@@ -1,6 +1,6 @@
 """Gedeelde opzet voor de tests.
 
-database.py wil een MONGO_URL; MongoClient maakt pas verbinding bij de eerste query, dus een
+kern/database.py wil een MONGO_URL; MongoClient maakt pas verbinding bij de eerste query, dus een
 nep-adres is genoeg om te importeren. De functies die echt met de database werken krijgen
 een mongomock-collectie (een MongoDB in het geheugen), per test een lege.
 """
@@ -24,7 +24,7 @@ def dag(jaar: int, maand: int, d: int) -> datetime:
 @pytest.fixture
 def db(monkeypatch):
     """Lege tax_items, contracts, jobs en businesses in het geheugen, in plaats van de echte database."""
-    import belasting
+    from modules.aangifte import regels as belasting
 
     client = mongomock.MongoClient(tz_aware=True)
     test_db = client["onderhoud"]

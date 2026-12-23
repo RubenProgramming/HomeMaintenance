@@ -1,8 +1,8 @@
-"""Voorstellen voor "Door wie" (routers/logs.py)."""
+"""Voorstellen voor "Door wie" (modules/huis/logboek.py)."""
 import mongomock
-
 from conftest import dag
-from routers.logs import uitvoerders
+
+from modules.huis.logboek import uitvoerders
 
 
 def test_uitvoerders_vaakst_eerst_zonder_dubbele():

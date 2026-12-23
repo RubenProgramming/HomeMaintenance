@@ -4,7 +4,7 @@ const NIEUW = '__nieuw'
 
 // Eén waarde kiezen uit een lijst (bijv. categorie), als dropdown.
 // "+ Nieuwe …" opent een veld om een eigen naam te typen; die komt na opslaan vanzelf
-// in de lijst (zie routers/labels.py).
+// in de lijst (zie backend/kern/labels.py).
 // Props: label, opties (namen), waarde ('' = niets), onChange(naam), leeg (tekst voor "niets"), maxLength
 function KeuzeVeld({ label, opties, waarde, onChange, leeg = 'Geen', maxLength = 60 }) {
   const zelfde = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
