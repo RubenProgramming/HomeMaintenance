@@ -1,14 +1,14 @@
 // Cloudflare Pages Function: alles wat de frontend naar /api/... stuurt, komt hier binnen
-// en gaat door naar de backend op Railway. Lokaal doet de proxy in vite.config.js hetzelfde.
+// en gaat door naar de backend op Cloud Run. Lokaal doet de proxy in vite.config.js hetzelfde.
 //
-// Waarom zo en niet rechtstreeks vanuit de browser naar Railway?
+// Waarom zo en niet rechtstreeks vanuit de browser naar Cloud Run?
 // - Cloudflare Access (inloggen) staat vóór dit adres, dus alleen jij komt hier.
 // - Hier voegen we de geheime sleutel toe; die komt nooit in de browser terecht.
 // - Frontend en API op hetzelfde adres: geen CORS-gedoe.
 //
 // Instellen in Cloudflare Pages → Settings → Variables and Secrets:
-// - BACKEND_URL: het adres van de backend op Railway, bijv. https://onderhoud.up.railway.app
-// - APP_SLEUTEL: dezelfde geheime sleutel als op Railway (als "Secret")
+// - BACKEND_URL: het adres van de backend op Cloud Run, bijv. https://onderhoud-backend-xxxx.europe-west1.run.app
+// - APP_SLEUTEL: dezelfde geheime sleutel als op Cloud Run (als "Secret")
 //
 // [[pad]] in de bestandsnaam = "alles onder /api/", bijv. /api/tasks/123/done.
 

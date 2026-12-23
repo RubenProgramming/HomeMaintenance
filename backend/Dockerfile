@@ -7,5 +7,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Railway geeft de poort mee in $PORT; lokaal (docker compose) is dat 8000
+# Cloud Run geeft de poort mee in $PORT; lokaal (docker compose) is dat 8000
 CMD fastapi run main.py --host 0.0.0.0 --port ${PORT:-8000}

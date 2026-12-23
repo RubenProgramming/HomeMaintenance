@@ -36,7 +36,7 @@ De backend stelt bij het opstarten schema's in. Een Atlas-gebruiker met alleen "
 niet; dan staat er een WAARSCHUWING in de logs en start de app gewoon. Wil je de schema's toch,
 geef de gebruiker de rol `dbAdmin` op database `onderhoud`.
 
-Let op: het gratis cluster maakt geen automatische back-ups. Zie "Later".
+Let op: het gratis cluster maakt geen automatische back-ups. Zie "9. Back-up".
 
 ## 2. Je huidige gegevens naar Atlas
 Vanuit de projectmap, met Docker aan (vul je Atlas-URL in):
@@ -201,8 +201,28 @@ Zet het heffingsvrij vermogen en de drempel voor schulden (box 3) in `BOX3_GRENZ
 Ruimte: een handleiding van 200 pagina's is al gauw 5–10 MB. Het gratis Atlas-cluster heeft 512 MB,
 dus zo'n vijftig dikke handleidingen. Daarna is een ander plan of opslag (bijv. Cloud Storage) nodig.
 
+## 9. Back-up
+Het gratis Atlas-cluster maakt zelf geen back-ups. In de app staat bij **Instellingen → Back-up** een
+knop die alles in één zip zet, ook documenten en foto's (`backend/backup.py`). Bewaar die zip op een
+veilige plek: er staan al je gegevens in, zonder wachtwoord erop.
+
+Terugzetten gaat vanaf je computer, met Docker aan. Zet de zip in de projectmap. Eerst alleen controleren:
+
+```powershell
+docker build -t onderhoud-backend ./backend
+docker run --rm -v "${PWD}:/data" onderhoud-backend python terugzetten.py /data/mijn-huis-2026-12-23.zip
+```
+
+Klopt het overzicht, voeg dan het adres van de database en `--vervang` toe. Alles in de database wordt
+dan vervangen. Wat er stond, komt eerst in `voor-terugzetten-….zip` in dezelfde map.
+
+```powershell
+docker run --rm -v "${PWD}:/data" -e MONGO_URL="<atlas-url>" onderhoud-backend python terugzetten.py /data/mijn-huis-2026-12-23.zip --vervang
+```
+
+Start daarna de backend opnieuw (Cloud Run: **Edit & deploy new revision → Deploy**), zodat de
+indexen er weer zijn. Oefen het gerust eerst op je lokale database.
+
 ## Later
-- **Back-up**: het gratis Atlas-cluster heeft geen automatische back-ups. Draai af en toe stap 2
-  andersom (`mongodump --uri "<atlas-url>"`) en bewaar het archief op een veilige plek.
 - **Eigen domein** (±€10/jaar): toevoegen in Pages → Custom domains en daarna in Access.
 - **Eigen server thuis**: zelfde `docker compose`, met Cloudflare Tunnel of Tailscale ervoor.

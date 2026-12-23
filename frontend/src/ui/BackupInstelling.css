@@ -1,0 +1,3 @@
+.backup { display: flex; flex-direction: column; align-items: flex-start; gap: var(--r-3); }
+.backup__status { display: flex; align-items: center; gap: var(--r-2); color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.backup__status svg { flex: none; width: var(--icoon-sm); height: var(--icoon-sm); }

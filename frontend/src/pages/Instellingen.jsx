@@ -1,11 +1,12 @@
 import { useContext } from 'react'
 import { Link, useLocation } from 'react-router'
-import { BanknotesIcon, BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon } from '@heroicons/react/20/solid'
+import { ArchiveBoxIcon, BanknotesIcon, BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { ThemaContext } from '../ui/themaContext'
 import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
 import PushInstelling from '../ui/PushInstelling'
+import BackupInstelling from '../ui/BackupInstelling'
 import Melding from '../ui/Melding'
 import './Instellingen.css'
 
@@ -18,7 +19,7 @@ const THEMAS = [
 // Kwam je van een beginpagina, dan staat die naam bij terug
 const NAMEN = { '/': 'Mijn huis', '/financien': 'Mijn financiën' }
 
-// Instellingen: thema, en de lijsten met ruimtes en categorieën.
+// Instellingen: thema, meldingen, de lijsten met ruimtes en categorieën, en de back-up.
 // Hernoemen past de apparaten mee aan; verwijderen verplaatst ze eerst.
 function Instellingen() {
   const { thema, setThema } = useContext(ThemaContext)
@@ -78,6 +79,14 @@ function Instellingen() {
           />
           <LabelBeheer titel="Categorieën vaste lasten" icoon={BanknotesIcon} soort="contract-categories" enkelvoud="categorie" verplaatsenVerplicht={false} item={['contract', 'contracten']} toon={toon} />
         </div>
+      </section>
+
+      <section className="instelling" aria-labelledby="kop-backup">
+        <div className="instelling__uitleg">
+          <h2 id="kop-backup"><ArchiveBoxIcon aria-hidden />Back-up</h2>
+          <p>Alles in één bestand, ook je documenten en foto's. Er zit geen wachtwoord op, dus bewaar het op een veilige plek.</p>
+        </div>
+        <BackupInstelling toon={toon} />
       </section>
 
       <p className="instelling__voet">
