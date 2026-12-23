@@ -1,7 +1,7 @@
 """Posten die uit een andere module komen: een contract, een loondienst, een eigen onderneming.
 
 Elke module zegt in module.py (bronnen) welke posten er voor een jaar zijn; Aangifte zet ze klaar en houdt ze
-bij. Een nieuwe module hoeft hier dus niets te wijzigen. Rekeningen lopen nog via modules/vermogen.
+bij. Een nieuwe module hoeft hier dus niets te wijzigen. Rekeningen lopen via box3.py.
 
 Het bedrag rekent steeds opnieuw mee, tot je zelf iets anders invult (amountOverride): dat gaat dan voor.
 Titel, status, notities en documenten zijn altijd van jou.

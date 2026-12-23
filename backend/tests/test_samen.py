@@ -6,7 +6,7 @@ import zipfile
 import jwt
 import pytest
 from bson import ObjectId
-from conftest import ANNA, BRAM, CARLA, A, B
+from conftest import ANNA, BRAM, CARLA, A, B, dag
 from cryptography.hazmat.primitives.asymmetric import rsa
 from test_huishouden import ids, vul
 
@@ -56,8 +56,10 @@ def test_iets_van_een_ander_wijzigen(app):
         wordt(ANNA).put(f"{pad}/shared", json={"shared": True})
     carla = wordt(CARLA)
     assert carla.put(f"/accounts/{rekening}/balances", json={"date": "2026-01-01T00:00:00Z", "amount": 888}).status_code == 200
-    post = db["tax_items"].find_one({"source.id": ObjectId(rekening), "year": 2026})
-    assert (post["amount"], post[EIGENAAR]) == (888, ANNA)
+    stand = db["balances"].find_one({"accountId": ObjectId(rekening), "date": dag(2026, 1, 1)})
+    assert (stand["amount"], stand[EIGENAAR]) == (888, ANNA)
+    assert 888 in [p["amount"] for p in wordt(ANNA).get("/tax/items?year=2026").json()]
+    carla = wordt(CARLA)
     assert carla.patch(f"/contracts/{contract}", json={"notes": "Samen bekeken"}).json()["ownerId"] == str(ANNA)
     for pad in (f"/accounts/{rekening}", f"/contracts/{contract}/definitief"):
         assert carla.delete(pad).status_code == 403

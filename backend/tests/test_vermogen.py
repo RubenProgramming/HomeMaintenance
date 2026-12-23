@@ -5,6 +5,7 @@ import pytest
 from conftest import dag, met_document
 from fastapi import HTTPException
 
+from modules.aangifte import box3
 from modules.aangifte import regels as belasting
 from modules.vermogen import regels as vermogen
 from modules.vermogen import route as router
@@ -16,9 +17,7 @@ def huis(db, monkeypatch):
     """De nep-database voor alle modules die eraan zitten; vandaag is 21 december 2026."""
     for module in (vermogen, router):
         monkeypatch.setattr(module, "accounts_col", db["accounts"])
-        monkeypatch.setattr(module, "contracts_col", db["contracts"])
         monkeypatch.setattr(module, "NAAM_COLLATIE", None)  # mongomock kent geen collatie
-    monkeypatch.setattr(vermogen, "tax_items_col", db["tax_items"])
     monkeypatch.setattr(vermogen, "vandaag", lambda: date(2026, 12, 21))
     db["tax_items"].create_index(
         [("year", 1), ("source.type", 1), ("source.id", 1)], unique=True, partialFilterExpression={"source.id": {"$type": "objectId"}}
@@ -44,7 +43,7 @@ def post(db, jaar, titel, **velden):
 
 
 def posten(db):
-    return {p["year"]: p for p in db["tax_items"].find()}
+    return {p["year"]: p for p in box3.met_standen(list(db["tax_items"].find()))}
 
 
 # ---------- Standen ----------
@@ -64,7 +63,7 @@ def test_31_december_is_1_januari_van_het_jaar_erna(huis):
     p = posten(huis)
     assert p[2025]["box3"]["endValue"] == p[2026]["amount"] == 900_00
     assert p[2026]["previousId"] == p[2025]["_id"]
-    assert huis["accounts"].find_one()["balances"] == []  # nergens dubbel bewaard
+    assert [(s["date"], s["amount"]) for s in huis["balances"].find()] == [(dag(2025, 12, 31), 900_00)]  # nergens dubbel bewaard
 
 
 def test_volgend_jaar_neemt_de_rekening_mee(huis, monkeypatch):

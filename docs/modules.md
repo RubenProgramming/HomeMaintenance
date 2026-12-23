@@ -41,8 +41,7 @@ Een module heeft alleen de bestanden die hij nodig heeft. Een groot onderwerp ma
 De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/src/modules/modules.test.js`).
 
 - **Een verzameling hoort bij één module.** Een andere module vraagt het aan die module en kijkt niet
-  zelf in de database. Een paar modules doen dat nu nog wel; die staan in de test op een lijst die
-  alleen korter mag worden.
+  zelf in de database. Wat hij mag vragen staat in een eigen bestand, zoals `modules/vermogen/rekeningen.py`.
 - **Elk gegeven hoort bij een huishouden.** Maak een verzameling met `EigenVerzameling(db["naam"])` en
   bestanden met `EigenOpslag(db, "naam")` (`backend/kern/huishouden.py`). Die zoeken, wijzigen en
   verwijderen vanzelf alleen binnen het huishouden van wie de app gebruikt. `tests/test_huishouden.py`
@@ -62,6 +61,12 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
 - **Hoort er elk jaar iets van je module bij Aangifte?** Geef dan in `module.py` een `Bron` op (`bronnen`). Die
   zegt welke posten er voor een jaar zijn (`Post`, zie `backend/kern/module.py` en `modules/lasten/aangifte.py`);
   Aangifte zet ze klaar en houdt ze bij. In de post staat waar hij van is: `source {type, id}`.
+- **Een stand staat in `balances`** (`modules/vermogen/standen.py`): per rekening hoogstens één bedrag per dag.
+  Aangifte laat de stand op 1 januari en 31 december zien via `modules/aangifte/box3.py`, maar bewaart hem niet
+  zelf. De stand op 31 december en die op 1 januari erna zijn hetzelfde getal.
+- **Geld dat binnenkomt of weggaat staat in `transactions`** (`backend/kern/boekingen.py`). Maak er in `gegevens.py`
+  één aan, zoals `zzp_boekingen = Boekingen("business")`. Een koppeling met een bank of boekhouding vult `origin` en
+  `externalId` in, dan komt dezelfde boeking er maar één keer in.
 - **Een melding die maar één keer mag komen** heeft een sleutel (`Melding.sleutels`). Kijk met `al_verstuurd()`
   (`backend/kern/verstuurd.py`) wat er al geweest is. De kern onthoudt de rest in `notifications`.
 - **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
@@ -71,8 +76,9 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
   dan in `klaarzetten` of `beginwaarden`: dan komt ook mee wat de vorige versie tijdens een update nog bewaart,
   en is een oude back-up terug te zetten. Zo gaan de oude velden voor bestanden (`document`, `documents`, `manual`,
   `files`, `attachments`), namen (`locations`, `category`), verstuurde meldingen (`notified`) en de herkomst van een
-  post (`contractId`, `jobId`, `businessId`, `accountId`, `sourceId`) over. Ze staan er nog, maar niets leest ze meer. Alleen
-  `location` en `documents` krijgen nog een waarde, omdat het oude schema ze verplicht. Ze mogen weg als deze versie een tijd goed draait.
+  post (`contractId`, `jobId`, `businessId`, `accountId`, `sourceId`), standen (`balances` in een rekening, `amount` en `box3.endValue` in een post van een rekening) en boekingen
+  (`entries`) over. Ze staan er nog, maar niets leest ze meer. `movedBalances` en `movedEntries` onthouden wat al over is.
+  Alleen `location`, `documents` en `entries` krijgen nog een waarde, omdat het oude schema ze verplicht. Ze mogen weg als deze versie een tijd goed draait.
 - **Adressen in de app blijven werken.** Verhuist een pagina, zet het oude adres dan bij `verhuisd`.
 - **In `frontend/src/modules` geen twee bestanden waarvan de naam alleen in hoofdletters verschilt**
   (`belasting.js` naast `Belasting.jsx`): op Windows en macOS pakt de app dan de verkeerde.

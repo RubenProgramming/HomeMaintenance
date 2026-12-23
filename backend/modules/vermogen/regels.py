@@ -1,24 +1,24 @@
 """Vermogen: rekeningen, beleggingen, bezit en schulden, met hun standen door de tijd.
 
-Eén rekening (accounts) is één ding dat je hebt. Waar een stand staat:
-- telt de rekening mee in box 3, dan is de stand op 1 januari (en 31 december) die van de post bij
-  Aangifte: één getal, dat je op beide plekken ziet en kunt wijzigen
-- alle andere standen (tussendoor, een eigen huis, de hypotheek) staan bij de rekening zelf (balances)
+Eén rekening (accounts) is één ding dat je hebt. Al zijn standen staan in balances (standen.py). Telt hij mee in
+box 3, dan staat hij ook elk jaar bij Aangifte: die post laat de stand op 1 januari en 31 december zien, en je kunt
+hem op beide plekken wijzigen.
 """
 import re
-from datetime import datetime, timezone
+from datetime import datetime
 
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 
 from kern.database import NAAM_COLLATIE
 from kern.datum import vandaag
-from kern.delen import los_in_huis, tel_zichtbaar, zichtbaar
-from modules.aangifte.gegevens import bron, bron_id, met_documenten, tax_items_col
-from modules.aangifte.regels import schuif_door, zet_klaar
-from modules.lasten.gegevens import contracts_col
-from modules.lasten.regels import lopend_filter
+from kern.delen import zichtbaar
+from modules.aangifte import box3
+from modules.aangifte.regels import zet_klaar
+from modules.lasten.rekeningen import aantal_lopend, andere_rekening
+from modules.vermogen import standen as alle_standen
 from modules.vermogen.gegevens import accounts_col
+from modules.vermogen.standen import dag
 
 # Soort rekening → type in box 3 (asset van de post). None = hoort niet in box 3.
 SOORTEN = {
@@ -39,21 +39,13 @@ def box3_type(rekening: dict) -> str | None:
     return SOORTEN[soort(rekening)]
 
 
-def _dag(jaar: int, maand: int, dag: int) -> datetime:
-    return datetime(jaar, maand, dag, tzinfo=timezone.utc)
-
-
 def _nu() -> datetime:
     d = vandaag()
-    return _dag(d.year, d.month, d.day)
-
-
-def _bron(rekening_id) -> dict:
-    return {"type": "account", "id": rekening_id}
+    return dag(d.year, d.month, d.day)
 
 
 def _posten(rekening: dict) -> list[dict]:
-    return met_documenten(list(tax_items_col.find(bron("account", rekening["_id"])).sort("year", 1)))
+    return box3.posten_van(rekening["_id"])[rekening["_id"]]
 
 
 # ---------- Bestaande posten koppelen ----------
@@ -72,7 +64,7 @@ def _bestaande_rekening(post: dict, naam: str) -> dict | None:
     """De rekening waar deze post over gaat: zelfde nummer, anders dezelfde laatste 4 cijfers, anders
     dezelfde naam. Bij twijfel (meer dan één) geen: liever een rekening te veel dan cijfers bij de verkeerde."""
     type_ = post.get("asset") or "bank"
-    bezet = set(tax_items_col.distinct("source.id", {"year": post["year"], "source.type": "account"}))
+    bezet = box3.rekeningen_in(post["year"])
     kan = [r for r in accounts_col.find() if box3_type(r) == type_ and r["_id"] not in bezet]
     nummer = _cijfers((post.get("box3") or {}).get("accountNumber"))
     namen = {naam.lower(), post["title"].strip().lower()}
@@ -106,14 +98,12 @@ def koppel_posten() -> None:
     """Elke box 3-post bij Aangifte hoort bij een rekening. Posten zonder (van voor Vermogen, of net
     toegevoegd bij Aangifte) krijgen er een: een bestaande die past, of een nieuwe. Oudste jaar eerst,
     zodat een post de rekening van vorig jaar overneemt. Posten uit Vaste lasten blijven erbuiten."""
-    los = {"kind": "bank", "source": None}
-    for gevonden in list(tax_items_col.find(los).sort("year", 1)):
-        post = tax_items_col.find_one({"_id": gevonden["_id"], **los})
-        if not post:
+    gekoppeld = False
+    for post in box3.losse_posten():
+        if not box3.nog_los(post["_id"]):
             continue  # intussen door een ander verzoek gekoppeld
         nieuw = False
-        vorige = tax_items_col.find_one({"_id": post["previousId"]}, {"source": 1}) if post.get("previousId") else None
-        rekening_id = bron_id(vorige or {}, "account")
+        rekening_id = box3.rekening_van_vorig_jaar(post)
         naam = _naam_uit_titel(post["title"])
         if not rekening_id and (bestaand := _bestaande_rekening(post, naam)):
             rekening_id = bestaand["_id"]
@@ -126,7 +116,7 @@ def koppel_posten() -> None:
             rekening_id = post["_id"]
             rekening = {
                 "_id": rekening_id, "name": vrije_naam(naam, post.get("counterparty")), "type": type_,
-                "order": volgorde(), "balances": [],
+                "order": volgorde(),
             }
             try:
                 accounts_col.insert_one(rekening)
@@ -136,12 +126,12 @@ def koppel_posten() -> None:
             else:
                 nieuw = True
                 _vul_aan(rekening, post)
-        try:
-            gelukt = tax_items_col.update_one({"_id": post["_id"], "source": None}, {"$set": {"source": _bron(rekening_id)}}).matched_count
-        except DuplicateKeyError:
-            gelukt = False  # die rekening heeft dit jaar al een post
-        if nieuw and not gelukt and not tax_items_col.find_one(bron("account", rekening_id)):
+        gelukt = box3.koppel(post["_id"], rekening_id)
+        gekoppeld = gekoppeld or gelukt
+        if nieuw and not gelukt and not box3.heeft_post(rekening_id):
             accounts_col.delete_one({"_id": rekening_id})  # een ander verzoek was eerder: onze is overbodig
+    if gekoppeld:
+        box3.neem_standen_over()
 
 
 def _vul_aan(rekening: dict, post: dict) -> None:
@@ -165,33 +155,17 @@ def laatste4(nummer: str | None) -> str | None:
 
 # ---------- Posten bij Aangifte ----------
 
-def post_voor(rekening: dict, jaar: int) -> dict:
+def post_voor(rekening: dict, jaar: int) -> None:
     """De post van deze rekening in dit belastingjaar; bestaat hij nog niet, dan komt hij erbij."""
-    zoek = {"year": jaar, **bron("account", rekening["_id"])}
-    if post := tax_items_col.find_one(zoek):
-        return post
-    vorige = tax_items_col.find_one({"year": jaar - 1, **bron("account", rekening["_id"])}, {"_id": 1})
-    post = {
-        "year": jaar, "kind": "bank", "title": rekening["name"], "counterparty": rekening.get("provider"),
-        "amount": None, "date": None, "status": "expected", "recurring": not rekening.get("closedAt"),
-        "periodic": False, "notes": None, "documents": [], "previousId": vorige["_id"] if vorige else None,
-        "source": _bron(rekening["_id"]), "asset": box3_type(rekening),
-        "box3": {"accountNumber": rekening.get("number")},
-    }
-    try:
-        post["_id"] = tax_items_col.insert_one(post).inserted_id
-    except DuplicateKeyError:
-        return tax_items_col.find_one(zoek)  # tegelijk door een ander verzoek gemaakt
-    # De post van het jaar erna hoort hierbij: dan schuift de stand op 31 december door
-    tax_items_col.update_one(
-        {"year": jaar + 1, "previousId": None, **bron("account", rekening["_id"])}, {"$set": {"previousId": post["_id"]}}
-    )
-    return post
+    box3.maak_post(rekening["_id"], jaar, {
+        "title": rekening["name"], "counterparty": rekening.get("provider"), "recurring": not rekening.get("closedAt"),
+        "asset": box3_type(rekening), "box3": {"accountNumber": rekening.get("number")},
+    })
 
 
 def zorg_voor_post(rekening: dict) -> None:
     """Een rekening die meetelt in box 3 staat bij Aangifte (daarna elk jaar vanzelf, zie zet_klaar)."""
-    if box3_type(rekening) and not rekening.get("closedAt") and not tax_items_col.find_one(bron("account", rekening["_id"])):
+    if box3_type(rekening) and not rekening.get("closedAt") and not box3.heeft_post(rekening["_id"]):
         post_voor(rekening, vandaag().year)
 
 
@@ -200,21 +174,18 @@ def rekening_gewijzigd(oud: dict, nieuw: dict) -> None:
     geen post meer. Hoort hij niet (meer) in box 3, dan verdwijnen de posten."""
     posten = _posten(oud)
     if box3_type(oud) and not box3_type(nieuw):
-        _uit_box3(nieuw, posten)
+        _uit_box3(posten)
         return
     for post in posten:
-        zet = {"counterparty": nieuw.get("provider"), "asset": box3_type(nieuw),
-               "box3": {**(post.get("box3") or {}), "accountNumber": nieuw.get("number")}}
+        zet = {"counterparty": nieuw.get("provider"), "asset": box3_type(nieuw)}
         if post["title"] == oud["name"]:
             zet["title"] = nieuw["name"]  # een eigen titel bij Aangifte blijft
-        tax_items_col.update_one({"_id": post["_id"]}, {"$set": zet})
+        box3.zet_gegevens(post, nieuw.get("number"), zet)
     if oud.get("closedAt") != nieuw.get("closedAt"):
         _opgeheven(nieuw, posten)
     if not box3_type(oud) and box3_type(nieuw):
-        # Standen op 1 januari horen nu bij Aangifte
-        accounts_col.update_one({"_id": nieuw["_id"]}, {"$set": {"balances": []}})
-        for stand in nieuw.get("balances") or []:
-            zet_stand(nieuw["_id"], stand["date"], stand["amount"])
+        for datum in alle_standen.van(nieuw["_id"])[nieuw["_id"]]:
+            _post_bij_stand(nieuw, datum)
         zorg_voor_post(nieuw)
 
 
@@ -222,39 +193,29 @@ def _opgeheven(rekening: dict, posten: list[dict]) -> None:
     dicht = rekening.get("closedAt")
     for post in posten:
         if dicht and post["year"] > dicht.year and post.get("amount") is None and not post.get("documents"):
-            tax_items_col.delete_one({"_id": post["_id"]})  # stond al klaar voor na het opheffen
+            box3.verwijder(post["_id"])  # stond al klaar voor na het opheffen
         else:
-            tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"recurring": not dicht}})
+            box3.wijzig(post["_id"], {"recurring": not dicht})
 
 
-def _heeft_cijfers(post: dict) -> bool:
-    """Documenten of jaarcijfers (rente, dividend, ...): niet zomaar weggooien."""
-    extra = {k: v for k, v in (post.get("box3") or {}).items() if k not in ("accountNumber", "endValue")}
-    return bool(post.get("documents")) or any(v is not None for v in extra.values())
-
-
-def _uit_box3(rekening: dict, posten: list[dict]) -> None:
-    balances = {s["date"]: s["amount"] for s in standen(rekening, posten)}
-    accounts_col.update_one(
-        {"_id": rekening["_id"]}, {"$set": {"balances": [{"date": d, "amount": b} for d, b in sorted(balances.items())]}}
-    )
+def _uit_box3(posten: list[dict]) -> None:
+    """De standen blijven bij de rekening staan."""
     for post in posten:
-        if _heeft_cijfers(post):
-            tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"status": "skipped", "recurring": False}})
+        if box3.heeft_cijfers(post):
+            box3.wijzig(post["_id"], {"status": "skipped", "recurring": False})
         else:
-            tax_items_col.delete_one({"_id": post["_id"]})
+            box3.verwijder(post["_id"])
 
 
 def post_gewijzigd(post: dict) -> None:
     """Na wijzigen bij Aangifte: bank, nummer en type gelden ook voor de rekening."""
     if post["kind"] != "bank":
-        if bron_id(post, "account"):
-            tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"source": None}})
+        box3.maak_los(post)
         return
-    if not bron_id(post, "account"):
+    if not (rekening_id := box3.rekening_van(post)):
         koppel_posten()
         return
-    rekening = accounts_col.find_one({"_id": bron_id(post, "account")})
+    rekening = accounts_col.find_one({"_id": rekening_id})
     if not rekening:
         return
     zet = {}
@@ -272,48 +233,59 @@ def post_gewijzigd(post: dict) -> None:
 
 # ---------- Standen ----------
 
+def _is_jaarwisseling(datum: datetime) -> bool:
+    return (datum.month, datum.day) in ((1, 1), (12, 31))
+
+
+def _post_bij_stand(rekening: dict, datum: datetime) -> None:
+    """Een stand op 1 januari of 31 december hoort in de aangifte van dat jaar. Voor vorig jaar en dit jaar (de
+    aangiftes die nog spelen) komt de post er dan meteen bij."""
+    if _is_jaarwisseling(datum) and vandaag().year - 1 <= datum.year <= vandaag().year:
+        post_voor(rekening, datum.year)
+
+
 def zet_stand(rekening_id, datum: datetime, bedrag: int) -> None:
-    """De stand op een datum. In box 3 gaan 1 januari en 31 december naar de post bij Aangifte, voor
-    vorig jaar en dit jaar (de aangiftes die nog spelen) en elk jaar dat er al staat."""
+    """De stand op een datum."""
     rekening = accounts_col.find_one({"_id": rekening_id})
-    datum = _dag(datum.year, datum.month, datum.day)
+    datum = dag(datum.year, datum.month, datum.day)
     if datum > _nu():
         raise HTTPException(status_code=422, detail="Kies een datum tot en met vandaag")
-    if box3_type(rekening):
-        def bij_aangifte(jaar):
-            bestaat = tax_items_col.find_one({"year": jaar, **bron("account", rekening_id)})
-            return bestaat or (post_voor(rekening, jaar) if vandaag().year - 1 <= jaar <= vandaag().year else None)
-
-        def zet_eind(post):
-            tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"box3": {**(post.get("box3") or {}), "endValue": bedrag}}})
-
-        if (datum.month, datum.day) == (1, 1) and (post := bij_aangifte(datum.year)):
-            tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"amount": bedrag}})
-            if vorige := tax_items_col.find_one({"year": datum.year - 1, **bron("account", rekening_id)}):
-                zet_eind(vorige)
-            return
-        if (datum.month, datum.day) == (12, 31) and (post := bij_aangifte(datum.year)):
-            zet_eind(post)
-            tax_items_col.update_one({"year": datum.year + 1, **bron("account", rekening_id)}, {"$set": {"amount": bedrag}})
-            return
-        zorg_voor_post(rekening)
-    rest = [s for s in rekening.get("balances") or [] if s["date"] != datum]
-    accounts_col.update_one(
-        {"_id": rekening_id},
-        {"$set": {"balances": sorted([*rest, {"date": datum, "amount": bedrag}], key=lambda s: s["date"])}},
-    )
+    if box3_type(rekening) and _is_jaarwisseling(datum):
+        alle_standen.zet_jaarwisseling(rekening_id, datum, bedrag)
+        _post_bij_stand(rekening, datum)
+    else:
+        alle_standen.zet(rekening_id, datum, bedrag)
+    zorg_voor_post(rekening)
 
 
-def standen(rekening: dict, posten: list[dict]) -> list[dict]:
-    """Alle bekende standen, oudste eerst: [{date, amount}]"""
-    uit = {s["date"]: s["amount"] for s in rekening.get("balances") or []}
-    begin = {p["year"]: p["amount"] for p in posten if p.get("amount") is not None}
-    for post in posten:
-        eind = (post.get("box3") or {}).get("endValue")
-        if eind is not None and post["year"] + 1 not in begin:
-            uit[_dag(post["year"], 12, 31)] = eind
-    uit.update({_dag(jaar, 1, 1): bedrag for jaar, bedrag in begin.items()})
+def _in_post(datum: datetime, jaren: set[int]) -> bool:
+    return _is_jaarwisseling(datum) and datum.year in jaren
+
+
+def standen(eigen: alle_standen.Standen, posten: list[dict]) -> list[dict]:
+    """Alle bekende standen, oudste eerst: [{date, amount}]. Staat een rekening bij Aangifte, dan is de stand op
+    31 december die van 1 januari erna."""
+    jaren, uit = {p["year"] for p in posten}, dict(eigen)
+    for datum, bedrag in eigen.items():
+        erna = dag(datum.year + 1, 1, 1)
+        if datum.month == 12 and _in_post(datum, jaren) and (erna in eigen or erna.year in jaren):
+            del uit[datum]
+            uit.setdefault(erna, bedrag)
     return [{"date": d, "amount": uit[d]} for d in sorted(uit)]
+
+
+def tussendoor(eigen: alle_standen.Standen, posten: list[dict]) -> list[dict]:
+    """De standen die niet in een post bij Aangifte staan."""
+    jaren = {p["year"] for p in posten}
+    return [{"date": d, "amount": bedrag} for d, bedrag in eigen.items() if not _in_post(d, jaren)]
+
+
+def verwijder_stand(rekening: dict, datum: str) -> None:
+    """Een tussentijdse stand weg (datum als 2026-06-30)."""
+    eigen = alle_standen.van(rekening["_id"])[rekening["_id"]]
+    alle_standen.weg(
+        rekening["_id"], *(s["date"] for s in tussendoor(eigen, _posten(rekening)) if s["date"].strftime("%Y-%m-%d") == datum)
+    )
 
 
 def stand_op(lijst: list[dict], datum: datetime) -> dict | None:
@@ -343,16 +315,18 @@ def _met_standen() -> list[dict]:
     nu = _nu()
     koppel_posten()
     zet_klaar(nu.year, nu.year)
-    schuif_door(nu.year - 1)
-    rekeningen = []
-    for r in accounts_col.find().sort("order", 1):
-        posten = _posten(r)
+    rekeningen = list(accounts_col.find().sort("order", 1))
+    ids = [r["_id"] for r in rekeningen]
+    per_rekening, posten_van = alle_standen.van(*ids), box3.posten_van(*ids)
+    for r in rekeningen:
+        posten = posten_van[r["_id"]]
         r["type"] = soort(r)
-        r["standen"] = standen(r, posten)
+        eigen = per_rekening[r["_id"]]
+        r["standen"] = standen(eigen, posten)
         laatste = stand_op(r["standen"], nu)
         r.update({
-            "contractCount": tel_zichtbaar(contracts_col, {"accountId": r["_id"], **lopend_filter()}),
-            "balances": r.get("balances") or [],
+            "contractCount": aantal_lopend(r["_id"]),
+            "balances": tussendoor(eigen, posten),
             "box3": box3_type(r) is not None,
             "current": laatste,
             "years": [
@@ -361,7 +335,6 @@ def _met_standen() -> list[dict]:
                 for p in reversed(posten)
             ],
         })
-        rekeningen.append(r)
     return rekeningen
 
 
@@ -372,7 +345,7 @@ def overzicht() -> dict:
     rekeningen = zichtbaar(_met_standen)
     jaren = [s["date"].year + (0 if (s["date"].month, s["date"].day) == (1, 1) else 1) for r in rekeningen for s in r["standen"]]
     verloop = [
-        {"date": _dag(j, 1, 1), **_optellen(rekeningen, _dag(j, 1, 1))}
+        {"date": dag(j, 1, 1), **_optellen(rekeningen, dag(j, 1, 1))}
         for j in (range(nu.year, min(jaren) - 1, -1) if jaren else [])
     ]
     return {"now": {"date": nu, **_optellen(rekeningen, nu)}, "accounts": rekeningen, "history": verloop}
@@ -391,28 +364,24 @@ def voeg_samen(van: dict, doel: dict) -> None:
     dubbel = [p for p in posten if p["year"] in al]
     for post in dubbel:
         # Een leeg klaargezette post mag weg; staan er aan beide kanten cijfers, dan kiezen wij niet
-        if not _leeg(post) and not _leeg(al[post["year"]]):
+        if not box3.is_leeg(post) and not box3.is_leeg(al[post["year"]]):
             raise HTTPException(
                 status_code=409,
                 detail=f"Beide hebben cijfers voor {post['year']} bij Aangifte. Verwijder daar eerst de post die niet klopt.",
             )
     for post in dubbel:
-        weg, blijft = (post, al[post["year"]]) if _leeg(post) else (al[post["year"]], post)
-        tax_items_col.update_many({"previousId": weg["_id"]}, {"$set": {"previousId": blijft["_id"]}})
-        tax_items_col.delete_one({"_id": weg["_id"]})
-    tax_items_col.update_many(bron("account", van["_id"]), {"$set": {"source": _bron(doel["_id"])}})
-    los_in_huis(contracts_col, {"accountId": van["_id"]}, {"$set": {"accountId": doel["_id"]}})
-    balances = {s["date"]: s for s in [*(van.get("balances") or []), *(doel.get("balances") or [])]}
-    zet = {"balances": [balances[d] for d in sorted(balances)]}
+        weg, blijft = (post, al[post["year"]]) if box3.is_leeg(post) else (al[post["year"]], post)
+        box3.vervang(weg["_id"], blijft["_id"])
+    box3.verhuis(van["_id"], doel["_id"])
+    andere_rekening(van["_id"], doel["_id"])
+    alle_standen.voeg_samen(van["_id"], doel["_id"])
+    zet = {}
     for veld in ("provider", "number", "last4", "notes"):
         if not doel.get(veld) and van.get(veld):
             zet[veld] = van[veld]
-    accounts_col.update_one({"_id": doel["_id"]}, {"$set": zet})
+    if zet:
+        accounts_col.update_one({"_id": doel["_id"]}, {"$set": zet})
     accounts_col.delete_one({"_id": van["_id"]})
-
-
-def _leeg(post: dict) -> bool:
-    return post.get("amount") is None and (post.get("box3") or {}).get("endValue") is None and not _heeft_cijfers(post)
 
 
 def verwijder(rekening: dict) -> None:
@@ -421,6 +390,7 @@ def verwijder(rekening: dict) -> None:
     posten = _posten(rekening)
     if any(p.get("documents") for p in posten):
         raise HTTPException(status_code=409, detail="Bij Aangifte staan documenten van deze rekening. Vul liever een einddatum in, dan blijft dat bewaard.")
-    tax_items_col.delete_many(bron("account", rekening["_id"]))
-    los_in_huis(contracts_col, {"accountId": rekening["_id"]}, {"$set": {"accountId": None}})
+    box3.verwijder_van(rekening["_id"])
+    andere_rekening(rekening["_id"], None)
+    alle_standen.alles_weg(rekening["_id"])
     accounts_col.delete_one({"_id": rekening["_id"]})
