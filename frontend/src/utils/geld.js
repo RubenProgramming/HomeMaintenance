@@ -60,6 +60,14 @@ export function naarCenten(tekst) {
   return Math.round(Number(t) * 100)
 }
 
+// Ingevuld bedrag → centen, of een duidelijke fout
+export function bedragUitForm(tekst, label) {
+  if (!tekst.trim()) return null
+  const centen = naarCenten(tekst)
+  if (centen === null) throw new Error(`Vul bij "${label}" een geldig bedrag in, bijvoorbeeld 1.250,50`)
+  return centen
+}
+
 // Centen → wat er in het invoerveld staat: 14295 → "142,95", 1500 → "15"
 export function naarInvoer(centen) {
   if (centen == null) return ''

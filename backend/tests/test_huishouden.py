@@ -141,6 +141,9 @@ def vul(client) -> None:
     stuk = post("/tax/items", json={"year": 2026, "kind": "other", "title": "GEHEIM stuk"})["_id"]
     post(f"/tax/items/{stuk}/documents", files={"bestand": ("GEHEIM.pdf", pdf())})
     post("/push/abonnementen", json={"endpoint": "https://push.example/GEHEIM", "keys": {"a": "b"}, "apparaat": "GEHEIM"})
+    post("/people", json={"name": "GEHEIM kind", "kind": "child", "birthDate": "2020-05-01T00:00:00Z"})
+    client.put("/benefits/2026", json={"partner": False, "income": 777})
+    assert client.put("/benefits/2026/zorgtoeslag", json={"status": "done", "received": 777}).status_code == 200
     client.get("/wealth")
     client.get("/tax/items?year=2026")
 
@@ -182,6 +185,7 @@ LIJVEN = [
     {"json": lijf} for lijf in (
         {}, {"shared": True}, {"name": "Gekaapt"}, {"title": "Gekaapt"}, {"notes": "Gekaapt"}, {"employer": "Gekaapt"}, {"date": D, "amount": 1},
         {"since": D, "salary": 1}, {"kind": "cost", "date": D, "amount": 1}, {"into": str(ObjectId())},
+        {"name": "Gekaapt", "kind": "child"},
     )
 ] + [
     {"files": {"bestand": ("x.png", b"\x89PNG\r\n\x1a\n" + b"x" * 50)}},
@@ -238,7 +242,7 @@ def test_huisgenoot_komt_niet_bij_je_geld(app):
 
 
 GELD = {"contracts", "labels contract_category eigen", "accounts", "jobs", "businesses", "tax_items", "files  eigen",
-        "documenten.files", "push_abonnementen"}
+        "documenten.files", "push_abonnementen", "benefits", "insights"}
 
 
 def test_b_komt_nergens_bij(app):

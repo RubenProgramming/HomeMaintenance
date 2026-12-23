@@ -69,6 +69,18 @@ def standen_in(monkeypatch, db) -> None:
         monkeypatch.setattr(module, "accounts_col", db["accounts"])
 
 
+def kern_in(monkeypatch, db) -> None:
+    """Wie er in huis zijn, adviezen en de regels per jaar ook in de nep-database."""
+    from kern import adviezen, jaarregels, personen
+    from modules.toeslagen.bedragen import JAARREGELS
+
+    monkeypatch.setattr(personen.people_col, "ruw", db["people"])
+    monkeypatch.setattr(adviezen.insights_col, "ruw", db["insights"])
+    monkeypatch.setattr(personen, "leden_col", db["users"])
+    monkeypatch.setattr(jaarregels, "regels_col", db["rules"])
+    jaarregels.klaarzetten(JAARREGELS)
+
+
 def woont_alleen(monkeypatch) -> None:
     """Eén persoon die alleen woont: dan is alles wat er staat zichtbaar (kern/delen.py)."""
     from modules.inkomen import route as inkomen
@@ -142,9 +154,10 @@ def app(monkeypatch):
                 monkeypatch.setattr(ding, "_ruw", nieuw._ruw)
         if hasattr(module, "NAAM_COLLATIE"):
             monkeypatch.setattr(module, "NAAM_COLLATIE", None)  # mongomock kan niet sorteren met een collatie
-        for naam in ("instellingen_col", "huishoudens_col", "leden_col", "uitnodigingen_col", "omzettingen_col", "db"):
+        for naam in ("instellingen_col", "huishoudens_col", "leden_col", "uitnodigingen_col", "omzettingen_col", "regels_col", "db"):
             if getattr(module, "__name__", "").startswith(("kern", "modules")) and hasattr(module, naam):
                 monkeypatch.setattr(module, naam, db if naam == "db" else db[RUW[naam]])
+    kern_in(monkeypatch, db)
     db["households"].insert_many([{"_id": A, "name": "A"}, {"_id": B, "name": "B"}])
     db["users"].insert_many([
         {"_id": wie_, "email": f"{naam.lower()}@example.com", "name": naam, VELD: huis, "createdAt": datetime(2026, 1, i, tzinfo=timezone.utc)}

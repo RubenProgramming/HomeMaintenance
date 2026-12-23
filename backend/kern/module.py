@@ -10,6 +10,8 @@ from datetime import date
 from bson import ObjectId
 from fastapi import APIRouter
 
+from kern.jaarregels import Jaarregel
+
 
 @dataclass(frozen=True)
 class Melding:
@@ -71,4 +73,5 @@ class Module:
     uit_elkaar: Callable[[], None] | None = None
     bronnen: tuple[Bron, ...] = ()                  # wat er bij Aangifte moet staan
     melding: Callable[[date], Melding | None] | None = None
+    jaarregels: tuple[Jaarregel, ...] = ()          # bedragen en grenzen van de overheid, per jaar
     leesfuncties: list[Leesfunctie] = field(default_factory=list)

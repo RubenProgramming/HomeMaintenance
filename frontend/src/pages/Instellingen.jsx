@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArchiveBoxIcon, BanknotesIcon, BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, UsersIcon } from '@heroicons/react/20/solid'
+import { ArchiveBoxIcon, BanknotesIcon, BellIcon, CakeIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, UsersIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { ThemaContext } from '../ui/themaContext'
@@ -8,6 +8,7 @@ import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
 import PushInstelling from '../ui/PushInstelling'
 import HuishoudenInstelling from '../ui/HuishoudenInstelling'
+import Personen from '../ui/Personen'
 import BackupInstelling from '../ui/BackupInstelling'
 import Melding from '../ui/Melding'
 import './Instellingen.css'
@@ -27,7 +28,7 @@ function Instellingen() {
   const { thema, setThema } = useContext(ThemaContext)
   const { huishouden } = useContext(AppContext)
   const samen = huishouden?.members.length > 1
-  const { melding, toon, sluit } = useMelding()
+  const { melding, toon, sluit, ongedaan } = useMelding()
   const van = useLocation().state?.van ?? '/'
 
   return (
@@ -62,6 +63,14 @@ function Instellingen() {
           <p>Samen gebruik je dezelfde apparaten en hetzelfde onderhoud. Je geld blijft van jezelf, tot je er iets van deelt.</p>
         </div>
         <HuishoudenInstelling toon={toon} />
+      </section>
+
+      <section className="instelling" aria-labelledby="kop-personen">
+        <div className="instelling__uitleg">
+          <h2 id="kop-personen"><CakeIcon aria-hidden />Gezin</h2>
+          <p>Wie er in huis wonen, en hun geboortedatum. Je vult het één keer in, onder andere voor Toeslagen.</p>
+        </div>
+        <Personen toon={toon} />
       </section>
 
       <section className="instelling" aria-labelledby="kop-meldingen">
@@ -105,7 +114,7 @@ function Instellingen() {
         Je rekeningen beheer je bij <Link to="/financien/vermogen">Vermogen</Link>.
       </p>
 
-      <Melding melding={melding} sluit={sluit} />
+      <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
   )
 }
