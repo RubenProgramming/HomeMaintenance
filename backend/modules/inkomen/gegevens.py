@@ -1,8 +1,9 @@
 """De verzamelingen van Inkomen."""
 from kern.database import db
+from kern.huishouden import EigenVerzameling
 
-jobs_col = db["jobs"]              # loondienst: contracten per ingangsdatum en bonussen
-businesses_col = db["businesses"]  # eigen onderneming (ZZP): ontvangsten en kosten op datum
+jobs_col = EigenVerzameling(db["jobs"])              # loondienst: contracten per ingangsdatum en bonussen
+businesses_col = EigenVerzameling(db["businesses"])  # eigen onderneming (ZZP): ontvangsten en kosten op datum
 
 JOBS_SCHEMA = {
     "$jsonSchema": {

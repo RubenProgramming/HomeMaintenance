@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 
 from kern.database import NAAM_COLLATIE
 from kern.helpers import find_or_404, parse_object_id
+from kern.huishouden import VELD
 from kern.modellen import Label, LabelUpdate, LabelWrite
 
 # Ruimtes en categorieën werken bijna hetzelfde: een lijst met namen,
@@ -28,9 +29,17 @@ LABEL_SCHEMA = {
 }
 
 
+def unieke_naam(col) -> None:
+    """Een naam maar één keer per huishouden, zonder op hoofdletters te letten: "keuken" naast "Keuken" kan niet."""
+    col.ruw.create_index([(VELD, 1), ("name", 1)], unique=True, collation=NAAM_COLLATIE)
+    # Hiervoor was de naam uniek in de hele database
+    if "name_1" in col.ruw.index_information():
+        col.ruw.drop_index("name_1")
+
+
 def vul_eenmalig(col, namen):
     """Lege lijst? Dan vullen, zonder dubbele (hoofdletterongevoelig)."""
-    if col.estimated_document_count() > 0:
+    if col.count_documents({}, limit=1) > 0:
         return
     gezien = {}
     for naam in namen:

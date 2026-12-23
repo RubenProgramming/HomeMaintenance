@@ -1,9 +1,10 @@
 """De verzamelingen van Vaste lasten: contracten, verzekeringen en abonnementen."""
-from kern.database import NAAM_COLLATIE, db
-from kern.labels import LABEL_SCHEMA, vul_eenmalig
+from kern.database import db
+from kern.huishouden import EigenVerzameling
+from kern.labels import LABEL_SCHEMA, unieke_naam, vul_eenmalig
 
-contracts_col = db["contracts"]
-contract_categories_col = db["contract_categories"]  # los van de categorieën van apparaten
+contracts_col = EigenVerzameling(db["contracts"])
+contract_categories_col = EigenVerzameling(db["contract_categories"])  # los van de categorieën van apparaten
 
 CONTRACTS_SCHEMA = {
     "$jsonSchema": {
@@ -57,6 +58,9 @@ STANDAARD_CATEGORIEEN_LASTEN = [
 
 
 def klaarzetten() -> None:
-    contract_categories_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
-    contracts_col.create_index([("archivedAt", 1), ("accountId", 1)])
+    unieke_naam(contract_categories_col)
+    contracts_col.ruw.create_index([("archivedAt", 1), ("accountId", 1)])
+
+
+def beginwaarden() -> None:
     vul_eenmalig(contract_categories_col, STANDAARD_CATEGORIEEN_LASTEN + contracts_col.distinct("category"))

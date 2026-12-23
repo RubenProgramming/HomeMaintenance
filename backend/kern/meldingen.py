@@ -9,8 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
 from pywebpush import WebPushException, webpush
 
-from kern.database import abonnementen_col, instellingen_col
+from kern import instellingen
+from kern.database import abonnementen_col, huishoudens_col, instellingen_col
 from kern.datum import vandaag
+from kern.huishouden import als
 
 router = APIRouter(tags=["Meldingen"])
 
@@ -49,7 +51,7 @@ def vapid_sleutels() -> dict:
 
 
 def stuur_naar_iedereen(bericht: dict) -> dict:
-    """Stuur een melding naar alle aangemelde apparaten. Verlopen abonnementen ruimen we op."""
+    """Stuur een melding naar alle aangemelde apparaten van dit huishouden. Verlopen abonnementen ruimen we op."""
     sleutel = Vapid.from_pem(vapid_sleutels()["privatePem"].encode())
     verstuurd = mislukt = opgeruimd = 0
     for abonnement in abonnementen_col.find():
@@ -130,16 +132,31 @@ def testmelding():
 
 @router.post("/push/dagelijks")
 def dagelijkse_melding(forceer: bool = False):
-    """Aangeroepen door Cloud Scheduler, elke ochtend om 08:00.
+    """Aangeroepen door Cloud Scheduler, elke ochtend om 08:00. Voor elk huishouden apart.
 
     Elke module mag één melding geven, alleen als er iets is (zie modules/<naam>/melding.py). Al
     verstuurd vandaag? Dan niet nog eens (Cloud Scheduler probeert het opnieuw als een verzoek te
     lang duurt). forceer=true negeert dat.
     """
+    antwoorden, misgegaan = [], []
+    for huishouden in huishoudens_col.find({}, {"_id": 1}):
+        try:
+            with als(huishouden["_id"]):
+                antwoorden.append(_meldingen_van_vandaag(forceer))
+        except Exception as fout:  # het ene huishouden mag het andere niet tegenhouden
+            misgegaan.append(fout)
+            print(f"FOUT bij de dagelijkse melding van huishouden {huishouden['_id']}: {fout!r}", flush=True)
+    if misgegaan:
+        raise misgegaan[0]  # Cloud Scheduler probeert het dan opnieuw
+    return {"huishoudens": antwoorden}
+
+
+def _meldingen_van_vandaag(forceer: bool) -> dict:
+    """De meldingen van het huidige huishouden."""
     from modules import MODULES  # pas hier: de modules gebruiken zelf ook de kern
 
     dag = vandaag()
-    status = instellingen_col.find_one({"_id": "dagelijks"}) or {}
+    status = instellingen.lees("dagelijks")
     if status.get("laatsteDatum") == dag.isoformat() and not forceer:
         return {"overgeslagen": "vandaag al verstuurd"}
 
@@ -156,7 +173,7 @@ def dagelijkse_melding(forceer: bool = False):
             melding.na_versturen()
 
     if any(meldingen.values()):
-        instellingen_col.update_one({"_id": "dagelijks"}, {"$set": {"laatsteDatum": dag.isoformat()}}, upsert=True)
+        instellingen.wijzig("dagelijks", {"$set": {"laatsteDatum": dag.isoformat()}})
     # In de logs van Cloud Run, zodat je kunt nakijken wat er die ochtend gebeurde
     print(f"Dagelijkse melding: {antwoord}", flush=True)
     return antwoord

@@ -23,15 +23,12 @@ def get_tasks(include_archived: bool = False):
 
 @router.get("/tasks/upcoming", response_model=list[TaskOverview])
 def get_upcoming_tasks():
-    pipeline = [
-        {"$match": {"archivedAt": None}},
-        {"$sort": {"nextDue": 1}},
-        {"$lookup": {"from": "assets", "localField": "assetId",
-                     "foreignField": "_id", "as": "asset"}},
-         {"$unwind": "$asset" }, 
-         {"$project": { "title": 1, "nextDue": 1, "location": "$asset.location", "assetName": "$asset.name" }}
+    apparaten = {a["_id"]: a for a in assets_col.find({}, {"name": 1, "location": 1})}
+    return [
+        {**taak, "location": apparaten[taak["assetId"]]["location"], "assetName": apparaten[taak["assetId"]]["name"]}
+        for taak in tasks_col.find({"archivedAt": None}, {"title": 1, "nextDue": 1, "assetId": 1}).sort("nextDue", 1)
+        if taak["assetId"] in apparaten
     ]
-    return list(tasks_col.aggregate(pipeline))
 
 
 @router.post("/tasks", response_model=Task, status_code=201)

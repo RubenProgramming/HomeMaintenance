@@ -37,7 +37,8 @@ class Module:
     titel: str                                    # zoals je hem in de app noemt
     routers: list[APIRouter]
     schemas: dict[str, dict]                      # verzameling -> schema; dit zijn ook meteen de eigen verzamelingen
-    klaarzetten: Callable[[], None]               # indexen en beginwaarden, bij elke start (mag vaker)
+    klaarzetten: Callable[[], None]               # indexen, bij elke start (mag vaker)
+    beginwaarden: Callable[[], None] | None = None  # waar een huishouden mee begint, bij elke start (mag vaker)
     omzettingen: dict[str, Callable[[], None]] = field(default_factory=dict)  # naam -> functie, elk precies één keer
     melding: Callable[[date], Melding | None] | None = None
     leesfuncties: list[Leesfunctie] = field(default_factory=list)

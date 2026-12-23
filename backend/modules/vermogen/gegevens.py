@@ -1,7 +1,9 @@
 """De verzameling van Vermogen: rekeningen, beleggingen, bezit en schulden."""
-from kern.database import NAAM_COLLATIE, db
+from kern.database import db
+from kern.huishouden import EigenVerzameling
+from kern.labels import unieke_naam
 
-accounts_col = db["accounts"]
+accounts_col = EigenVerzameling(db["accounts"])
 
 ACCOUNTS_SCHEMA = {
     "$jsonSchema": {
@@ -32,4 +34,4 @@ SCHEMAS = {"accounts": ACCOUNTS_SCHEMA}
 
 
 def klaarzetten() -> None:
-    accounts_col.create_index("name", unique=True, collation=NAAM_COLLATIE)
+    unieke_naam(accounts_col)
