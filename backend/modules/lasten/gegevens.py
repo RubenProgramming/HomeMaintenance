@@ -3,6 +3,7 @@ from kern.bestanden import Bijlagen
 from kern.database import db, documenten
 from kern.huishouden import EigenVerzameling
 from kern.labels import lijst_van, namen_van, verwijs, vul_eenmalig
+from kern.verstuurd import onthoud
 
 contracts_col = EigenVerzameling(db["contracts"], persoonlijk=True)
 contract_categories_col = lijst_van("contract_category", persoonlijk=True)  # los van de categorieën van apparaten
@@ -44,7 +45,6 @@ CONTRACTS_SCHEMA = {
             "taxKind": {"enum": ["pension", "gift", "care", "home", "bank", "other", None]},
             "taxPeriodic": {"bsonType": "bool"},
             "taxGift": {"bsonType": ["object", "null"]},
-            "notified": {"bsonType": "array"},
             "archivedAt": {"bsonType": ["date", "null"]},
         },
     }
@@ -68,6 +68,10 @@ def met_alles(contracten: list[dict]) -> list[dict]:
     ]
 
 
+def meldingsleutel(contract_id, sleutel: str = "") -> str:
+    return f"contract:{contract_id}:{sleutel}"
+
+
 def klaarzetten() -> None:
     polissen.neem_over(
         (c["_id"], c["document"]) for c in contracts_col.ruw.find({"document.fileId": {"$exists": True}}, {"document": 1})
@@ -78,3 +82,5 @@ def klaarzetten() -> None:
 def beginwaarden() -> None:
     vul_eenmalig(contract_categories_col, STANDAARD_CATEGORIEEN_LASTEN, oud="contract_categories")
     verwijs(contracts_col, contract_categories_col, "categoryId", lambda c: [c.get("category")])
+    # Verstuurde meldingen stonden eerst in het contract
+    onthoud(meldingsleutel(c["_id"], s) for c in contracts_col.find({"notified.0": {"$exists": True}}) for s in c["notified"])

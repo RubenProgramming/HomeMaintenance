@@ -1,9 +1,11 @@
 """De verzameling van Aangifte: stukken voor de belastingaangifte, per jaar."""
-from bson import ObjectId
+from pymongo.errors import DuplicateKeyError
 
+from kern import instellingen
 from kern.bestanden import Bijlagen
 from kern.database import db, documenten
 from kern.huishouden import EigenVerzameling
+from kern.verstuurd import onthoud
 
 tax_items_col = EigenVerzameling(db["tax_items"], persoonlijk=True)
 stukken = Bijlagen("tax_item", documenten)  # jaaropgaven, kwitanties: meerdere per post
@@ -24,14 +26,15 @@ TAX_ITEMS_SCHEMA = {
             "periodic": {"bsonType": "bool"},
             "notes": {"bsonType": ["string", "null"]},
             "documents": {"bsonType": "array"},  # verplicht in het oude schema, zie docs/modules.md; niets leest het
-            "sourceId": {"bsonType": ["objectId", "null"]},
-            "contractId": {"bsonType": ["objectId", "null"]},
+            "previousId": {"bsonType": ["objectId", "null"]},
+            "source": {
+                "bsonType": ["object", "null"],
+                "required": ["type", "id"],
+                "properties": {"type": {"bsonType": "string"}, "id": {"bsonType": "objectId"}},
+            },
             "linked": {"bsonType": "bool"},
             "calculatedAmount": {"bsonType": ["int", "long", "null"]},
             "amountOverride": {"bsonType": "bool"},
-            "accountId": {"bsonType": ["objectId", "null"]},
-            "jobId": {"bsonType": ["objectId", "null"]},
-            "businessId": {"bsonType": ["objectId", "null"]},
             "calculatedBusiness": {"bsonType": ["object", "null"]},
             "asset": {"enum": ["bank", "investment", "other", "debt", None]},
             "box3": {"bsonType": ["object", "null"]},
@@ -52,9 +55,38 @@ def met_documenten(posten: list[dict]) -> list[dict]:
     return [{**p, "documents": per_post[p["_id"]]} for p in posten]
 
 
-def zonder_documenten(zoek: dict) -> list[ObjectId]:
-    """De _id's van posten waar geen document bij zit: die kunnen weg als hun bron verdwijnt."""
-    return [p["_id"] for p in met_documenten(list(tax_items_col.find(zoek, {"_id": 1}))) if not p["documents"]]
+def bron(soort: str, van) -> dict:
+    """Zoekvraag: de posten van dit contract, deze rekening, ... Ook goed met {"$in": [...]}."""
+    return {"source.type": soort, "source.id": van}
+
+
+def bron_id(post: dict, soort: str):
+    """Het _id van het contract (de rekening, ...) waar de post van is, of None als hij daar niet van is."""
+    source = post.get("source") or {}
+    return source.get("id") if source.get("type") == soort else None
+
+
+def meldingsleutel(sleutel: str) -> str:
+    return f"aangifte:{sleutel}"
+
+
+# Waar source.id eerst stond. In de antwoorden aan de app heten ze nog zo (modellen.py).
+VELD_PER_BRON = {"contract": "contractId", "job": "jobId", "business": "businessId", "account": "accountId"}
+
+
+def _een_bron() -> None:
+    """Van vier velden naar één source, en sourceId heet nu previousId. Mag vaker."""
+    for post in list(tax_items_col.ruw.find({"source": {"$exists": False}})):
+        source = next(({"type": s, "id": post[veld]} for s, veld in VELD_PER_BRON.items() if post.get(veld)), None)
+        zet = {"source": source, "previousId": post.get("sourceId")}
+        try:
+            tax_items_col.ruw.update_one({"_id": post["_id"]}, {"$set": zet})
+        except DuplicateKeyError:
+            # Tijdens een update zette de vorige versie van de app hem ook nog klaar: dan staat hij er dubbel
+            if post.get("notes") or post.get("amountOverride") or stukken.col.ruw.find_one({"owner.id": post["_id"]}):
+                tax_items_col.ruw.update_one({"_id": post["_id"]}, {"$set": {"source": None, "previousId": None}})
+            else:
+                tax_items_col.ruw.delete_one({"_id": post["_id"]})
 
 
 def klaarzetten() -> None:
@@ -63,9 +95,14 @@ def klaarzetten() -> None:
         for document in post["documents"]
     )
     tax_items_col.ruw.create_index([("year", 1), ("kind", 1)])
-    # Per jaar hoogstens één post per bron, ook als twee verzoeken tegelijk komen: een terugkerende
-    # post (sourceId), een contract, een rekening, een loondienst en een eigen onderneming
-    for bron in ("sourceId", "contractId", "accountId", "jobId", "businessId"):
+    _een_bron()
+    # Per jaar hoogstens één post per bron, en één die van vorig jaar komt, ook als twee verzoeken tegelijk komen
+    for velden, kijk in ((("source.type", "source.id"), "source.id"), (("previousId",), "previousId")):
         tax_items_col.ruw.create_index(
-            [("year", 1), (bron, 1)], unique=True, partialFilterExpression={bron: {"$type": "objectId"}}
+            [("year", 1), *((v, 1) for v in velden)], unique=True, partialFilterExpression={kijk: {"$type": "objectId"}}
         )
+
+
+def beginwaarden() -> None:
+    # Verstuurde herinneringen stonden eerst bij de instellingen
+    onthoud(meldingsleutel(s) for s in instellingen.lees("belasting").get("notified", []))

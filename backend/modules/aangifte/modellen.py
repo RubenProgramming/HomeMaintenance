@@ -1,9 +1,10 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from kern.modellen import MAX_CENTEN, pyObjectId
+from modules.aangifte.gegevens import VELD_PER_BRON, bron_id
 from modules.inkomen.modellen import ZzpBedragen
 from modules.lasten.modellen import GiftGegevens
 
@@ -91,6 +92,14 @@ class TaxItem(BaseModel):
     income: InkomenSoort | None = None  # bij inkomen; leeg = loon
     wage: LoonCijfers | None = None
     business: ZzpCijfers | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def bron_per_veld(cls, data):
+        """In de database is er één source; de app krijgt er per soort een veld van."""
+        if not isinstance(data, dict):
+            return data
+        return {**data, "sourceId": data.get("previousId"), **{veld: bron_id(data, s) for s, veld in VELD_PER_BRON.items()}}
 
 
 class TaxItemWrite(BaseModel):

@@ -13,9 +13,11 @@ from kern.delen import (
 )
 from kern.helpers import find_or_404, parse_object_id
 from kern.labels import label_id
+from kern.verstuurd import vergeet
 from modules.lasten.gegevens import (
     contract_categories_col,
     contracts_col,
+    meldingsleutel,
     met_alles,
     polissen,
 )
@@ -78,7 +80,7 @@ def contract(contract_id: str):
 @router.post("/contracts", response_model=Contract, status_code=201)
 def contract_toevoegen(contract: ContractWrite):
     doc = controleer(contract.model_dump())
-    doc.update({"categoryId": label_id(contract_categories_col, doc.pop("category")), "archivedAt": None, "notified": []})
+    doc.update({"categoryId": label_id(contract_categories_col, doc.pop("category")), "archivedAt": None})
     return _contract(contracts_col.insert_one(doc).inserted_id)
 
 
@@ -129,6 +131,7 @@ def contract_verwijderen(contract_id: str):
     oid = parse_object_id(contract_id, "id")
     find_or_404(contracts_col, {"_id": oid, "archivedAt": {"$ne": None}}, "Beëindig het contract eerst")
     polissen.alles_weg(oid)
+    vergeet(meldingsleutel(oid))
     contracts_col.delete_one({"_id": oid})
 
 

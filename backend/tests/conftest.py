@@ -76,14 +76,19 @@ def woont_alleen(monkeypatch) -> None:
 @pytest.fixture
 def db(monkeypatch):
     """Lege tax_items, contracts, jobs en businesses in het geheugen, in plaats van de echte database."""
+    from modules.aangifte import bronnen, gegevens, melding
     from modules.aangifte import regels as belasting
+    from modules.inkomen import aangifte as inkomen
+    from modules.lasten import aangifte as lasten
 
     client = mongomock.MongoClient(tz_aware=True)
     test_db = client["onderhoud"]
     monkeypatch.setattr(belasting, "tax_items_col", test_db["tax_items"])
-    monkeypatch.setattr(belasting, "contracts_col", test_db["contracts"])
-    monkeypatch.setattr(belasting, "jobs_col", test_db["jobs"])
-    monkeypatch.setattr(belasting, "businesses_col", test_db["businesses"])
+    for module in (gegevens, bronnen, melding):
+        monkeypatch.setattr(module, "tax_items_col", test_db["tax_items"])
+    monkeypatch.setattr(lasten, "contracts_col", test_db["contracts"])
+    monkeypatch.setattr(inkomen, "jobs_col", test_db["jobs"])
+    monkeypatch.setattr(inkomen, "businesses_col", test_db["businesses"])
     woont_alleen(monkeypatch)
     bestanden_in(monkeypatch, test_db)
     with als(A, ANNA):

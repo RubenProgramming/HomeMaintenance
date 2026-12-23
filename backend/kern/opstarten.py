@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError, OperationFailure
 
-from kern import labels
+from kern import labels, verstuurd
 from kern.backup import HUIS_OPSLAG
 from kern.bestanden import FILES_SCHEMA
 from kern.database import (
@@ -18,7 +18,7 @@ from kern.database import (
 from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
 from kern.module import Module
 
-KERN_SCHEMAS = {"files": FILES_SCHEMA, "labels": labels.LABELS_SCHEMA}  # deels van het huis, deels van één persoon
+KERN_SCHEMAS = {"files": FILES_SCHEMA, "labels": labels.LABELS_SCHEMA, "notifications": verstuurd.NOTIFICATIONS_SCHEMA}
 
 
 def zet_schema(name: str, schema: dict):
@@ -141,6 +141,7 @@ def zet_klaar(modules: list[Module]) -> None:
     for naam, schema in [*KERN_SCHEMAS.items(), *(s for m in modules for s in m.schemas.items())]:
         zet_schema(naam, schema)
     labels.klaarzetten()
+    verstuurd.klaarzetten()
     db["files"].create_index([("owner.id", 1), ("owner.type", 1)])
     db["files"].create_index(VELD)
     for module in modules:

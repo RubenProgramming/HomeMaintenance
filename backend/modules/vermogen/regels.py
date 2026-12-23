@@ -14,7 +14,7 @@ from pymongo.errors import DuplicateKeyError
 from kern.database import NAAM_COLLATIE
 from kern.datum import vandaag
 from kern.delen import los_in_huis, tel_zichtbaar, zichtbaar
-from modules.aangifte.gegevens import met_documenten, tax_items_col
+from modules.aangifte.gegevens import bron, bron_id, met_documenten, tax_items_col
 from modules.aangifte.regels import schuif_door, zet_klaar
 from modules.lasten.gegevens import contracts_col
 from modules.lasten.regels import lopend_filter
@@ -48,8 +48,12 @@ def _nu() -> datetime:
     return _dag(d.year, d.month, d.day)
 
 
+def _bron(rekening_id) -> dict:
+    return {"type": "account", "id": rekening_id}
+
+
 def _posten(rekening: dict) -> list[dict]:
-    return met_documenten(list(tax_items_col.find({"accountId": rekening["_id"]}).sort("year", 1)))
+    return met_documenten(list(tax_items_col.find(bron("account", rekening["_id"])).sort("year", 1)))
 
 
 # ---------- Bestaande posten koppelen ----------
@@ -68,7 +72,7 @@ def _bestaande_rekening(post: dict, naam: str) -> dict | None:
     """De rekening waar deze post over gaat: zelfde nummer, anders dezelfde laatste 4 cijfers, anders
     dezelfde naam. Bij twijfel (meer dan één) geen: liever een rekening te veel dan cijfers bij de verkeerde."""
     type_ = post.get("asset") or "bank"
-    bezet = set(tax_items_col.distinct("accountId", {"year": post["year"], "accountId": {"$ne": None}}))
+    bezet = set(tax_items_col.distinct("source.id", {"year": post["year"], "source.type": "account"}))
     kan = [r for r in accounts_col.find() if box3_type(r) == type_ and r["_id"] not in bezet]
     nummer = _cijfers((post.get("box3") or {}).get("accountNumber"))
     namen = {naam.lower(), post["title"].strip().lower()}
@@ -102,14 +106,14 @@ def koppel_posten() -> None:
     """Elke box 3-post bij Aangifte hoort bij een rekening. Posten zonder (van voor Vermogen, of net
     toegevoegd bij Aangifte) krijgen er een: een bestaande die past, of een nieuwe. Oudste jaar eerst,
     zodat een post de rekening van vorig jaar overneemt. Posten uit Vaste lasten blijven erbuiten."""
-    los = {"kind": "bank", "accountId": None, "contractId": None}
+    los = {"kind": "bank", "source": None}
     for gevonden in list(tax_items_col.find(los).sort("year", 1)):
         post = tax_items_col.find_one({"_id": gevonden["_id"], **los})
         if not post:
             continue  # intussen door een ander verzoek gekoppeld
         nieuw = False
-        bron = tax_items_col.find_one({"_id": post["sourceId"]}, {"accountId": 1}) if post.get("sourceId") else None
-        rekening_id = (bron or {}).get("accountId")
+        vorige = tax_items_col.find_one({"_id": post["previousId"]}, {"source": 1}) if post.get("previousId") else None
+        rekening_id = bron_id(vorige or {}, "account")
         naam = _naam_uit_titel(post["title"])
         if not rekening_id and (bestaand := _bestaande_rekening(post, naam)):
             rekening_id = bestaand["_id"]
@@ -133,10 +137,10 @@ def koppel_posten() -> None:
                 nieuw = True
                 _vul_aan(rekening, post)
         try:
-            gelukt = tax_items_col.update_one({"_id": post["_id"], "accountId": None}, {"$set": {"accountId": rekening_id}}).matched_count
+            gelukt = tax_items_col.update_one({"_id": post["_id"], "source": None}, {"$set": {"source": _bron(rekening_id)}}).matched_count
         except DuplicateKeyError:
             gelukt = False  # die rekening heeft dit jaar al een post
-        if nieuw and not gelukt and not tax_items_col.find_one({"accountId": rekening_id}):
+        if nieuw and not gelukt and not tax_items_col.find_one(bron("account", rekening_id)):
             accounts_col.delete_one({"_id": rekening_id})  # een ander verzoek was eerder: onze is overbodig
 
 
@@ -163,15 +167,15 @@ def laatste4(nummer: str | None) -> str | None:
 
 def post_voor(rekening: dict, jaar: int) -> dict:
     """De post van deze rekening in dit belastingjaar; bestaat hij nog niet, dan komt hij erbij."""
-    zoek = {"year": jaar, "accountId": rekening["_id"]}
+    zoek = {"year": jaar, **bron("account", rekening["_id"])}
     if post := tax_items_col.find_one(zoek):
         return post
-    vorige = tax_items_col.find_one({"year": jaar - 1, "accountId": rekening["_id"]}, {"_id": 1})
+    vorige = tax_items_col.find_one({"year": jaar - 1, **bron("account", rekening["_id"])}, {"_id": 1})
     post = {
         "year": jaar, "kind": "bank", "title": rekening["name"], "counterparty": rekening.get("provider"),
         "amount": None, "date": None, "status": "expected", "recurring": not rekening.get("closedAt"),
-        "periodic": False, "notes": None, "documents": [], "sourceId": vorige["_id"] if vorige else None,
-        "accountId": rekening["_id"], "asset": box3_type(rekening),
+        "periodic": False, "notes": None, "documents": [], "previousId": vorige["_id"] if vorige else None,
+        "source": _bron(rekening["_id"]), "asset": box3_type(rekening),
         "box3": {"accountNumber": rekening.get("number")},
     }
     try:
@@ -180,14 +184,14 @@ def post_voor(rekening: dict, jaar: int) -> dict:
         return tax_items_col.find_one(zoek)  # tegelijk door een ander verzoek gemaakt
     # De post van het jaar erna hoort hierbij: dan schuift de stand op 31 december door
     tax_items_col.update_one(
-        {"year": jaar + 1, "accountId": rekening["_id"], "sourceId": None}, {"$set": {"sourceId": post["_id"]}}
+        {"year": jaar + 1, "previousId": None, **bron("account", rekening["_id"])}, {"$set": {"previousId": post["_id"]}}
     )
     return post
 
 
 def zorg_voor_post(rekening: dict) -> None:
     """Een rekening die meetelt in box 3 staat bij Aangifte (daarna elk jaar vanzelf, zie zet_klaar)."""
-    if box3_type(rekening) and not rekening.get("closedAt") and not tax_items_col.find_one({"accountId": rekening["_id"]}):
+    if box3_type(rekening) and not rekening.get("closedAt") and not tax_items_col.find_one(bron("account", rekening["_id"])):
         post_voor(rekening, vandaag().year)
 
 
@@ -244,13 +248,13 @@ def _uit_box3(rekening: dict, posten: list[dict]) -> None:
 def post_gewijzigd(post: dict) -> None:
     """Na wijzigen bij Aangifte: bank, nummer en type gelden ook voor de rekening."""
     if post["kind"] != "bank":
-        if post.get("accountId"):
-            tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"accountId": None}})
+        if bron_id(post, "account"):
+            tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"source": None}})
         return
-    if not post.get("accountId"):
+    if not bron_id(post, "account"):
         koppel_posten()
         return
-    rekening = accounts_col.find_one({"_id": post["accountId"]})
+    rekening = accounts_col.find_one({"_id": bron_id(post, "account")})
     if not rekening:
         return
     zet = {}
@@ -277,7 +281,7 @@ def zet_stand(rekening_id, datum: datetime, bedrag: int) -> None:
         raise HTTPException(status_code=422, detail="Kies een datum tot en met vandaag")
     if box3_type(rekening):
         def bij_aangifte(jaar):
-            bestaat = tax_items_col.find_one({"year": jaar, "accountId": rekening_id})
+            bestaat = tax_items_col.find_one({"year": jaar, **bron("account", rekening_id)})
             return bestaat or (post_voor(rekening, jaar) if vandaag().year - 1 <= jaar <= vandaag().year else None)
 
         def zet_eind(post):
@@ -285,12 +289,12 @@ def zet_stand(rekening_id, datum: datetime, bedrag: int) -> None:
 
         if (datum.month, datum.day) == (1, 1) and (post := bij_aangifte(datum.year)):
             tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"amount": bedrag}})
-            if vorige := tax_items_col.find_one({"year": datum.year - 1, "accountId": rekening_id}):
+            if vorige := tax_items_col.find_one({"year": datum.year - 1, **bron("account", rekening_id)}):
                 zet_eind(vorige)
             return
         if (datum.month, datum.day) == (12, 31) and (post := bij_aangifte(datum.year)):
             zet_eind(post)
-            tax_items_col.update_one({"year": datum.year + 1, "accountId": rekening_id}, {"$set": {"amount": bedrag}})
+            tax_items_col.update_one({"year": datum.year + 1, **bron("account", rekening_id)}, {"$set": {"amount": bedrag}})
             return
         zorg_voor_post(rekening)
     rest = [s for s in rekening.get("balances") or [] if s["date"] != datum]
@@ -376,13 +380,13 @@ def overzicht() -> dict:
 
 # ---------- Samenvoegen en verwijderen ----------
 
-def voeg_samen(bron: dict, doel: dict) -> None:
-    """bron gaat op in doel: contracten, posten en standen verhuizen mee."""
-    if bron["_id"] == doel["_id"]:
+def voeg_samen(van: dict, doel: dict) -> None:
+    """van gaat op in doel: contracten, posten en standen verhuizen mee."""
+    if van["_id"] == doel["_id"]:
         raise HTTPException(status_code=422, detail="Kies een andere rekening")
-    if box3_type(bron) != box3_type(doel):
+    if box3_type(van) != box3_type(doel):
         raise HTTPException(status_code=422, detail="Dit zijn verschillende soorten. Maak de soort eerst gelijk.")
-    posten = _posten(bron)
+    posten = _posten(van)
     al = {p["year"]: p for p in _posten(doel)}
     dubbel = [p for p in posten if p["year"] in al]
     for post in dubbel:
@@ -394,17 +398,17 @@ def voeg_samen(bron: dict, doel: dict) -> None:
             )
     for post in dubbel:
         weg, blijft = (post, al[post["year"]]) if _leeg(post) else (al[post["year"]], post)
-        tax_items_col.update_many({"sourceId": weg["_id"]}, {"$set": {"sourceId": blijft["_id"]}})
+        tax_items_col.update_many({"previousId": weg["_id"]}, {"$set": {"previousId": blijft["_id"]}})
         tax_items_col.delete_one({"_id": weg["_id"]})
-    tax_items_col.update_many({"accountId": bron["_id"]}, {"$set": {"accountId": doel["_id"]}})
-    los_in_huis(contracts_col, {"accountId": bron["_id"]}, {"$set": {"accountId": doel["_id"]}})
-    balances = {s["date"]: s for s in [*(bron.get("balances") or []), *(doel.get("balances") or [])]}
+    tax_items_col.update_many(bron("account", van["_id"]), {"$set": {"source": _bron(doel["_id"])}})
+    los_in_huis(contracts_col, {"accountId": van["_id"]}, {"$set": {"accountId": doel["_id"]}})
+    balances = {s["date"]: s for s in [*(van.get("balances") or []), *(doel.get("balances") or [])]}
     zet = {"balances": [balances[d] for d in sorted(balances)]}
     for veld in ("provider", "number", "last4", "notes"):
-        if not doel.get(veld) and bron.get(veld):
-            zet[veld] = bron[veld]
+        if not doel.get(veld) and van.get(veld):
+            zet[veld] = van[veld]
     accounts_col.update_one({"_id": doel["_id"]}, {"$set": zet})
-    accounts_col.delete_one({"_id": bron["_id"]})
+    accounts_col.delete_one({"_id": van["_id"]})
 
 
 def _leeg(post: dict) -> bool:
@@ -417,6 +421,6 @@ def verwijder(rekening: dict) -> None:
     posten = _posten(rekening)
     if any(p.get("documents") for p in posten):
         raise HTTPException(status_code=409, detail="Bij Aangifte staan documenten van deze rekening. Vul liever een einddatum in, dan blijft dat bewaard.")
-    tax_items_col.delete_many({"accountId": rekening["_id"]})
+    tax_items_col.delete_many(bron("account", rekening["_id"]))
     los_in_huis(contracts_col, {"accountId": rekening["_id"]}, {"$set": {"accountId": None}})
     accounts_col.delete_one({"_id": rekening["_id"]})

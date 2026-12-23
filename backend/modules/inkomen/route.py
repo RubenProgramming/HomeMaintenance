@@ -6,7 +6,7 @@ from kern.claude import lees_pdf
 from kern.datum import als_dag, als_datetime, vandaag
 from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar, van_iedereen
 from kern.helpers import find_or_404, parse_object_id
-from modules.aangifte.gegevens import tax_items_col, zonder_documenten
+from modules.aangifte.bronnen import bedrag_bij_aangifte, bron_weg
 from modules.inkomen.arbeidscontract import lees_arbeidscontract
 from modules.inkomen.gegevens import arbeidscontracten, jobs_col
 from modules.inkomen.modellen import (
@@ -63,7 +63,7 @@ def _verrijk(baan: dict, jaar: int) -> dict:
         "currentTermId": huidig_contract(baan, vandaag())["id"],
         "endDate": als_datetime(uit_dienst(baan)),
         "year": jaaroverzicht(baan, jaar),
-        "actual": (tax_items_col.find_one({"year": jaar, "jobId": baan["_id"]}, {"amount": 1}) or {}).get("amount"),
+        "actual": bedrag_bij_aangifte("job", baan["_id"], jaar),
     }
 
 
@@ -127,8 +127,7 @@ def baan_verwijderen(job_id: str):
     baan = _baan(job_id)
     jobs_col.delete_one({"_id": baan["_id"]})
     # Een lege jaaropgave bij Aangifte gaat mee weg; ingevulde blijven, los van de loondienst
-    tax_items_col.delete_many({"_id": {"$in": zonder_documenten({"jobId": baan["_id"], "amount": None})}})
-    tax_items_col.update_many({"jobId": baan["_id"]}, {"$set": {"jobId": None}})
+    bron_weg("job", baan["_id"])
     arbeidscontracten.alles_weg(baan["_id"])
 
 

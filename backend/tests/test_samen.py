@@ -56,7 +56,7 @@ def test_iets_van_een_ander_wijzigen(app):
         wordt(ANNA).put(f"{pad}/shared", json={"shared": True})
     carla = wordt(CARLA)
     assert carla.put(f"/accounts/{rekening}/balances", json={"date": "2026-01-01T00:00:00Z", "amount": 888}).status_code == 200
-    post = db["tax_items"].find_one({"accountId": ObjectId(rekening), "year": 2026})
+    post = db["tax_items"].find_one({"source.id": ObjectId(rekening), "year": 2026})
     assert (post["amount"], post[EIGENAAR]) == (888, ANNA)
     assert carla.patch(f"/contracts/{contract}", json={"notes": "Samen bekeken"}).json()["ownerId"] == str(ANNA)
     for pad in (f"/accounts/{rekening}", f"/contracts/{contract}/definitief"):

@@ -21,7 +21,7 @@ def huis(db, monkeypatch):
     monkeypatch.setattr(vermogen, "tax_items_col", db["tax_items"])
     monkeypatch.setattr(vermogen, "vandaag", lambda: date(2026, 12, 21))
     db["tax_items"].create_index(
-        [("year", 1), ("accountId", 1)], unique=True, partialFilterExpression={"accountId": {"$type": "objectId"}}
+        [("year", 1), ("source.type", 1), ("source.id", 1)], unique=True, partialFilterExpression={"source.id": {"$type": "objectId"}}
     )
     return db
 
@@ -37,7 +37,7 @@ def stand(datum, bedrag):
 def post(db, jaar, titel, **velden):
     doc = {
         "year": jaar, "kind": "bank", "title": titel, "status": "expected", "amount": None, "recurring": True,
-        "sourceId": None, "box3": None, "asset": "bank", **velden,
+        "previousId": None, "box3": None, "asset": "bank", **velden,
     }
     doc["_id"] = db["tax_items"].insert_one(doc).inserted_id
     return doc
@@ -63,7 +63,7 @@ def test_31_december_is_1_januari_van_het_jaar_erna(huis):
     router.stand_bijwerken(str(r["_id"]), Balance(**stand(dag(2025, 12, 31), 900_00)))
     p = posten(huis)
     assert p[2025]["box3"]["endValue"] == p[2026]["amount"] == 900_00
-    assert p[2026]["sourceId"] == p[2025]["_id"]
+    assert p[2026]["previousId"] == p[2025]["_id"]
     assert huis["accounts"].find_one()["balances"] == []  # nergens dubbel bewaard
 
 
@@ -72,7 +72,7 @@ def test_volgend_jaar_neemt_de_rekening_mee(huis, monkeypatch):
     monkeypatch.setattr(vermogen, "vandaag", lambda: date(2027, 1, 5))
     vermogen.overzicht()
     p = posten(huis)
-    assert p[2027]["accountId"] == p[2026]["accountId"]
+    assert p[2027]["source"]["id"] == p[2026]["source"]["id"]
     assert p[2027]["amount"] is None
 
 
@@ -102,7 +102,7 @@ def test_oude_1_januari_maakt_geen_oude_belastingjaren(huis):
 
 def test_bestaande_posten_krijgen_een_rekening_en_houden_hun_cijfers(huis):
     a = post(huis, 2025, "Jaaroverzicht spaarrekening", amount=100, counterparty="ING", box3={"accountNumber": "NL01INGB0001234567", "endValue": 200})
-    post(huis, 2026, "Jaaroverzicht spaarrekening", amount=200, sourceId=a["_id"])
+    post(huis, 2026, "Jaaroverzicht spaarrekening", amount=200, previousId=a["_id"])
     vermogen.overzicht()
     o = vermogen.overzicht()  # nog een keer: er komt niets bij
     assert len(o["accounts"]) == 1
@@ -115,7 +115,7 @@ def test_post_hoort_bij_rekening_uit_vaste_lasten_met_dezelfde_cijfers(huis):
     rek = huis["accounts"].insert_one({"name": "Gezamenlijk", "last4": "4567", "order": 0}).inserted_id
     post(huis, 2026, "Jaaroverzicht bank", box3={"accountNumber": "NL01 INGB 0001 2345 67"})
     vermogen.koppel_posten()
-    assert posten(huis)[2026]["accountId"] == rek
+    assert posten(huis)[2026]["source"]["id"] == rek
     assert huis["accounts"].count_documents({}) == 1
 
 
@@ -127,7 +127,7 @@ def test_twee_posten_in_een_jaar_met_dezelfde_naam_worden_twee_rekeningen(huis):
 
 
 def test_post_uit_vaste_lasten_wordt_geen_rekening(huis):
-    post(huis, 2026, "Kluis", contractId=huis["contracts"].insert_one({}).inserted_id)
+    post(huis, 2026, "Kluis", source={"type": "contract", "id": huis["contracts"].insert_one({}).inserted_id})
     vermogen.koppel_posten()
     assert huis["accounts"].count_documents({}) == 0
 

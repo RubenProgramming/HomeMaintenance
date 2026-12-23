@@ -2,17 +2,19 @@
 from datetime import date
 
 from kern.module import Melding
-from modules.lasten.gegevens import contracts_col
+from kern.verstuurd import al_verstuurd
+from modules.lasten.gegevens import contracts_col, meldingsleutel
 from modules.lasten.regels import meldingen_voor
 
 
 def lasten_voor(dag: date) -> list[dict]:
     """Contracten met iets te melden (opzegdeadline nadert, einddatum), zie regels.py."""
-    uit = []
-    for contract in contracts_col.find({"archivedAt": None}):
-        for sleutel, tekst in meldingen_voor(contract, dag):
-            uit.append({"id": contract["_id"], "sleutel": sleutel, "naam": contract["name"], "tekst": tekst})
-    return uit
+    al = al_verstuurd()
+    return [
+        {"sleutel": meldingsleutel(contract["_id"], sleutel), "naam": contract["name"], "tekst": tekst}
+        for contract in contracts_col.find({"archivedAt": None}) for sleutel, tekst in meldingen_voor(contract, dag)
+        if meldingsleutel(contract["_id"], sleutel) not in al
+    ]
 
 
 def lasten_bericht(meldingen: list[dict]) -> dict:
@@ -32,10 +34,5 @@ def melding(dag: date) -> Melding | None:
     meldingen = lasten_voor(dag)
     if not meldingen:
         return None
-
-    def onthoud():
-        # Elke contractmelding komt maar één keer
-        for m in meldingen:
-            contracts_col.update_one({"_id": m["id"]}, {"$addToSet": {"notified": m["sleutel"]}})
-
-    return Melding(lasten_bericht(meldingen), len(meldingen), onthoud)
+    # Elke contractmelding komt maar één keer
+    return Melding(lasten_bericht(meldingen), len(meldingen), tuple(m["sleutel"] for m in meldingen))

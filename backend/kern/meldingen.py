@@ -13,6 +13,7 @@ from kern import instellingen
 from kern.database import abonnementen_col, instellingen_col, leden_col
 from kern.datum import vandaag
 from kern.huishouden import EIGENAAR, VELD, als, kijker
+from kern.verstuurd import onthoud
 
 router = APIRouter(tags=["Meldingen"])
 
@@ -171,8 +172,8 @@ def _meldingen_van_vandaag(forceer: bool) -> dict:
         for veld, aantal in resultaat.items():
             antwoord[veld] += aantal
         # Niets aangekomen? Dan morgen opnieuw proberen
-        if melding.na_versturen and resultaat["verstuurd"]:
-            melding.na_versturen()
+        if resultaat["verstuurd"]:
+            onthoud(melding.sleutels)
 
     if any(meldingen.values()):
         instellingen.wijzig("dagelijks", {"$set": {"laatsteDatum": dag.isoformat()}})
