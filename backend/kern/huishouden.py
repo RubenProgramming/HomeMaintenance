@@ -93,16 +93,20 @@ class EigenVerzameling:
     huishouden erin. Wat je terugkrijgt bevat het huishouden zelf niet: dat gaat de app niets aan.
     """
 
-    def __init__(self, ruw: Collection, persoonlijk: bool = False):
+    def __init__(self, ruw: Collection, persoonlijk: bool = False, vast: dict | None = None):
         self.ruw = ruw  # de hele verzameling, van iedereen: alleen voor indexen, omzettingen en kern/delen.py
         self.persoonlijk = persoonlijk
+        self.vast = vast or {}  # alleen dit deel van de verzameling, zoals {"list": "room"} (kern/labels.py)
 
     @property
     def name(self) -> str:
         return self.ruw.name
 
     def _binnen(self, zoek: dict | None) -> dict:
-        zoek, van = zoek or {}, _van(self.persoonlijk)
+        zoek, van = zoek or {}, {**_van(self.persoonlijk), **self.vast}
+        if not self.persoonlijk:
+            # Sommige verzamelingen (files, labels) zijn deels van het huis en deels van één persoon
+            van[EIGENAAR] = None
         if van.keys() & zoek.keys():
             raise ValueError(f"{' en '.join(van)} vult de verzameling zelf in")
         return {**zoek, **van}
@@ -120,14 +124,15 @@ class EigenVerzameling:
         return self.ruw.distinct(veld, self._binnen(zoek), **opties)
 
     def insert_one(self, doc: dict, **opties):
-        resultaat = self.ruw.insert_one({**doc, **_van(self.persoonlijk)}, **opties)
+        resultaat = self.ruw.insert_one({**doc, **self._erbij()}, **opties)
         doc["_id"] = resultaat.inserted_id  # zoals pymongo dat zelf ook doet
         return resultaat
 
     def insert_many(self, docs: list[dict], **opties):
-        return self.ruw.insert_many([{**doc, **_van(self.persoonlijk)} for doc in docs], **opties)
+        erbij = self._erbij()
+        return self.ruw.insert_many([{**doc, **erbij} for doc in docs], **opties)
 
-    # upsert mag: MongoDB neemt het huishouden uit de zoekvraag over
+    # upsert mag, bij persoonlijke verzamelingen: MongoDB neemt van wie het is uit de zoekvraag over
     def update_one(self, zoek: dict, wijziging, **opties):
         return self.ruw.update_one(self._binnen(zoek), wijziging, **opties)
 
@@ -139,6 +144,9 @@ class EigenVerzameling:
 
     def delete_many(self, zoek: dict, **opties):
         return self.ruw.delete_many(self._binnen(zoek), **opties)
+
+    def _erbij(self) -> dict:
+        return {**_van(self.persoonlijk), **self.vast}
 
     @staticmethod
     def _zonder(projection: dict | None) -> dict:

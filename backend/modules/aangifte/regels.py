@@ -9,7 +9,7 @@ from datetime import date
 
 from pymongo.errors import DuplicateKeyError
 
-from modules.aangifte.gegevens import tax_items_col
+from modules.aangifte.gegevens import met_documenten, stukken, tax_items_col
 from modules.inkomen.gegevens import businesses_col, jobs_col
 from modules.inkomen.regels import jaaroverzicht, zzp_jaar
 from modules.lasten.gegevens import contracts_col
@@ -154,10 +154,10 @@ def koppel_contracten(jaar: int, huidig_jaar: int) -> None:
             {"year": jaar, "contractId": contract["_id"], "amountOverride": {"$ne": True}},
             {"$set": {"amount": kosten}},
         )
-    for post in tax_items_col.find({"year": jaar, "contractId": {"$ne": None}}):
+    for post in met_documenten(list(tax_items_col.find({"year": jaar, "contractId": {"$ne": None}}))):
         if post["contractId"] in gekoppeld:
             continue
-        if post.get("documents"):
+        if post["documents"]:
             if post.get("linked"):
                 tax_items_col.update_one({"_id": post["_id"]}, {"$set": {"linked": False}})
         else:
@@ -248,7 +248,7 @@ def koppel_bedrijven(jaar: int, huidig_jaar: int) -> None:
                     continue
         eigen = post.get("business") or {}
         ontvangen = eigen.get("received") or []
-        if not berekend and not (post.get("documents") or post.get("notes") or post.get("amountOverride") or ontvangen):
+        if not berekend and not (stukken.van(post["_id"])[post["_id"]] or post.get("notes") or post.get("amountOverride") or ontvangen):
             tax_items_col.delete_one({"_id": post["_id"]})
             continue
         bron = eigen if post.get("amountOverride") else (berekend or {})

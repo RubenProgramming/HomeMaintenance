@@ -34,7 +34,8 @@ Cloud Run en Cloudflare bouwen vanaf `main` op GitHub. Elke push naar `main` zet
 
 De backend stelt bij het opstarten schema's in. Een Atlas-gebruiker met alleen "readWrite" mag dat
 niet; dan staat er een WAARSCHUWING in de logs en start de app gewoon. Wil je de schema's toch,
-geef de gebruiker de rol `dbAdmin` op database `onderhoud`.
+geef de gebruiker de rol `dbAdmin` op database `onderhoud`. Eist een oud schema een veld dat niet meer bestaat,
+dan start een nieuwe versie zonder die rol niet, en blijft de vorige draaien.
 
 Let op: het gratis cluster maakt geen automatische back-ups. Zie "9. Back-up".
 

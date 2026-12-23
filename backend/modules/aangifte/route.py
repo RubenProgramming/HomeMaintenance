@@ -3,19 +3,16 @@ import io
 import re
 import tempfile
 import zipfile
-from datetime import datetime, timezone
-from urllib.parse import quote
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from gridfs.errors import NoFile
 
-from kern.bestanden import lees_upload, weg
+from kern.bestanden import lees_upload
 from kern.claude import lees_pdf
-from kern.database import documenten
 from kern.datum import vandaag
 from kern.helpers import find_or_404, parse_object_id
-from modules.aangifte.gegevens import tax_items_col
+from modules.aangifte.gegevens import met_documenten, stukken, tax_items_col
 from modules.aangifte.modellen import TaxItem, TaxItemUpdate, TaxItemWrite
 from modules.aangifte.regels import (
     koppel_banen,
@@ -40,7 +37,7 @@ router = APIRouter(tags=["Belasting"])
 
 
 def _post(oid) -> dict:
-    return find_or_404(tax_items_col, {"_id": oid}, "Post niet gevonden")
+    return met_documenten([find_or_404(tax_items_col, {"_id": oid}, "Post niet gevonden")])[0]
 
 
 def jaren() -> list[int]:
@@ -61,7 +58,7 @@ def posten(year: int):
     koppel_banen(year, vandaag().year)
     koppel_bedrijven(year, vandaag().year)
     schuif_door(year)
-    return met_verwachting(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])))
+    return met_documenten(met_verwachting(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))))
 
 
 @router.post("/tax/items", response_model=TaxItem, status_code=201)
@@ -130,8 +127,7 @@ def post_verwijderen(item_id: str):
         # Van je eigen onderneming: ook alleen dit jaar niet
         businesses_col.update_one({"_id": huidig["businessId"]}, {"$addToSet": {"taxSkip": huidig["year"]}})
     tax_items_col.delete_one({"_id": oid})
-    for document in huidig.get("documents", []):
-        weg(documenten, document["fileId"])
+    stukken.alles_weg(oid)
 
 
 # ---------- Documenten (PDF of foto), meerdere per post ----------
@@ -142,20 +138,13 @@ def document_toevoegen(item_id: str, bestand: UploadFile = File()):
     die is pas binnen als alle cijfers en stukken er zijn)."""
     oid = parse_object_id(item_id, "id")
     huidig = _post(oid)
-    if len(huidig.get("documents", [])) >= 20:
+    if len(huidig["documents"]) >= 20:
         raise HTTPException(status_code=422, detail="Maximaal 20 documenten per post")
     data, soort = lees_upload(bestand)
-    naam = (bestand.filename or "document")[:200]
     pages = len(lees_pdf(data)) if soort == "application/pdf" else None
-    file_id = documenten.upload_from_stream(naam, data, metadata={"taxItemId": oid, "contentType": soort})
-    document = {
-        "fileId": file_id, "filename": naam, "contentType": soort, "size": len(data),
-        "pages": pages, "uploadedAt": datetime.now(timezone.utc),
-    }
-    wijziging = {"$push": {"documents": document}}
+    stukken.bewaar(oid, bestand.filename or "document", data, soort, pages=pages)
     if huidig["status"] == "expected" and zzp_status(huidig) is None:
-        wijziging["$set"] = {"status": "received"}
-    tax_items_col.update_one({"_id": oid}, wijziging)
+        tax_items_col.update_one({"_id": oid}, {"$set": {"status": "received"}})
     return _post(oid)
 
 
@@ -167,36 +156,21 @@ def stuk_lezen(bestand: UploadFile = File()):
 
 
 def _document(oid, file_id: str) -> dict:
-    fid = parse_object_id(file_id, "fileId")
-    for document in _post(oid).get("documents", []):
-        if document["fileId"] == fid:
-            return document
+    if document := stukken.vind(oid, parse_object_id(file_id, "fileId")):
+        return document
     raise HTTPException(status_code=404, detail="Document niet gevonden")
 
 
 @router.get("/tax/items/{item_id}/documents/{file_id}")
 def document_lezen(item_id: str, file_id: str):
-    document = _document(parse_object_id(item_id, "id"), file_id)
-    stroom = documenten.open_download_stream(document["fileId"])
-    return StreamingResponse(
-        iter(lambda: stroom.read(256 * 1024), b""),
-        media_type=document["contentType"],
-        headers={
-            "Content-Length": str(stroom.length),
-            # filename*: zo komen namen met é of spaties goed mee als je het bestand bewaart
-            "Content-Disposition": f"inline; filename*=UTF-8''{quote(document['filename'])}",
-            "ETag": f'"{document["fileId"]}"',
-            "Cache-Control": "private, max-age=604800",
-        },
-    )
+    return stukken.stuur(_document(parse_object_id(item_id, "id"), file_id))
 
 
 @router.delete("/tax/items/{item_id}/documents/{file_id}", response_model=TaxItem)
 def document_verwijderen(item_id: str, file_id: str):
     oid = parse_object_id(item_id, "id")
     document = _document(oid, file_id)
-    tax_items_col.update_one({"_id": oid}, {"$pull": {"documents": {"fileId": document["fileId"]}}})
-    weg(documenten, document["fileId"])
+    stukken.weg(document["fileId"])
     return _post(oid)
 
 
@@ -208,10 +182,8 @@ def document_uitlezen(item_id: str, file_id: str, opnieuw: bool = False):
     document = _document(oid, file_id)
     if document.get("suggestions") and not opnieuw:
         return document["suggestions"]
-    gegevens = lees_stuk(documenten.open_download_stream(document["fileId"]).read(), document["contentType"])
-    tax_items_col.update_one(
-        {"_id": oid, "documents.fileId": document["fileId"]}, {"$set": {"documents.$.suggestions": gegevens}}
-    )
+    gegevens = lees_stuk(stukken.lees(document["fileId"]), document["contentType"])
+    stukken.onthoud_gelezen(document["fileId"], gegevens)
     return gegevens
 
 
@@ -248,7 +220,7 @@ def jaar_downloaden(year: int):
     koppel_banen(year, vandaag().year)
     koppel_bedrijven(year, vandaag().year)
     schuif_door(year)
-    posten = list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))
+    posten = met_documenten(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])))
 
     # Tijdelijk bestand (tot 20 MB in het geheugen, daarboven op schijf), daarna in stukjes
     # versturen: zo past ook een groot jaar (Cloud Run weigert antwoorden boven 32 MB in één keer).
@@ -268,7 +240,7 @@ def jaar_downloaden(year: int):
         for post in posten:
             map_ = f"{list(SOORT_MAPPEN).index(post['kind']) + 1} {SOORT_MAPPEN[post['kind']]}"
             namen = []
-            for document in post.get("documents", []):
+            for document in post["documents"]:
                 # Titel ingekort, bestandsnaam heel (dan blijft .pdf of .jpg er altijd aan)
                 naam = f"{_bestandsnaam(post['title'])[:60]} - {_bestandsnaam(document['filename'])}"
                 stam, punt, ext = naam.rpartition(".")
@@ -277,7 +249,7 @@ def jaar_downloaden(year: int):
                     pad, n = f"{map_}/{stam or naam} ({n}){punt}{ext if stam else ''}", n + 1
                 gebruikt.add(pad.lower())
                 try:
-                    data = documenten.open_download_stream(document["fileId"]).read()
+                    data = stukken.lees(document["fileId"])
                 except NoFile:
                     continue
                 # PDF en foto's zijn al gecomprimeerd: alleen opslaan, dat is sneller

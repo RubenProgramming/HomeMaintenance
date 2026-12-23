@@ -24,6 +24,10 @@ omzettingen_col = db["meta"]                 # welke omzettingen van gegevens al
 # Documenten (PDF of foto) bij contracten, lonen en posten van de aangifte
 documenten = EigenOpslag(db, "documenten", persoonlijk=True)
 
+# Wat er van elk bestand bekend is (kern/bestanden.py): van het huis, of van één persoon
+huis_bestanden_col = EigenVerzameling(db["files"])
+eigen_bestanden_col = EigenVerzameling(db["files"], persoonlijk=True)
+
 # Namen van ruimtes en categorieën vergelijken we zonder op hoofdletters te letten:
 # "keuken" en "Keuken" zijn dezelfde ruimte. strength=2 = hoofdletterongevoelig.
 NAAM_COLLATIE = Collation(locale="nl", strength=2)

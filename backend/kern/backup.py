@@ -23,6 +23,10 @@ from bson.codec_options import CodecOptions
 from kern.huishouden import EIGENAAR, VELD
 
 HUIS_OPSLAG = ("handleidingen", "bestanden")  # bestanden van het huis; documenten zijn persoonlijk
+GEMENGD = ("files", "labels")  # deels van het huis, deels van één persoon (dan staat ownerId erbij)
+# Waar labels vóór die verzameling stonden. Zo is een oude back-up nog terug te zetten; bij het starten zet de app
+# ze over (kern/labels.py). Weghalen als de oude verzamelingen weg zijn.
+OUD_HUIS, OUD_EIGEN = ("rooms", "categories"), ("contract_categories",)
 MAP = "onderhoud"
 OVERZICHT = "overzicht.json"
 VERSIE = 1
@@ -71,6 +75,8 @@ def deel(db, huishouden, persoon) -> dict[str, dict]:
 
     huis, eigen = {VELD: huishouden}, {VELD: huishouden, EIGENAAR: persoon}
     uit = {naam: eigen if naam in m.persoonlijk else huis for m in MODULES for naam in m.schemas}
+    uit.update({naam: {VELD: huishouden, EIGENAAR: {"$in": [persoon, None]}} for naam in GEMENGD})
+    uit.update({**{naam: huis for naam in OUD_HUIS}, **{naam: eigen for naam in OUD_EIGEN}})
     uit["push_abonnementen"] = eigen
     for opslag, van in {"documenten": eigen, **{naam: huis for naam in HUIS_OPSLAG}}.items():
         uit[f"{opslag}.files"] = {f"metadata.{veld}": wie for veld, wie in van.items()}

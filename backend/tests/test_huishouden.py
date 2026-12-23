@@ -160,12 +160,19 @@ def alles(db) -> dict:
 def ids(db) -> dict[str, list[str]]:
     """Per verzameling de ids van A, ook die van onderdelen (een loonperiode, een boeking)."""
     uit = {}
+    per_soort = {}
     for naam, docs in alles(db).items():
-        if naam != "stukjes":
-            uit[naam] = [str(d["_id"]) for d in docs] + [
-                str(o[k]) for d in docs for v in d.values() if isinstance(v, list) for o in v if isinstance(o, dict)
-                for k in ("id", "fileId") if k in o
-            ]
+        if naam in ("files", "labels"):  # deels van het huis, deels van één persoon
+            for d in docs:
+                soort = " ".join([naam, d.get("list", ""), "eigen" if EIGENAAR in d else "huis"])
+                per_soort.setdefault(soort, []).append(d)
+        elif naam != "stukjes":
+            per_soort[naam] = docs
+    for naam, docs in per_soort.items():
+        uit[naam] = [str(d["_id"]) for d in docs] + [
+            str(o[k]) for d in docs for v in d.values() if isinstance(v, list) for o in v if isinstance(o, dict)
+            for k in ("id", "fileId") if k in o
+        ]
     return uit
 
 
@@ -230,7 +237,8 @@ def test_huisgenoot_komt_niet_bij_je_geld(app):
     assert alles(db) == voor
 
 
-GELD = {"contracts", "contract_categories", "accounts", "jobs", "businesses", "tax_items", "documenten.files", "push_abonnementen"}
+GELD = {"contracts", "labels contract_category eigen", "accounts", "jobs", "businesses", "tax_items", "files  eigen",
+        "documenten.files", "push_abonnementen"}
 
 
 def test_b_komt_nergens_bij(app):
@@ -239,8 +247,7 @@ def test_b_komt_nergens_bij(app):
     voor, per_soort = alles(db), ids(db)
     van_a = {i for lijst in per_soort.values() for i in lijst}
     # Van elke soort één echt gegeven en één onderdeel is genoeg om overal mee aan te kloppen
-    proef = {i for naam, lijst in per_soort.items() if naam not in ("rooms", "categories") for i in (lijst[0], lijst[-1])} | {
-        per_soort["rooms"][0], per_soort["categories"][0]}
+    proef = {i for naam, lijst in per_soort.items() for i in {lijst[0], *([] if naam.startswith("labels") else [lijst[-1]])}}
     assert len(voor) >= 14, "vul() moet elke module raken"
     client = wordt(BRAM)
     klop_overal_aan(client, main_app, proef, lambda tekst: "GEHEIM" in tekst or any(i in tekst for i in van_a))

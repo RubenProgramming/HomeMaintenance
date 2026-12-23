@@ -1,32 +1,39 @@
-from fastapi import APIRouter, HTTPException
+"""Lijsten met namen: ruimtes, categorieën van apparaten en categorieën van vaste lasten.
 
-from kern.database import NAAM_COLLATIE
+Alle lijsten staan in één verzameling, `labels`; het veld `list` zegt bij welke lijst een naam hoort. Een
+apparaat of contract verwijst naar het _id. Een naam staat dus op één plek, en hernoemen is één wijziging.
+De app werkt met namen: wat eruit gaat krijgt de naam erbij (met_namen), en wat erin komt wordt een
+verwijzing (label_id).
+"""
+from collections.abc import Callable
+from datetime import datetime, timezone
+
+from bson import ObjectId
+from fastapi import APIRouter, HTTPException
+from pymongo.errors import DuplicateKeyError
+
+from kern.database import NAAM_COLLATIE, db
 from kern.helpers import find_or_404, parse_object_id
-from kern.huishouden import EIGENAAR, VELD
+from kern.huishouden import EIGENAAR, VELD, EigenVerzameling
 from kern.modellen import Label, LabelUpdate, LabelWrite
 
-# Ruimtes en categorieën werken bijna hetzelfde: een lijst met namen,
-# en een apparaat verwijst ernaar met de naam (asset.locations / asset.category).
-# Daarom maakt maak_router() voor allebei dezelfde endpoints. De categorieën van vaste lasten
-# ook: daar verwijst een contract ernaar (contract.category).
-# Verschil: een apparaat heeft één categorie, maar kan in meerdere ruimtes staan (een lijst).
-#
-# - hernoemen past ook de apparaten aan; hernoemen naar een bestaande naam = samenvoegen
-# - verwijderen verplaatst eerst de apparaten (moveTo). Bij een ruimte is dat verplicht,
-#   bij een categorie mag het ook leeg (dan krijgen de apparaten geen categorie).
-
-
-LABEL_SCHEMA = {
+LABELS_SCHEMA = {
     "$jsonSchema": {
         "bsonType": "object",
-        "required": ["name", "order"],
+        "required": ["list", "name", "order"],
         "properties": {
+            "list": {"bsonType": "string", "minLength": 1},
             "name": {"bsonType": "string", "minLength": 1},
             "order": {"bsonType": ["int", "long"]},
             "icon": {"bsonType": ["string", "null"]},
         },
     }
 }
+
+
+def lijst_van(naam: str, persoonlijk: bool = False) -> EigenVerzameling:
+    """Eén lijst uit `labels`, bijvoorbeeld de ruimtes."""
+    return EigenVerzameling(db["labels"], persoonlijk=persoonlijk, vast={"list": naam})
 
 
 def unieke_naam(col) -> None:
@@ -40,24 +47,54 @@ def unieke_naam(col) -> None:
             col.ruw.drop_index(oud)
 
 
-def vul_eenmalig(col, namen):
-    """Lege lijst? Dan vullen, zonder dubbele (hoofdletterongevoelig)."""
+def klaarzetten() -> None:
+    """Elke naam één keer per lijst. De ruimtes van het huis hebben geen eigenaar; dat telt als dezelfde."""
+    db["labels"].create_index([(VELD, 1), (EIGENAAR, 1), ("list", 1), ("name", 1)], unique=True, collation=NAAM_COLLATIE)
+
+
+def vul_eenmalig(col, standaard: list[str], oud: str) -> None:
+    """Lege lijst? Dan vullen: met de lijst van vóór `labels` (verzameling oud), of anders met de standaardnamen."""
     if col.count_documents({}, limit=1) > 0:
         return
-    gezien = {}
-    for naam in namen:
-        if naam and naam.strip() and naam.strip().lower() not in gezien:
-            gezien[naam.strip().lower()] = naam.strip()
-    if gezien:
-        col.insert_many([{"name": n, "order": i} for i, n in enumerate(gezien.values())])
+    # movedAt: al een keer overgezet. Gooide je daarna alles weg, dan komt het niet terug.
+    oude_lijst, nog_niet = EigenVerzameling(db[oud], persoonlijk=col.persoonlijk), {"movedAt": None}
+    was = list(oude_lijst.find(nog_niet).sort("order", 1))
+    # Met hetzelfde _id, zodat een adres als /rooms/<id> blijft werken
+    for label in was or [{"name": naam, "order": i} for i, naam in enumerate(standaard)]:
+        try:
+            col.insert_one({veld: label[veld] for veld in ("_id", "name", "order", "icon") if veld in label})
+        except DuplicateKeyError:
+            pass  # de app start twee keer tegelijk
+    oude_lijst.update_many(nog_niet, {"$set": {"movedAt": datetime.now(timezone.utc)}})
 
 
-def zorg_voor_label(col, naam):
-    """Nieuwe naam (bijv. vrij ingetypt bij een apparaat)? Dan komt hij in de lijst."""
+def label_id(col, naam: str | None) -> ObjectId | None:
+    """Het _id bij deze naam. Nieuw (bijv. vrij ingetypt bij een apparaat)? Dan komt hij in de lijst."""
+    naam = (naam or "").strip()
     if not naam:
-        return
-    if col.find_one({"name": naam}, collation=NAAM_COLLATIE) is None:
-        col.insert_one({"name": naam, "order": volgende_order(col)})
+        return None
+    if bestaand := col.find_one({"name": naam}, collation=NAAM_COLLATIE):
+        return bestaand["_id"]
+    try:
+        return col.insert_one({"name": naam, "order": volgende_order(col)}).inserted_id
+    except DuplicateKeyError:
+        return col.find_one({"name": naam}, collation=NAAM_COLLATIE)["_id"]  # tegelijk toegevoegd
+
+
+def label_ids(col, namen: list[str]) -> list[ObjectId]:
+    """Hetzelfde voor meer namen; de volgorde blijft en dubbele vallen weg."""
+    return list(dict.fromkeys(i for naam in namen if (i := label_id(col, naam))))
+
+
+def namen_van(col) -> dict[ObjectId, str]:
+    return {label["_id"]: label["name"] for label in col.find()}
+
+
+def verwijs(doel_col, col, id_veld: str, oude_namen: Callable[[dict], list[str]], is_lijst: bool = False) -> None:
+    """Bij het opstarten: alles wat nog een naam bewaart (van vóór `labels`) krijgt de verwijzing. Mag vaker."""
+    for doc in list(doel_col.find({id_veld: {"$exists": False}})):
+        ids = label_ids(col, oude_namen(doc))
+        doel_col.update_one({"_id": doc["_id"]}, {"$set": {id_veld: ids if is_lijst else next(iter(ids), None)}})
 
 
 def volgende_order(col):
@@ -65,49 +102,33 @@ def volgende_order(col):
     return (laatste["order"] + 1) if laatste else 0
 
 
-# Na hernoemen/verplaatsen in een lijst: dubbele eruit (volgorde blijft) en de hoofdruimte
-# (location = eerste uit de lijst, zie modellen.py) weer gelijk trekken.
-HERSTEL_RUIMTES = [
-    {"$set": {"locations": {"$reduce": {
-        "input": "$locations",
-        "initialValue": [],
-        "in": {"$cond": [{"$in": ["$$this", "$$value"]}, "$$value", {"$concatArrays": ["$$value", ["$$this"]]}]},
-    }}}},
-    {"$set": {"location": {"$arrayElemAt": ["$locations", 0]}}},
-]
+def vervang(doel_col, veld: str, is_lijst: bool, oud: ObjectId, nieuw: ObjectId | None) -> None:
+    """Alles wat naar oud verwijst, verwijst daarna naar nieuw (None = nergens meer naar)."""
+    if not is_lijst:
+        doel_col.update_many({veld: oud}, {"$set": {veld: nieuw}})
+        return
+    for doc in list(doel_col.find({veld: oud}, {veld: 1})):
+        ids = [nieuw if i == oud else i for i in doc[veld]]
+        ids = list(dict.fromkeys(i for i in ids if i))  # stond nieuw er al bij, dan één keer
+        doel_col.update_one({"_id": doc["_id"]}, {"$set": {veld: ids}})
 
 
 def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=False,
                 *, doel_col, item=("apparaat", "apparaten")):
-    """doel_col: wat naar de namen verwijst (apparaten of contracten); item: hoe je dat noemt."""
+    """Dezelfde endpoints voor elke lijst. doel_col: wat ernaar verwijst (apparaten of contracten), in veld;
+    item: hoe je dat noemt. Een apparaat heeft één categorie, maar kan in meerdere ruimtes staan (is_lijst).
+
+    - hernoemen naar een bestaande naam = samenvoegen
+    - verwijderen verplaatst eerst de apparaten (moveTo). Bij een ruimte is dat verplicht,
+      bij een categorie mag het ook leeg (dan krijgen de apparaten geen categorie).
+    """
     router = APIRouter(tags=[tag])
     een, meer = item
 
-    def vervang(oud, nieuw):
-        """Alles met naam 'oud' krijgt 'nieuw' (None = weghalen)."""
-        if not is_lijst:
-            doel_col.update_many({veld: oud}, {"$set": {veld: nieuw}}, collation=NAAM_COLLATIE)
-            return
-        ids = [a["_id"] for a in doel_col.find({veld: oud}, {"_id": 1}, collation=NAAM_COLLATIE)]
-        if not ids:
-            return
-        if nieuw is None:
-            doel_col.update_many({"_id": {"$in": ids}}, {"$pull": {veld: oud}}, collation=NAAM_COLLATIE)
-        else:
-            doel_col.update_many(
-                {"_id": {"$in": ids}}, {"$set": {f"{veld}.$[r]": nieuw}},
-                array_filters=[{"r": oud}], collation=NAAM_COLLATIE,
-            )
-        doel_col.update_many({"_id": {"$in": ids}}, HERSTEL_RUIMTES)
-
-    def aantal(naam, alleen_actief=False):
-        # Standaard tellen gearchiveerde apparaten mee: die verhuizen bij hernoemen gewoon mee
-        query = {veld: naam, "archivedAt": None} if alleen_actief else {veld: naam}
-        return doel_col.count_documents(query, collation=NAAM_COLLATIE)
-
     def met_aantallen(label):
-        label["assetCount"] = aantal(label["name"], alleen_actief=True)
-        label["totalCount"] = aantal(label["name"])
+        # Gearchiveerde apparaten tellen mee in totalCount: die verhuizen ook als je een ruimte verwijdert
+        label["assetCount"] = doel_col.count_documents({veld: label["_id"], "archivedAt": None})
+        label["totalCount"] = doel_col.count_documents({veld: label["_id"]})
         return label
 
     @router.get(f"/{pad}", response_model=list[Label])
@@ -125,7 +146,7 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=
     @router.patch(f"/{pad}/{{label_id}}", response_model=Label)
     def wijzigen(label_id: str, wijziging: LabelUpdate):
         oid = parse_object_id(label_id, "id")
-        huidig = find_or_404(col, {"_id": oid}, f"{enkelvoud} niet gevonden")
+        find_or_404(col, {"_id": oid}, f"{enkelvoud} niet gevonden")
         velden = wijziging.model_dump(exclude_unset=True)
         if not velden:
             raise HTTPException(status_code=422, detail="Geen velden om te wijzigen")
@@ -136,43 +157,33 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=
             return met_aantallen(col.find_one({"_id": oid}))
 
         # Bestaat de nieuwe naam al (een ander label)? Dan samenvoegen: dit label vervalt
-        # en de apparaten krijgen de schrijfwijze van het bestaande label.
         bestaand = col.find_one({"name": wijziging.name, "_id": {"$ne": oid}}, collation=NAAM_COLLATIE)
-        nieuw = bestaand["name"] if bestaand else wijziging.name
-
-        # Apparaten verhuizen mee naar de nieuwe naam
-        vervang(huidig["name"], nieuw)
-
         if bestaand:
+            vervang(doel_col, veld, is_lijst, oid, bestaand["_id"])
             col.delete_one({"_id": oid})
-            doel = bestaand
-        else:
-            col.update_one({"_id": oid}, {"$set": {"name": nieuw}})
-            doel = col.find_one({"_id": oid})
-
-        return met_aantallen(doel)
+            return met_aantallen(bestaand)
+        col.update_one({"_id": oid}, {"$set": {"name": wijziging.name}})
+        return met_aantallen(col.find_one({"_id": oid}))
 
     @router.delete(f"/{pad}/{{label_id}}", status_code=204)
     def verwijderen(label_id: str, moveTo: str | None = None):
         oid = parse_object_id(label_id, "id")
         huidig = find_or_404(col, {"_id": oid}, f"{enkelvoud} niet gevonden")
-        n = aantal(huidig["name"])
+        n = doel_col.count_documents({veld: oid})
         if is_lijst and n > 0 and not moveTo:
             # Apparaten die ook nog in een andere ruimte staan, hoeven niet te verhuizen:
             # alleen de apparaten die uitsluitend hier staan tellen mee.
-            n = doel_col.count_documents(
-                {"$and": [{veld: huidig["name"]}, {veld: {"$size": 1}}]}, collation=NAAM_COLLATIE
-            )
+            n = doel_col.count_documents({"$and": [{veld: oid}, {veld: {"$size": 1}}]})
             if n == 0:
-                vervang(huidig["name"], None)
+                vervang(doel_col, veld, is_lijst, oid, None)
 
         if n > 0:
             if moveTo:
                 doel_oid = parse_object_id(moveTo, "moveTo")
                 if doel_oid == oid:
                     raise HTTPException(status_code=422, detail="Kies een andere bestemming")
-                doel = find_or_404(col, {"_id": doel_oid}, "Bestemming niet gevonden")
-                nieuwe_waarde = doel["name"]
+                find_or_404(col, {"_id": doel_oid}, "Bestemming niet gevonden")
+                nieuw = doel_oid
             elif verplaatsen_verplicht:
                 raise HTTPException(
                     status_code=409,
@@ -180,8 +191,8 @@ def maak_router(pad, col, veld, tag, verplaatsen_verplicht, enkelvoud, is_lijst=
                     f"in '{huidig['name']}'. Kies waar {'het' if n == 1 else 'ze'} heen moet{'' if n == 1 else 'en'}.",
                 )
             else:
-                nieuwe_waarde = None
-            vervang(huidig["name"], nieuwe_waarde)
+                nieuw = None
+            vervang(doel_col, veld, is_lijst, oid, nieuw)
 
         col.delete_one({"_id": oid})
 

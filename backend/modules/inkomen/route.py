@@ -1,18 +1,14 @@
-from datetime import datetime, timezone
-
 from bson import ObjectId
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
-from fastapi.responses import StreamingResponse
 
-from kern.bestanden import lees_pdf_upload, weg
+from kern.bestanden import lees_pdf_upload
 from kern.claude import lees_pdf
-from kern.database import documenten
 from kern.datum import als_dag, als_datetime, vandaag
 from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar, van_iedereen
 from kern.helpers import find_or_404, parse_object_id
-from modules.aangifte.gegevens import tax_items_col
+from modules.aangifte.gegevens import tax_items_col, zonder_documenten
 from modules.inkomen.arbeidscontract import lees_arbeidscontract
-from modules.inkomen.gegevens import jobs_col
+from modules.inkomen.gegevens import arbeidscontracten, jobs_col
 from modules.inkomen.modellen import (
     Baan,
     BaanUpdate,
@@ -60,8 +56,10 @@ def _controleer(contracten: list[dict]) -> list[dict]:
 
 
 def _verrijk(baan: dict, jaar: int) -> dict:
+    per_contract = {d["part"]: d for d in arbeidscontracten.van(baan["_id"])[baan["_id"]]}
     return {
         **baan,
+        "terms": [{**t, "document": per_contract.get(t["id"])} for t in baan["terms"]],
         "currentTermId": huidig_contract(baan, vandaag())["id"],
         "endDate": als_datetime(uit_dienst(baan)),
         "year": jaaroverzicht(baan, jaar),
@@ -76,7 +74,7 @@ def _bewaar_contracten(baan: dict, contracten: list[dict]) -> dict:
 
 
 def _nieuw(contract: LoonContractWrite) -> dict:
-    return {"id": str(ObjectId()), **contract.model_dump(), "document": None}
+    return {"id": str(ObjectId()), **contract.model_dump()}
 
 
 @router.get("/income", response_model=InkomenJaar)
@@ -129,11 +127,9 @@ def baan_verwijderen(job_id: str):
     baan = _baan(job_id)
     jobs_col.delete_one({"_id": baan["_id"]})
     # Een lege jaaropgave bij Aangifte gaat mee weg; ingevulde blijven, los van de loondienst
-    tax_items_col.delete_many({"jobId": baan["_id"], "amount": None, "documents": []})
+    tax_items_col.delete_many({"_id": {"$in": zonder_documenten({"jobId": baan["_id"], "amount": None})}})
     tax_items_col.update_many({"jobId": baan["_id"]}, {"$set": {"jobId": None}})
-    for t in baan["terms"]:
-        if t.get("document"):
-            weg(documenten, t["document"]["fileId"])
+    arbeidscontracten.alles_weg(baan["_id"])
 
 
 # ---------- Contracten ----------
@@ -157,13 +153,12 @@ def contract_wijzigen(job_id: str, term_id: str, contract: LoonContractWrite):
 @router.delete("/jobs/{job_id}/terms/{term_id}", response_model=Baan)
 def contract_verwijderen(job_id: str, term_id: str):
     baan = _baan(job_id)
-    oud = baan["terms"][_index(baan, term_id)]
+    _index(baan, term_id)
     if len(baan["terms"]) == 1:
         raise HTTPException(status_code=422, detail="Dit is het enige contract. Verwijder dan de hele loondienst")
-    resultaat = _bewaar_contracten(baan, [t for t in baan["terms"] if t["id"] != term_id])
-    if oud.get("document"):
-        weg(documenten, oud["document"]["fileId"])
-    return resultaat
+    if document := arbeidscontracten.een(baan["_id"], term_id):
+        arbeidscontracten.weg(document["fileId"])
+    return _bewaar_contracten(baan, [t for t in baan["terms"] if t["id"] != term_id])
 
 
 # ---------- Document bij een contract (PDF) ----------
@@ -172,36 +167,16 @@ def contract_verwijderen(job_id: str, term_id: str):
 def document_toevoegen(job_id: str, term_id: str, bestand: UploadFile = File()):
     """PDF bij een contract bewaren. Vervangt een eerder document."""
     baan = _baan(job_id)
-    i = _index(baan, term_id)
+    _index(baan, term_id)
     data = lees_pdf_upload(bestand)
     paginas = len(lees_pdf(data))
-    naam = (bestand.filename or "contract.pdf")[:200]
-    file_id = documenten.upload_from_stream(naam, data, metadata={"jobId": baan["_id"], "contentType": "application/pdf"})
-    document = {"fileId": file_id, "filename": naam, "size": len(data), "pages": paginas, "uploadedAt": datetime.now(timezone.utc)}
-    contracten = list(baan["terms"])
-    oud = contracten[i].get("document")
-    contracten[i] = {**contracten[i], "document": document}
-    resultaat = _bewaar_contracten(baan, contracten)
-    # Pas na het opslaan van het nieuwe het oude weggooien
-    if oud:
-        weg(documenten, oud["fileId"])
-    return resultaat
+    arbeidscontracten.vervang(baan["_id"], bestand.filename or "contract.pdf", data, "application/pdf", part=term_id, pages=paginas)
+    return _verrijk(baan, vandaag().year)
 
 
 @router.get("/jobs/{job_id}/terms/{term_id}/document")
 def document_lezen(job_id: str, term_id: str):
-    baan = _baan(job_id)
-    document = baan["terms"][_index(baan, term_id)].get("document")
+    document = arbeidscontracten.een(_baan(job_id)["_id"], term_id)
     if not document:
         raise HTTPException(status_code=404, detail="Geen document bij dit contract")
-    stroom = documenten.open_download_stream(document["fileId"])
-    return StreamingResponse(
-        iter(lambda: stroom.read(256 * 1024), b""),
-        media_type="application/pdf",
-        headers={
-            "Content-Length": str(stroom.length),
-            "Content-Disposition": 'inline; filename="contract.pdf"',
-            "Cache-Control": "private, max-age=604800",
-            "ETag": f'"{document["fileId"]}"',
-        },
-    )
+    return arbeidscontracten.stuur(document)

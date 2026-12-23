@@ -1,12 +1,9 @@
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
 
-from kern.bestanden import lees, weg
+from kern.bestanden import lees
 from kern.claude import MAX_SCAN_PAGINAS, is_scan, lees_pdf
 from kern.helpers import find_or_404, parse_object_id
-from modules.huis.gegevens import assets_col, handleidingen, tasks_col
+from modules.huis.gegevens import assets_col, handleidingen, met_alles, tasks_col
 from modules.huis.handleiding import haal_pdf, stel_voor, zoek_deel
 from modules.huis.modellen import Asset
 
@@ -19,7 +16,8 @@ router = APIRouter(tags=["Handleiding"])
 
 
 def _apparaat(asset_id: str) -> dict:
-    return find_or_404(assets_col, {"_id": parse_object_id(asset_id, "assetId"), "archivedAt": None}, "Apparaat niet gevonden")
+    zoek = {"_id": parse_object_id(asset_id, "assetId"), "archivedAt": None}
+    return met_alles([find_or_404(assets_col, zoek, "Apparaat niet gevonden")])[0]
 
 
 @router.post("/assets/{asset_id}/handleiding", response_model=Asset)
@@ -43,55 +41,32 @@ def handleiding_toevoegen(
     gescand = is_scan(paginas)
     taal, eerste, laatste = (None, 1, len(paginas)) if gescand else zoek_deel(paginas)
 
-    file_id = handleidingen.upload_from_stream(naam, data, metadata={"assetId": apparaat["_id"], "contentType": "application/pdf"})
-    handleiding = {
-        "fileId": file_id,
-        "filename": naam[:200],
-        "size": len(data),
-        "pages": len(paginas),
+    handleidingen.vervang(apparaat["_id"], naam, data, "application/pdf", kind="manual", pages=len(paginas), details={
         "language": taal,
         "firstPage": eerste,
         "lastPage": laatste,
         "scanned": gescand,
-        "uploadedAt": datetime.now(timezone.utc),
         "sourceUrl": url.strip() if bestand is None else None,
-        "suggestions": None,
-    }
-    assets_col.update_one({"_id": apparaat["_id"]}, {"$set": {"manual": handleiding}})
-    # Pas na het opslaan van de nieuwe de oude weggooien: gaat er iets mis, dan blijft de oude staan
-    if apparaat.get("manual"):
-        weg(handleidingen, apparaat["manual"]["fileId"])
-    return assets_col.find_one({"_id": apparaat["_id"]})
+    })
+    return _apparaat(asset_id)
 
 
 @router.get("/assets/{asset_id}/handleiding")
 def handleiding_lezen(asset_id: str):
     asset_oid = parse_object_id(asset_id, "assetId")
-    apparaat = find_or_404(assets_col, {"_id": asset_oid}, "Apparaat niet gevonden")
-    handleiding = apparaat.get("manual")
+    find_or_404(assets_col, {"_id": asset_oid}, "Apparaat niet gevonden")  # ook van een gearchiveerd apparaat
+    handleiding = handleidingen.een(asset_oid)
     if not handleiding:
         raise HTTPException(status_code=404, detail="Geen handleiding bij dit apparaat")
-    stroom = handleidingen.open_download_stream(handleiding["fileId"])
-    return StreamingResponse(
-        iter(lambda: stroom.read(256 * 1024), b""),
-        media_type="application/pdf",
-        headers={
-            "Content-Length": str(stroom.length),
-            "Content-Disposition": 'inline; filename="handleiding.pdf"',
-            # Elke nieuwe upload heeft een ander fileId, dus de browser mag hem bewaren
-            "ETag": f'"{handleiding["fileId"]}"',
-            "Cache-Control": "private, max-age=604800",
-        },
-    )
+    return handleidingen.stuur(handleiding)
 
 
 @router.delete("/assets/{asset_id}/handleiding", status_code=204)
 def handleiding_verwijderen(asset_id: str):
     apparaat = _apparaat(asset_id)
-    if not apparaat.get("manual"):
+    if not apparaat["manual"]:
         raise HTTPException(status_code=404, detail="Geen handleiding bij dit apparaat")
-    assets_col.update_one({"_id": apparaat["_id"]}, {"$set": {"manual": None}})
-    weg(handleidingen, apparaat["manual"]["fileId"])
+    handleidingen.weg(apparaat["manual"]["fileId"])
     # Taken houden hun paginanummer niet: dat hoort bij deze PDF
     tasks_col.update_many({"assetId": apparaat["_id"]}, {"$set": {"manualPage": None}})
 
@@ -101,13 +76,13 @@ def handleiding_voorstellen(asset_id: str, opnieuw: bool = False):
     """Onderhoud, merk, model en specificaties uit de handleiding (Claude).
     Bewaard: nog een keer opvragen kost niets, tenzij opnieuw=true."""
     apparaat = _apparaat(asset_id)
-    handleiding = apparaat.get("manual")
+    handleiding = apparaat["manual"]
     if not handleiding:
         raise HTTPException(status_code=404, detail="Voeg eerst een handleiding toe")
     if handleiding.get("suggestions") and not opnieuw:
         return handleiding["suggestions"]
 
-    data = handleidingen.open_download_stream(handleiding["fileId"]).read()
+    data = handleidingen.lees(handleiding["fileId"])
     paginas = lees_pdf(data)
     pdf = None
     if handleiding.get("scanned"):
@@ -116,9 +91,5 @@ def handleiding_voorstellen(asset_id: str, opnieuw: bool = False):
         pdf = data
 
     voorstellen = stel_voor(apparaat, paginas, (handleiding["firstPage"], handleiding["lastPage"]), pdf)
-    # Alleen bewaren als dit nog dezelfde handleiding is (intussen vervangen? dan niet)
-    assets_col.update_one(
-        {"_id": apparaat["_id"], "manual.fileId": handleiding["fileId"]},
-        {"$set": {"manual.suggestions": voorstellen}},
-    )
+    handleidingen.onthoud_gelezen(handleiding["fileId"], voorstellen)  # intussen vervangen? dan gebeurt er niets
     return voorstellen

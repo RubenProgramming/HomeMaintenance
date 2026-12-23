@@ -15,17 +15,43 @@ from bson import ObjectId
 from fastapi.testclient import TestClient
 from mongomock.gridfs import enable_gridfs_integration
 
-os.environ.setdefault("MONGO_URL", "mongodb://localhost:1/test")
+os.environ.setdefault("MONGO_URL", "mongodb://localhost:1/test?serverSelectionTimeoutMS=100")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from kern.huishouden import VELD, EigenOpslag, EigenVerzameling  # noqa: E402
+from kern import database  # noqa: E402
+from kern.bestanden import Bijlagen  # noqa: E402
+from kern.huishouden import (  # noqa: E402
+    EIGENAAR,
+    VELD,
+    EigenOpslag,
+    EigenVerzameling,
+    als,
+)
 
 enable_gridfs_integration()
+
+
+A, B = ObjectId(), ObjectId()  # huishoudens
+ANNA, BRAM, CARLA = ObjectId(), ObjectId(), ObjectId()  # Anna en Carla wonen samen in A, Bram in B
 
 
 def dag(jaar: int, maand: int, d: int) -> datetime:
     """Een datum zoals de app hem stuurt en MongoDB hem bewaart: middernacht UTC."""
     return datetime(jaar, maand, d, tzinfo=timezone.utc)
+
+
+def met_document(db, post_id) -> None:
+    """Een document bij een post van Aangifte."""
+    db["files"].insert_one({
+        "owner": {"type": "tax_item", "id": post_id}, "storage": "documenten", "filename": "a.pdf",
+        "uploadedAt": dag(2026, 1, 1), VELD: A, EIGENAAR: ANNA,
+    })
+
+
+def bestanden_in(monkeypatch, db) -> None:
+    """De lijst met bestanden (kern/bestanden.py) ook in de nep-database."""
+    for col in (database.eigen_bestanden_col, database.huis_bestanden_col):
+        monkeypatch.setattr(col, "ruw", db["files"])
 
 
 def woont_alleen(monkeypatch) -> None:
@@ -59,13 +85,13 @@ def db(monkeypatch):
     monkeypatch.setattr(belasting, "jobs_col", test_db["jobs"])
     monkeypatch.setattr(belasting, "businesses_col", test_db["businesses"])
     woont_alleen(monkeypatch)
-    return test_db
+    bestanden_in(monkeypatch, test_db)
+    with als(A, ANNA):
+        yield test_db
 
 
 # ---------- De hele app (test_huishouden.py en test_samen.py) ----------
 
-A, B = ObjectId(), ObjectId()  # huishoudens
-ANNA, BRAM, CARLA = ObjectId(), ObjectId(), ObjectId()  # Anna en Carla wonen samen in A, Bram in B
 
 
 def opslag_in(db, naam: str, persoonlijk: bool = False) -> EigenOpslag:
@@ -78,13 +104,14 @@ def opslag_in(db, naam: str, persoonlijk: bool = False) -> EigenOpslag:
 def app(monkeypatch):
     """De echte app op een database in het geheugen, met Anna en Carla in huishouden A en Bram in B."""
     import main
-    from kern import database, wie
+    from kern import wie
 
     RUW = {naam: ding.name for naam, ding in vars(database).items() if naam.endswith("_col")}
     db = mongomock.MongoClient(tz_aware=True)["onderhoud"]
     monkeypatch.setattr(mongomock.collection.Cursor, "collation", lambda cursor, _: cursor, raising=False)
     for module in list(sys.modules.values()):
         for ding in list(vars(module).values()) if getattr(module, "__name__", "").startswith(("kern", "modules")) else []:
+            ding = ding.opslag if isinstance(ding, Bijlagen) else ding
             if isinstance(ding, EigenVerzameling):
                 monkeypatch.setattr(ding, "ruw", db[ding.name])
             elif isinstance(ding, EigenOpslag):

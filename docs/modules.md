@@ -54,10 +54,19 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
   weggooien, en `zichtbaar` of `van_iedereen` in lijsten. De rekenregels werken altijd met de gegevens van
   één persoon en hoeven niets van delen te weten. Aangifte is van ieder apart en kun je niet delen. In de app
   doen `hooks/useDelen.js` en `ui/VanWie.jsx` de rest.
+- **Bestanden gaan via `Bijlagen`** (`backend/kern/bestanden.py`). Maak er in `gegevens.py` één aan, zoals
+  `polissen = Bijlagen("contract", documenten)`, en gebruik `bewaar`, `van`, `stuur` en `alles_weg`. Wat er van
+  een bestand bekend is staat in `files`, nooit in het contract of apparaat zelf.
+- **Keuzelijsten staan in `labels`** (`backend/kern/labels.py`): `lijst_van("room")` is één lijst. Bewaar het
+  `_id` van een label, niet de naam; `label_id` en `namen_van` zetten het om voor de app.
 - **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
   geldt dat voor `ui`, `hooks`, `utils` en `api.js`. Wat twee modules nodig hebben, gaat naar de kern.
 - **Een omzetting draait precies één keer.** Verandert de vorm van bestaande gegevens, zet dan een functie
-  in `OMZETTINGEN`. De naam ervan komt in de verzameling `meta`, dus verander die naam later niet.
+  in `OMZETTINGEN`. De naam ervan komt in de verzameling `meta`, dus verander die naam later niet. Kan het ook veilig vaker, zet het
+  dan in `klaarzetten` of `beginwaarden`: dan komt ook mee wat de vorige versie tijdens een update nog bewaart,
+  en is een oude back-up terug te zetten. Zo gaan de oude velden voor bestanden (`document`, `documents`, `manual`,
+  `files`, `attachments`) en namen (`locations`, `category`) over. Ze staan er nog, maar niets leest ze meer. Alleen
+  `location` en `documents` krijgen nog een waarde, omdat het oude schema ze verplicht. Ze mogen weg als deze versie een tijd goed draait.
 - **Adressen in de app blijven werken.** Verhuist een pagina, zet het oude adres dan bij `verhuisd`.
 - **In `frontend/src/modules` geen twee bestanden waarvan de naam alleen in hoofdletters verschilt**
   (`belasting.js` naast `Belasting.jsx`): op Windows en macOS pakt de app dan de verkeerde.

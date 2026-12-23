@@ -19,12 +19,12 @@ MODULE = Module(
     routers=[
         route.router,
         maak_router(
-            "contract-categories", contract_categories_col, "category", "Vaste lasten", False, "Categorie",
+            "contract-categories", contract_categories_col, "categoryId", "Vaste lasten", False, "Categorie",
             doel_col=contracts_col, item=("contract", "contracten"),
         ),
     ],
     schemas=SCHEMAS,
-    persoonlijk=("contracts", "contract_categories"),
+    persoonlijk=("contracts",),
     klaarzetten=klaarzetten,
     beginwaarden=beginwaarden,
     uit_elkaar=uit_elkaar,

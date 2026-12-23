@@ -14,7 +14,7 @@ from pymongo.errors import DuplicateKeyError
 from kern.database import NAAM_COLLATIE
 from kern.datum import vandaag
 from kern.delen import los_in_huis, tel_zichtbaar, zichtbaar
-from modules.aangifte.gegevens import tax_items_col
+from modules.aangifte.gegevens import met_documenten, tax_items_col
 from modules.aangifte.regels import schuif_door, zet_klaar
 from modules.lasten.gegevens import contracts_col
 from modules.lasten.regels import lopend_filter
@@ -49,7 +49,7 @@ def _nu() -> datetime:
 
 
 def _posten(rekening: dict) -> list[dict]:
-    return list(tax_items_col.find({"accountId": rekening["_id"]}).sort("year", 1))
+    return met_documenten(list(tax_items_col.find({"accountId": rekening["_id"]}).sort("year", 1)))
 
 
 # ---------- Bestaande posten koppelen ----------
