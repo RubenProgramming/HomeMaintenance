@@ -7,3 +7,5 @@ __pycache__/
 
 # Database-exports (bevatten al je gegevens)
 *.archive
+mijn-huis-*.zip
+voor-terugzetten-*.zip

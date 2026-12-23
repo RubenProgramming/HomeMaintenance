@@ -319,3 +319,12 @@ export const deleteBedrijf = (id) => verzoek(`/businesses/${id}`, { methode: 'DE
 export const createBoeking = (bedrijfId, boeking) => verzoek(`/businesses/${bedrijfId}/entries`, { methode: 'POST', body: boeking })
 export const updateBoeking = (bedrijfId, id, boeking) => verzoek(`/businesses/${bedrijfId}/entries/${id}`, { methode: 'PUT', body: boeking })
 export const deleteBoeking = (bedrijfId, id) => verzoek(`/businesses/${bedrijfId}/entries/${id}`, { methode: 'DELETE' })
+
+// ---------- Back-up (routers/backup.py) ----------
+
+// Alles in één zip. Met een grote verzameling documenten duurt dit even.
+export const getBackup = () => haal(`${BASIS}/backup`).then((response) => response.blob()).catch((fout) => {
+  // De verbinding viel weg tijdens het downloaden: dat meldt de browser in het Engels
+  throw fout instanceof TypeError ? new Error(geenVerbinding()) : fout
+})
+export const getLaatsteBackup = () => verzoek('/backup/laatste')
