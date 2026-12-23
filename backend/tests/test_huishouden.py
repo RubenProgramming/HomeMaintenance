@@ -299,3 +299,17 @@ def test_na_een_verzoek_is_er_geen_huishouden_meer(app):
     wordt(A).get("/assets")
     with pytest.raises(GeenHuishouden):
         huishouden.huidig()
+
+
+def test_looncontract_met_document_verwijderen(app):
+    """Ging in stap 2 mis: het contract verdween, maar daarna volgde een fout en het document bleef staan."""
+    wordt, db, _ = app
+    client = wordt(A)
+    baan = client.post("/jobs", json={"employer": "Bedrijf", "term": {"since": "2025-01-01T00:00:00Z", "salary": 1}}).json()
+    client.post(f"/jobs/{baan['_id']}/terms", json={"since": "2026-01-01T00:00:00Z", "salary": 2})
+    pad = f"/jobs/{baan['_id']}/terms/{baan['terms'][0]['id']}"
+    client.post(f"{pad}/document", files={"bestand": ("c.pdf", pdf())})
+    assert db["documenten.files"].count_documents({}) == 1
+    antwoord = client.delete(pad)
+    assert antwoord.status_code == 200 and len(antwoord.json()["terms"]) == 1
+    assert db["documenten.files"].count_documents({}) == 0
