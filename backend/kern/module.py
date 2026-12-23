@@ -7,15 +7,39 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
+from bson import ObjectId
 from fastapi import APIRouter
 
 
 @dataclass(frozen=True)
 class Melding:
-    """Eén pushmelding in de ochtend. aantal: over hoeveel dingen hij gaat (voor de logs)."""
+    """Eén pushmelding in de ochtend. aantal: over hoeveel dingen hij gaat (voor de logs). sleutels: wat hierna
+    gemeld is en dus niet nog een keer mag komen; kijk vooraf met kern/verstuurd.py wat er al geweest is."""
     bericht: dict                                 # titel, tekst, url, tag
     aantal: int = 1
-    na_versturen: Callable[[], None] | None = None  # onthouden dat hij verstuurd is, als hij maar één keer mag komen
+    sleutels: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Post:
+    """Een post voor een belastingjaar, van iets in een module. Aangifte (modules/aangifte/bronnen.py) zet hem
+    klaar en houdt hem bij; wat je bij Aangifte zelf invult gaat altijd voor."""
+    id: ObjectId                                  # van het contract, de baan, ...
+    nieuw: dict                                   # waar een nieuwe post mee begint: kind, title, counterparty, ...
+    zet: dict = field(default_factory=dict)       # wat de bron blijft volgen, ook als de post er al is
+    klaarzetten: bool = True                      # False: geen nieuwe maken, alleen een bestaande bijhouden
+    bedrag: int | None = None                     # uitgerekend, in centen
+    cijfers: dict | None = None                   # eigen onderneming: omzet en kosten, uitgerekend
+    verwacht: int | None = None                   # wat er waarschijnlijk op de jaaropgave staat, alleen om te tonen
+    herken: str | None = None                     # zette je zelf al een post met deze naam neer, dan is dat hem
+
+
+@dataclass(frozen=True)
+class Bron:
+    """Dingen in een module waar elk jaar een post bij Aangifte bij hoort."""
+    soort: str                                    # staat in de post als source.type
+    posten: Callable[[int], list[Post]]           # belastingjaar -> de posten
+    post_weg: Callable[[ObjectId, int], None]     # je gooide de post van dat jaar weg: zorg dat hij niet terugkomt
 
 
 @dataclass(frozen=True)
@@ -45,5 +69,6 @@ class Module:
     labels: dict[str, list[tuple[str, str, bool]]] = field(default_factory=dict)
     # Iemand gaat uit het huishouden: verwijzingen tussen zijn gegevens en die van een ander losmaken
     uit_elkaar: Callable[[], None] | None = None
+    bronnen: tuple[Bron, ...] = ()                  # wat er bij Aangifte moet staan
     melding: Callable[[date], Melding | None] | None = None
     leesfuncties: list[Leesfunctie] = field(default_factory=list)

@@ -243,11 +243,6 @@ def test_melding_opzeggen(op, verwacht):
     assert meldingen_voor(dict(OPZEGBAAR), op) == verwacht
 
 
-def test_melding_maar_een_keer():
-    c = {**OPZEGBAAR, "notified": ["opzeg:2026-05-01"]}
-    assert meldingen_voor(c, date(2026, 4, 20)) == []
-
-
 def test_geen_melding_als_al_opgezegd():
     c = {**OPZEGBAAR, "archivedAt": dag(2026, 6, 1)}
     assert meldingen_voor(c, date(2026, 4, 20)) == []

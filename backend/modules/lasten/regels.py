@@ -156,28 +156,25 @@ def kort(dag: date) -> str:
 def meldingen_voor(contract: dict, op: date | None = None) -> list[tuple[str, str]]:
     """Wat er vandaag over dit contract te melden is: [(sleutel, tekst)].
 
-    De sleutel (bijv. "opzeg:2027-01-01") onthouden we na het versturen, zodat dezelfde
+    De sleutel (bijv. "opzeg:2027-01-01") onthouden we na het versturen (melding.py), zodat dezelfde
     melding maar één keer komt. Een gemiste ochtend (server stuk) halen we zo ook nog in.
     """
     op = op or vandaag()
     # Beëindigd, of al opgezegd per een latere datum: dan valt er niets meer te melden
     if contract.get("archivedAt") is not None:
         return []
-    gehad = set(contract.get("notified") or [])
     uit = []
 
     deadline = opzeggen_voor(contract, op)
     einde = volgende_einde(contract, op)
     if deadline and deadline - relativedelta(days=VOORAF) <= op <= deadline:
         sleutel = f"opzeg:{deadline.isoformat()}"
-        if sleutel not in gehad:
-            uit.append((sleutel, f"opzeggen vóór {kort(deadline)}" if deadline > op else "vandaag laatste dag om op te zeggen"))
+        uit.append((sleutel, f"opzeggen vóór {kort(deadline)}" if deadline > op else "vandaag laatste dag om op te zeggen"))
 
     if einde and einde <= op <= einde + relativedelta(days=3):
         sleutel = f"einde:{einde.isoformat()}"
-        if sleutel not in gehad:
-            if contract.get("renewal") == "renews":
-                uit.append((sleutel, "wordt vandaag verlengd"))
-            else:
-                uit.append((sleutel, "loopt vandaag af" if einde == op else f"is op {kort(einde)} afgelopen"))
+        if contract.get("renewal") == "renews":
+            uit.append((sleutel, "wordt vandaag verlengd"))
+        else:
+            uit.append((sleutel, "loopt vandaag af" if einde == op else f"is op {kort(einde)} afgelopen"))
     return uit

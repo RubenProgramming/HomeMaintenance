@@ -16,11 +16,9 @@ from modules import MODULES
 MAP = Path(__file__).parent.parent / "modules"
 
 # Modules die nog in de verzameling van een ander kijken: (wie, van wie). Dit wordt minder als
-# Aangifte en Standen verbouwd zijn (stap 5 en 6). Er komt niets bij: vraag het aan de andere module.
+# Standen verbouwd zijn (stap 6). Er komt niets bij: vraag het aan de andere module.
 NOG_TOEGESTAAN = {
     ("vermogen", "aangifte"), ("vermogen", "lasten"),
-    ("inkomen", "aangifte"),
-    ("aangifte", "lasten"), ("aangifte", "inkomen"),
     ("lasten", "vermogen"),
 }
 

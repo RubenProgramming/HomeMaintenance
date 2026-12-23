@@ -2,6 +2,7 @@
 from kern.labels import maak_router
 from kern.module import Module
 from modules.lasten import route
+from modules.lasten.aangifte import CONTRACT
 from modules.lasten.gegevens import (
     SCHEMAS,
     beginwaarden,
@@ -28,6 +29,7 @@ MODULE = Module(
     klaarzetten=klaarzetten,
     beginwaarden=beginwaarden,
     uit_elkaar=uit_elkaar,
+    bronnen=(CONTRACT,),
     melding=melding,
     leesfuncties=LEESFUNCTIES,
 )

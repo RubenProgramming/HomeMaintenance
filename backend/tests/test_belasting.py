@@ -6,12 +6,10 @@ import pytest
 from bson import ObjectId
 from conftest import dag, met_document
 
+from modules.aangifte.bronnen import haal_op, met_verwachting
+from modules.aangifte.gegevens import bron
+from modules.aangifte.melding import herinnering
 from modules.aangifte.regels import (
-    herinnering,
-    koppel_banen,
-    koppel_bedrijven,
-    koppel_contracten,
-    met_verwachting,
     schuif_door,
     zet_klaar,
     zzp_status,
@@ -96,7 +94,7 @@ def test_zet_klaar_neemt_vaste_gegevens_mee_en_niet_de_cijfers(db):
 
     assert zet_klaar(2026, 2026) == 1
     nieuw = db.tax_items.find_one({"year": 2026})
-    assert nieuw["sourceId"] == bron
+    assert nieuw["previousId"] == bron
     assert (nieuw["title"], nieuw["counterparty"], nieuw["notes"], nieuw["asset"]) == ("Spaarrekening", "Bank", "n", "bank")
     assert nieuw["recurring"] is True
     assert (nieuw["amount"], nieuw["date"], nieuw["status"]) == (None, None, "expected")
@@ -110,7 +108,7 @@ def test_zet_klaar_slaat_jaren_niet_over(db):
     assert sorted(p["year"] for p in db.tax_items.find()) == [2024, 2025, 2026]
     # 2026 komt van 2025, niet rechtstreeks van 2024
     p25 = db.tax_items.find_one({"year": 2025})
-    assert db.tax_items.find_one({"year": 2026})["sourceId"] == p25["_id"]
+    assert db.tax_items.find_one({"year": 2026})["previousId"] == p25["_id"]
 
 
 def test_zet_klaar_twee_keer_geeft_geen_dubbele(db):
@@ -143,7 +141,7 @@ def test_zet_klaar_onderneming_vaste_gegevens(db):
 def rekening(db, eind=None, begin_erna=None):
     bron = db.tax_items.insert_one({"year": 2025, "kind": "bank", "recurring": True,
                                     "box3": {"accountNumber": "NL01", "endValue": eind}}).inserted_id
-    erna = db.tax_items.insert_one({"year": 2026, "kind": "bank", "sourceId": bron, "amount": begin_erna,
+    erna = db.tax_items.insert_one({"year": 2026, "kind": "bank", "previousId": bron, "amount": begin_erna,
                                     "box3": {"accountNumber": "NL01"}}).inserted_id
     return bron, erna
 
@@ -169,7 +167,7 @@ def test_schuif_door_overschrijft_niets_wat_al_ingevuld_is(db):
 
 def test_schuif_door_alleen_bezit_en_schulden(db):
     bron = db.tax_items.insert_one({"year": 2025, "kind": "home", "box3": {"endValue": 5}}).inserted_id
-    erna = db.tax_items.insert_one({"year": 2026, "kind": "home", "sourceId": bron, "amount": None}).inserted_id
+    erna = db.tax_items.insert_one({"year": 2026, "kind": "home", "previousId": bron, "amount": None}).inserted_id
     schuif_door(2025)
     assert db.tax_items.find_one({"_id": erna})["amount"] is None
 
@@ -187,8 +185,8 @@ def gift_contract(db, **velden):
 
 def test_koppel_contracten_maakt_post_met_jaarbedrag(db):
     cid = gift_contract(db, archivedAt=dag(2026, 7, 1))
-    koppel_contracten(2026, 2026)
-    post = db.tax_items.find_one({"year": 2026, "contractId": cid})
+    haal_op(2026, 2026)
+    post = db.tax_items.find_one({"year": 2026, **bron("contract", cid)})
     assert post["amount"] == post["calculatedAmount"] == 6000  # januari t/m juni
     assert (post["kind"], post["title"], post["counterparty"], post["linked"]) == ("gift", "Goed doel", "Stichting", True)
     assert post["gift"] == {"anbi": True, "rsin": "123456789"} and post["periodic"] is True
@@ -197,19 +195,19 @@ def test_koppel_contracten_maakt_post_met_jaarbedrag(db):
 
 def test_koppel_contracten_bedrag_volgt_het_contract(db):
     cid = gift_contract(db)
-    koppel_contracten(2026, 2026)
+    haal_op(2026, 2026)
     db.contracts.update_one({"_id": cid}, {"$push": {"prices": {"amount": 2000, "per": "month", "since": dag(2026, 7, 1)}}})
-    koppel_contracten(2026, 2026)
-    assert db.tax_items.find_one({"contractId": cid})["amount"] == 6 * 1000 + 6 * 2000
-    assert db.tax_items.count_documents({"contractId": cid}) == 1
+    haal_op(2026, 2026)
+    assert db.tax_items.find_one(bron("contract", cid))["amount"] == 6 * 1000 + 6 * 2000
+    assert db.tax_items.count_documents(bron("contract", cid)) == 1
 
 
 def test_koppel_contracten_bedrag_van_jaaropgave_gaat_voor(db):
     cid = gift_contract(db)
-    koppel_contracten(2026, 2026)
-    db.tax_items.update_one({"contractId": cid}, {"$set": {"amount": 11_500, "amountOverride": True, "title": "Eigen titel"}})
-    koppel_contracten(2026, 2026)
-    post = db.tax_items.find_one({"contractId": cid})
+    haal_op(2026, 2026)
+    db.tax_items.update_one(bron("contract", cid), {"$set": {"amount": 11_500, "amountOverride": True, "title": "Eigen titel"}})
+    haal_op(2026, 2026)
+    post = db.tax_items.find_one(bron("contract", cid))
     assert post["amount"] == 11_500
     assert post["calculatedAmount"] == 12_000
     assert post["title"] == "Eigen titel"  # titel is van jou
@@ -217,45 +215,45 @@ def test_koppel_contracten_bedrag_van_jaaropgave_gaat_voor(db):
 
 def test_koppel_contracten_post_verdwijnt_als_contract_niet_meer_meetelt(db):
     cid = gift_contract(db)
-    koppel_contracten(2026, 2026)
+    haal_op(2026, 2026)
     db.contracts.update_one({"_id": cid}, {"$set": {"taxKind": None}})
-    koppel_contracten(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
 
 
 def test_koppel_contracten_post_met_documenten_blijft_staan(db):
     cid = gift_contract(db)
-    koppel_contracten(2026, 2026)
-    met_document(db, db.tax_items.find_one({"contractId": cid})["_id"])
+    haal_op(2026, 2026)
+    met_document(db, db.tax_items.find_one(bron("contract", cid))["_id"])
     db.contracts.update_one({"_id": cid}, {"$set": {"taxKind": None}})
-    koppel_contracten(2026, 2026)
-    post = db.tax_items.find_one({"contractId": cid})
+    haal_op(2026, 2026)
+    post = db.tax_items.find_one(bron("contract", cid))
     assert post["linked"] is False and post["amount"] == 12_000
     # weer aanzetten: dezelfde post
     db.contracts.update_one({"_id": cid}, {"$set": {"taxKind": "gift"}})
-    koppel_contracten(2026, 2026)
-    assert db.tax_items.count_documents({"contractId": cid}) == 1
-    assert db.tax_items.find_one({"contractId": cid})["linked"] is True
+    haal_op(2026, 2026)
+    assert db.tax_items.count_documents(bron("contract", cid)) == 1
+    assert db.tax_items.find_one(bron("contract", cid))["linked"] is True
 
 
 def test_koppel_contracten_niet_als_het_dat_jaar_niets_kostte(db):
     gift_contract(db, startDate=dag(2027, 1, 1), prices=[{"amount": 1000, "per": "month", "since": dag(2027, 1, 1)}])
     gift_contract(db, archivedAt=dag(2026, 1, 1))
-    koppel_contracten(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
 
 
 def test_koppel_contracten_niet_voor_een_toekomstig_jaar(db):
     gift_contract(db)
-    koppel_contracten(2027, 2026)
+    haal_op(2027, 2026)
     assert db.tax_items.count_documents({}) == 0
 
 
 def test_koppel_contracten_andere_soort_zonder_giftgegevens(db):
     cid = db.contracts.insert_one({"name": "Zorgverzekering", "taxKind": "care",
                                    "prices": [{"amount": 15_000, "per": "month", "since": dag(2025, 1, 1)}]}).inserted_id
-    koppel_contracten(2026, 2026)
-    post = db.tax_items.find_one({"contractId": cid})
+    haal_op(2026, 2026)
+    post = db.tax_items.find_one(bron("contract", cid))
     assert post["kind"] == "care" and post["amount"] == 180_000
     assert post["periodic"] is False and "gift" not in post
 
@@ -270,10 +268,10 @@ def _baan(db, werkgever="Voorbeeld BV", **velden):
 
 def test_loondienst_zet_jaaropgave_klaar_met_verwacht_loon(db):
     baan = _baan(db)
-    koppel_banen(2026, 2026)
-    koppel_banen(2026, 2026)
-    post, = met_verwachting(list(db.tax_items.find()))
-    assert (post["jobId"], post["counterparty"], post["status"]) == (baan, "Voorbeeld BV", "expected")
+    haal_op(2026, 2026)
+    haal_op(2026, 2026)
+    post, = met_verwachting(list(db.tax_items.find()), 2026)
+    assert (post["source"]["id"], post["counterparty"], post["status"]) == (baan, "Voorbeeld BV", "expected")
     assert post["expectedAmount"] == 3_600_000 + 288_000 - 120_000
 
 
@@ -282,17 +280,17 @@ def test_loondienst_neemt_bestaande_post_over(db):
         "year": 2026, "kind": "income", "title": "Jaaropgave Voorbeeld BV", "recurring": True, "amount": 5,
     }).inserted_id
     baan = _baan(db)
-    koppel_banen(2026, 2026)
+    haal_op(2026, 2026)
     post, = db.tax_items.find()
-    assert (post["_id"], post["jobId"], post["amount"], post["recurring"]) == (bestaand, baan, 5, False)
+    assert (post["_id"], post["source"]["id"], post["amount"], post["recurring"]) == (bestaand, baan, 5, False)
 
 
 def test_geen_jaaropgave_na_uit_dienst_of_verwijderen(db):
     baan = _baan(db, until=dag(2025, 12, 31), holidayMonth=None)
-    koppel_banen(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
     db.jobs.update_one({"_id": baan}, {"$set": {"taxSkip": [2025]}})
-    koppel_banen(2025, 2026)
+    haal_op(2025, 2026)
     assert db.tax_items.count_documents({}) == 0
 
 
@@ -316,31 +314,31 @@ def _zzp_post(db, **velden):
 def test_onderneming_telt_bedragen_op_en_volgt_ze(db):
     bid = _bedrijf(db, _boeking("revenue", 50_000, dag(2026, 3, 1)), _boeking("cost", 12_000, dag(2026, 4, 1)),
                    _boeking("revenue", 99_000, dag(2025, 12, 31)))
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     db.businesses.update_one({"_id": bid}, {"$push": {"entries": _boeking("revenue", 10_000, dag(2026, 5, 1))}})
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     post, = db.tax_items.find()
-    assert (post["businessId"], post["counterparty"], post["amount"], post["status"]) == (bid, "Klusbedrijf", 48_000, "expected")
+    assert (post["source"]["id"], post["counterparty"], post["amount"], post["status"]) == (bid, "Klusbedrijf", 48_000, "expected")
     assert post["business"] == {"revenue": 60_000, "costs": 12_000, "form": "other", "kvk": "123", "kor": True, "received": []}
 
 
 def test_onderneming_zonder_bedragen_geen_post(db):
     bid = _bedrijf(db)
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
     db.businesses.update_one({"_id": bid}, {"$set": {"entries": [_boeking("revenue", 1, dag(2026, 1, 1))]}})
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 1
     db.businesses.update_one({"_id": bid}, {"$set": {"entries": []}})
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
 
 
 def test_onderneming_neemt_bestaande_post_over_met_eigen_cijfers(db):
     pid = _zzp_post(db, amount=70_000, business={"revenue": 80_000, "costs": 10_000, "received": ["results"]})
     _bedrijf(db, _boeking("revenue", 50_000, dag(2026, 3, 1)))
-    koppel_bedrijven(2026, 2026)
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
+    haal_op(2026, 2026)
     post, = db.tax_items.find()
     assert (post["_id"], post["title"], post["amount"], post["amountOverride"], post["recurring"]) == (pid, "Mijn ZZP", 70_000, True, False)
     assert post["calculatedBusiness"] == {"revenue": 50_000, "costs": 0}
@@ -350,7 +348,7 @@ def test_onderneming_neemt_bestaande_post_over_met_eigen_cijfers(db):
 def test_onderneming_vult_een_lege_bestaande_post(db):
     pid = _zzp_post(db)
     _bedrijf(db, _boeking("revenue", 50_000, dag(2026, 3, 1)))
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     post, = db.tax_items.find()
     assert (post["_id"], post["amount"], post["amountOverride"]) == (pid, 50_000, False)
 
@@ -359,20 +357,20 @@ def test_twee_ondernemingen_koppelen_alleen_op_naam(db):
     pid = _zzp_post(db, counterparty="Studio Twee")
     _bedrijf(db, _boeking("revenue", 1000, dag(2026, 1, 1)))
     twee = _bedrijf(db, _boeking("revenue", 2000, dag(2026, 1, 1)), naam="Studio Twee")
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 2
-    assert db.tax_items.find_one({"businessId": twee})["_id"] == pid
+    assert db.tax_items.find_one(bron("business", twee))["_id"] == pid
 
 
 def test_onderneming_verwijderde_post_blijft_weg(db):
     _bedrijf(db, _boeking("revenue", 1000, dag(2026, 1, 1)), taxSkip=[2026])
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.count_documents({}) == 0
 
 
 def test_onderneming_binnen_als_alle_stukken_er_zijn(db):
     _bedrijf(db, _boeking("revenue", 1000, dag(2026, 1, 1)))
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     db.tax_items.update_one({}, {"$set": {"business.received": ["results"]}})
-    koppel_bedrijven(2026, 2026)
+    haal_op(2026, 2026)
     assert db.tax_items.find_one()["status"] == "received"

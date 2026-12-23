@@ -59,13 +59,19 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
   een bestand bekend is staat in `files`, nooit in het contract of apparaat zelf.
 - **Keuzelijsten staan in `labels`** (`backend/kern/labels.py`): `lijst_van("room")` is één lijst. Bewaar het
   `_id` van een label, niet de naam; `label_id` en `namen_van` zetten het om voor de app.
+- **Hoort er elk jaar iets van je module bij Aangifte?** Geef dan in `module.py` een `Bron` op (`bronnen`). Die
+  zegt welke posten er voor een jaar zijn (`Post`, zie `backend/kern/module.py` en `modules/lasten/aangifte.py`);
+  Aangifte zet ze klaar en houdt ze bij. In de post staat waar hij van is: `source {type, id}`.
+- **Een melding die maar één keer mag komen** heeft een sleutel (`Melding.sleutels`). Kijk met `al_verstuurd()`
+  (`backend/kern/verstuurd.py`) wat er al geweest is. De kern onthoudt de rest in `notifications`.
 - **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
   geldt dat voor `ui`, `hooks`, `utils` en `api.js`. Wat twee modules nodig hebben, gaat naar de kern.
 - **Een omzetting draait precies één keer.** Verandert de vorm van bestaande gegevens, zet dan een functie
   in `OMZETTINGEN`. De naam ervan komt in de verzameling `meta`, dus verander die naam later niet. Kan het ook veilig vaker, zet het
   dan in `klaarzetten` of `beginwaarden`: dan komt ook mee wat de vorige versie tijdens een update nog bewaart,
   en is een oude back-up terug te zetten. Zo gaan de oude velden voor bestanden (`document`, `documents`, `manual`,
-  `files`, `attachments`) en namen (`locations`, `category`) over. Ze staan er nog, maar niets leest ze meer. Alleen
+  `files`, `attachments`), namen (`locations`, `category`), verstuurde meldingen (`notified`) en de herkomst van een
+  post (`contractId`, `jobId`, `businessId`, `accountId`, `sourceId`) over. Ze staan er nog, maar niets leest ze meer. Alleen
   `location` en `documents` krijgen nog een waarde, omdat het oude schema ze verplicht. Ze mogen weg als deze versie een tijd goed draait.
 - **Adressen in de app blijven werken.** Verhuist een pagina, zet het oude adres dan bij `verhuisd`.
 - **In `frontend/src/modules` geen twee bestanden waarvan de naam alleen in hoofdletters verschilt**

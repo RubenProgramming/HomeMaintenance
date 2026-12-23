@@ -12,21 +12,16 @@ from kern.bestanden import lees_upload
 from kern.claude import lees_pdf
 from kern.datum import vandaag
 from kern.helpers import find_or_404, parse_object_id
-from modules.aangifte.gegevens import met_documenten, stukken, tax_items_col
+from modules.aangifte.bronnen import haal_op, met_verwachting, post_verwijderd
+from modules.aangifte.gegevens import bron_id, met_documenten, stukken, tax_items_col
 from modules.aangifte.modellen import TaxItem, TaxItemUpdate, TaxItemWrite
 from modules.aangifte.regels import (
-    koppel_banen,
-    koppel_bedrijven,
-    koppel_contracten,
-    met_verwachting,
     schuif_door,
     zet_klaar,
     zzp_status,
     zzp_winst,
 )
 from modules.aangifte.stukken import lees_stuk
-from modules.inkomen.gegevens import businesses_col, jobs_col
-from modules.lasten.gegevens import contracts_col
 from modules.vermogen.regels import koppel_posten, post_gewijzigd
 
 router = APIRouter(tags=["Belasting"])
@@ -54,17 +49,15 @@ def belastingjaren():
 @router.get("/tax/items", response_model=list[TaxItem])
 def posten(year: int):
     zet_klaar(year, vandaag().year)
-    koppel_contracten(year, vandaag().year)
-    koppel_banen(year, vandaag().year)
-    koppel_bedrijven(year, vandaag().year)
+    haal_op(year, vandaag().year)
     schuif_door(year)
-    return met_documenten(met_verwachting(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)]))))
+    return met_documenten(met_verwachting(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])), year))
 
 
 @router.post("/tax/items", response_model=TaxItem, status_code=201)
 def post_toevoegen(post: TaxItemWrite):
     doc = post.model_dump()
-    doc.update({"documents": [], "sourceId": None})
+    doc.update({"documents": [], "previousId": None, "source": None})
     if (winst := zzp_winst(doc)) is not None:
         doc["amount"] = winst
     if status := zzp_status(doc):
@@ -92,7 +85,7 @@ def post_wijzigen(item_id: str, wijziging: TaxItemUpdate):
         if velden["amount"] is None:
             velden["amount"] = berekend
         velden["amountOverride"] = velden["amount"] != berekend
-    if huidig.get("businessId") and velden.get("business"):
+    if bron_id(huidig, "business") and velden.get("business"):
         # Van je onderneming bij Inkomen: eigen cijfers gaan voor; leeg = weer wat er is opgeteld
         berekend = huidig.get("calculatedBusiness") or {"revenue": None, "costs": None}
         for veld, bedrag in berekend.items():
@@ -115,17 +108,9 @@ def post_verwijderen(item_id: str):
     meer terug (anders zet de backend hem meteen opnieuw klaar). Alleen dit jaar overslaan: status skipped."""
     oid = parse_object_id(item_id, "id")
     huidig = _post(oid)
-    if huidig.get("sourceId"):
-        tax_items_col.update_one({"_id": huidig["sourceId"]}, {"$set": {"recurring": False}})
-    if huidig.get("linked"):
-        # Uit Vaste lasten: anders komt hij meteen terug. Het contract telt dan niet meer mee.
-        contracts_col.update_one({"_id": huidig["contractId"]}, {"$set": {"taxKind": None}})
-    if huidig.get("jobId"):
-        # Van je loondienst: alleen dit jaar niet
-        jobs_col.update_one({"_id": huidig["jobId"]}, {"$addToSet": {"taxSkip": huidig["year"]}})
-    if huidig.get("businessId"):
-        # Van je eigen onderneming: ook alleen dit jaar niet
-        businesses_col.update_one({"_id": huidig["businessId"]}, {"$addToSet": {"taxSkip": huidig["year"]}})
+    if huidig.get("previousId"):
+        tax_items_col.update_one({"_id": huidig["previousId"]}, {"$set": {"recurring": False}})
+    post_verwijderd(huidig)
     tax_items_col.delete_one({"_id": oid})
     stukken.alles_weg(oid)
 
@@ -216,9 +201,7 @@ def jaar_downloaden(year: int):
     """Alle documenten van een belastingjaar: per soort een map, plus overzicht.csv
     (opent in Excel) met elke post, het bedrag en welke bestanden erbij horen."""
     zet_klaar(year, vandaag().year)
-    koppel_contracten(year, vandaag().year)
-    koppel_banen(year, vandaag().year)
-    koppel_bedrijven(year, vandaag().year)
+    haal_op(year, vandaag().year)
     schuif_door(year)
     posten = met_documenten(list(tax_items_col.find({"year": year}).sort([("kind", 1), ("title", 1)])))
 

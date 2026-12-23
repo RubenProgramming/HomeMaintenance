@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import HTTPException
 
-from kern.backup import GEMENGD, HUIS_OPSLAG
+from kern.backup import GEMENGD, HUIS_OPSLAG, KERN_EIGEN
 from kern.database import NAAM_COLLATIE, db, huishoudens_col, leden_col
 from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
 from kern.labels import vervang
@@ -25,7 +25,7 @@ def _modules():
 
 
 def _persoonlijk() -> list[str]:
-    return [naam for m in _modules() for naam in m.persoonlijk] + ["push_abonnementen"]
+    return [naam for m in _modules() for naam in m.persoonlijk] + list(KERN_EIGEN)
 
 
 def _van_huis() -> list[str]:
