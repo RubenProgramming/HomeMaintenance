@@ -8,18 +8,6 @@ from kern.modellen import MAX_CENTEN
 Bedrag = Field(default=None, ge=0, le=MAX_CENTEN)
 
 
-class SituatieWrite(BaseModel):
-    """Alles wat je zelf invult. Leeg = wat er al in de app staat, of nog niet bekend."""
-    model_config = ConfigDict(extra="forbid")
-    partner: bool | None = None
-    income: int | None = Bedrag
-    partnerIncome: int | None = Bedrag
-    assets: int | None = Bedrag
-    partnerAssets: int | None = Bedrag
-    owner: bool | None = None
-    rent: int | None = Bedrag
-
-
 class StatusWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: Literal["done", "dismissed"] | None = None  # None = nog niets mee gedaan
@@ -27,14 +15,13 @@ class StatusWrite(BaseModel):
 
 
 class Veld(BaseModel):
-    """value telt mee. entered = zelf ingevuld, known = wat er in de app staat."""
+    """Waar we mee rekenen. note = waar het vandaan komt."""
     value: int | bool | None
-    entered: int | bool | None = None
-    known: int | bool | None = None
     note: str | None = None
 
 
 class SituatieUit(BaseModel):
+    """Uit Inkomen, Vermogen en Mijn situatie; hier kun je het niet wijzigen."""
     partner: bool | None
     income: Veld
     partnerIncome: Veld

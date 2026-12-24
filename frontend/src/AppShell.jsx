@@ -96,7 +96,7 @@ function AppShell() {
                     {label}
                   </Link>
                 ))}
-                <Link to="/instellingen" state={{ van: pathname }} replace={pathname === '/instellingen'} className="balk__item" aria-current={pathname === '/instellingen' ? 'page' : undefined} aria-label="Instellingen" title="Instellingen">
+                <Link to="/instellingen" state={{ van: pathname }} replace={pathname === '/instellingen'} className="balk__item" aria-current={pathname.startsWith('/instellingen') ? 'page' : undefined} aria-label="Instellingen" title="Instellingen">
                   <Cog6ToothIcon aria-hidden />
                 </Link>
               </nav>

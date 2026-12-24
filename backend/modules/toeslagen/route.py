@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from modules.toeslagen.gegevens import zet
-from modules.toeslagen.modellen import SituatieWrite, StatusWrite, ToeslagenJaar
+from modules.toeslagen.modellen import StatusWrite, ToeslagenJaar
 from modules.toeslagen.overzicht import (
     SOORTEN,
     jaren,
@@ -24,18 +23,6 @@ def _bekend(year: int) -> None:
 def toeslagen(year: int | None = Query(default=None, ge=2000, le=2100)):
     """Zonder jaar: dit jaar."""
     return overzicht(standaard_jaar() if year is None else year)
-
-
-@router.put("/benefits/{year}", response_model=ToeslagenJaar)
-def situatie_wijzigen(year: int, situatie: SituatieWrite):
-    _bekend(year)
-    velden = situatie.model_dump()
-    if not velden["partner"]:
-        velden.update({"partnerIncome": None, "partnerAssets": None})
-    if velden["owner"]:
-        velden["rent"] = None
-    zet(year, velden)
-    return overzicht(year)
 
 
 @router.put("/benefits/{year}/{kind}", response_model=ToeslagenJaar)

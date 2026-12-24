@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArchiveBoxIcon, BanknotesIcon, BellIcon, CakeIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, UsersIcon } from '@heroicons/react/20/solid'
+import { ArchiveBoxIcon, BanknotesIcon, BellIcon, ComputerDesktopIcon, MapPinIcon, MoonIcon, SunIcon, SwatchIcon, TagIcon, UserIcon, UsersIcon } from '@heroicons/react/20/solid'
 import { useMelding } from '../hooks/useMelding'
 import { AppContext } from '../ui/appContext'
 import { ThemaContext } from '../ui/themaContext'
@@ -8,9 +8,9 @@ import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
 import PushInstelling from '../ui/PushInstelling'
 import HuishoudenInstelling from '../ui/HuishoudenInstelling'
-import Personen from '../ui/Personen'
 import BackupInstelling from '../ui/BackupInstelling'
 import Melding from '../ui/Melding'
+import Rij from '../ui/Rij'
 import './Instellingen.css'
 
 const THEMAS = [
@@ -22,7 +22,7 @@ const THEMAS = [
 // Kwam je van een beginpagina, dan staat die naam bij terug
 const NAMEN = { '/': 'Mijn huis', '/financien': 'Mijn financiën' }
 
-// Instellingen: thema, huishouden, meldingen, de lijsten met ruimtes en categorieën, en de back-up.
+// Instellingen: Mijn situatie, thema, huishouden, meldingen, de lijsten met ruimtes en categorieën, en de back-up.
 // Hernoemen past de apparaten mee aan; verwijderen verplaatst ze eerst.
 function Instellingen() {
   const { thema, setThema } = useContext(ThemaContext)
@@ -34,6 +34,16 @@ function Instellingen() {
   return (
     <>
       <Kop titel="Instellingen" terug={[van, NAMEN[van] ?? 'Terug']} />
+
+      <section className="instelling" aria-labelledby="kop-situatie">
+        <div className="instelling__uitleg">
+          <h2 id="kop-situatie"><UserIcon aria-hidden />Over jou</h2>
+          <p>Je vult het één keer in. Onder andere Toeslagen rekent ermee.</p>
+        </div>
+        <div className="lijst">
+          <Rij titel="Mijn situatie" naar="/instellingen/situatie" meta="Partner, woning en gezin" />
+        </div>
+      </section>
 
       <section className="instelling" aria-labelledby="kop-weergave">
         <div className="instelling__uitleg">
@@ -63,14 +73,6 @@ function Instellingen() {
           <p>Samen gebruik je dezelfde apparaten en hetzelfde onderhoud. Je geld blijft van jezelf, tot je er iets van deelt.</p>
         </div>
         <HuishoudenInstelling toon={toon} />
-      </section>
-
-      <section className="instelling" aria-labelledby="kop-personen">
-        <div className="instelling__uitleg">
-          <h2 id="kop-personen"><CakeIcon aria-hidden />Gezin</h2>
-          <p>Wie er in huis wonen, en hun geboortedatum. Je vult het één keer in, onder andere voor Toeslagen.</p>
-        </div>
-        <Personen toon={toon} />
       </section>
 
       <section className="instelling" aria-labelledby="kop-meldingen">

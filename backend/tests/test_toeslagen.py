@@ -112,6 +112,12 @@ def ik(client, persoon, geboren="1990-06-01T00:00:00Z") -> None:
     assert client.put(f"/people/{persoon}", json={"name": "x", "kind": "adult", "birthDate": geboren}).status_code == 200
 
 
+def zet(client, **situatie) -> dict:
+    antwoord = client.patch("/situation", json=situatie)
+    assert antwoord.status_code == 200, antwoord.text
+    return antwoord.json()
+
+
 def test_gegevens_komen_uit_de_andere_modules(app):
     wordt, _, _ = app
     client = wordt(ANNA)
@@ -122,29 +128,57 @@ def test_gegevens_komen_uit_de_andere_modules(app):
     assert (situatie["income"]["value"], situatie["assets"]["value"], situatie["rent"]["value"], situatie["owner"]["value"]) == (3_000_000, 500_000, 75_000, False)
     assert soorten(client.get("/benefits?year=2026"))["zorgtoeslag"]["missing"] == ["birthDate", "partner"]
     ik(client, ANNA)
-    uit = client.put("/benefits/2026", json={"partner": False})
+    zet(client, relation="single")
+    uit = client.get("/benefits?year=2026")
     zorg = soorten(uit)["zorgtoeslag"]
     assert (zorg["outcome"], zorg["monthly"], zorg["checkedAt"][:10]) == ("yes", 12_600, "2026-12-23")
     assert uit.json()["monthly"] == zorg["monthly"] + soorten(uit)["huurtoeslag"]["monthly"]
-    # Wat je zelf invult gaat voor; leeg maken = weer uit de app
-    assert client.put("/benefits/2026", json={"partner": False, "income": 5_000_000}).json()["situation"]["income"]["value"] == 5_000_000
-    assert client.put("/benefits/2026", json={"partner": False}).json()["situation"]["income"]["value"] == 3_000_000
+    # Hier vul je niets in: dat kan alleen op de plek zelf
+    assert client.put("/benefits/2026", json={"income": 1}).status_code in (404, 405)
+
+
+def test_vermogen_zonder_stand_op_1_januari(app):
+    """Eén rekening zonder die stand maakt het vermogen niet leeg."""
+    wordt, _, _ = app
+    client = wordt(ANNA)
+
+    def rekening(naam, soort, *standen):
+        antwoord = client.post("/accounts", json={"name": naam, "type": soort, "balances": [{"date": f"{d}T00:00:00Z", "amount": b} for d, b in standen]})
+        assert antwoord.status_code == 201, antwoord.text
+
+    vermogen = lambda: client.get("/benefits?year=2026").json()["situation"]["assets"]
+    rekening("Leeg", "payment")
+    assert vermogen()["value"] is None
+    rekening("Sparen", "savings", ("2026-01-01", 500_000))
+    rekening("Beleggen", "investment", ("2026-05-01", 200_000), ("2026-06-01", 900_000))
+    rekening("Lening", "debt", ("2026-03-01", 100_000))
+    assert vermogen()["value"] == 600_000
+    assert "Van Beleggen en Lening is die stand niet bekend" in vermogen()["note"]
+    assert "Van Leeg is geen stand bekend" in vermogen()["note"]
+
+
+def werk(client, salaris) -> str:
+    return client.post("/jobs", json={"employer": "Werk", "term": {"since": "2025-01-01T00:00:00Z", "salary": salaris, "holidayPct": 0}}).json()["_id"]
 
 
 def test_wat_je_ermee_deed(app):
     wordt, db, _ = app
     client = wordt(ANNA)
     ik(client, ANNA)
-    basis = {"partner": False, "assets": 0, "owner": True}
-    client.put("/benefits/2027", json={**basis, "income": 3_500_000})
+    zet(client, relation="single", home="own")
+    client.post("/accounts", json={"name": "Betalen", "type": "payment", "balances": [{"date": "2026-01-01T00:00:00Z", "amount": 0}]})
+    baan = werk(client, 300_000)
     klaar = client.put("/benefits/2027/zorgtoeslag", json={"status": "done"})
-    assert (klaar.json()["monthly"], klaar.json()["openMonthly"], soorten(klaar)["zorgtoeslag"]["change"]) == (9_300, 0, None)
+    toen = klaar.json()["monthly"]
+    assert (toen > 0, klaar.json()["openMonthly"], soorten(klaar)["zorgtoeslag"]["change"]) == (True, 0, None)
     advies = db["insights"].find_one({})
     assert (advies["outcome"]["monthly"], advies["inputs"]["income"], advies["ruleIds"]) == (
-        9_300, 3_500_000, [db["rules"].find_one({"topic": "zorgtoeslag", "validFrom": dag(2027, 1, 1)})["_id"]])
-    anders = soorten(client.put("/benefits/2027", json={**basis, "income": 4_000_000}))["zorgtoeslag"]
-    assert "€ 93" in anders["change"] and "€ 36" in anders["change"]
-    te_veel = soorten(client.put("/benefits/2027/zorgtoeslag", json={"status": "done", "received": 9_300}))["zorgtoeslag"]
+        toen, 3_600_000, [db["rules"].find_one({"topic": "zorgtoeslag", "validFrom": dag(2027, 1, 1)})["_id"]])
+    assert client.delete(f"/jobs/{baan}").status_code == 204
+    werk(client, 340_000)
+    anders = soorten(client.get("/benefits?year=2027"))["zorgtoeslag"]
+    assert anders["monthly"] < toen and f"€ {toen // 100}" in anders["change"]
+    te_veel = soorten(client.put("/benefits/2027/zorgtoeslag", json={"status": "done", "received": toen}))["zorgtoeslag"]
     assert "terugbetalen" in te_veel["change"]
     weg = client.put("/benefits/2027/zorgtoeslag", json={"status": "dismissed"})
     assert weg.json()["monthly"] == 0 and soorten(weg)["zorgtoeslag"]["received"] is None
@@ -155,7 +189,7 @@ def test_wat_je_ermee_deed(app):
 def test_onbekend_jaar_of_soort(app):
     wordt, _, _ = app
     client = wordt(ANNA)
-    assert client.put("/benefits/2020", json={}).status_code == 404
+    assert client.put("/benefits/2020/zorgtoeslag", json={}).status_code == 404
     assert client.put("/benefits/2027/iets", json={}).status_code == 404
 
 
@@ -192,6 +226,6 @@ def test_verhuizen(app):
 
 def test_toeslagen_zijn_van_jezelf(app):
     wordt, db, _ = app
-    wordt(ANNA).put("/benefits/2027", json={"partner": True, "income": 777})
+    wordt(ANNA).put("/benefits/2027/zorgtoeslag", json={"status": "done", "received": 777})
     assert db["benefits"].find_one({})[EIGENAAR] == ANNA
-    assert wordt(CARLA).get("/benefits?year=2027").json()["situation"]["partner"] is None
+    assert soorten(wordt(CARLA).get("/benefits?year=2027"))["zorgtoeslag"]["received"] is None

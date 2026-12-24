@@ -3,7 +3,5 @@
 .toeslag__let-op { padding: var(--r-3); border-radius: var(--hoek); background: var(--kl-week); color: var(--kl-week-tekst); }
 .toeslag__bronnen { display: flex; flex-direction: column; gap: var(--r-2); margin: 0; padding-left: var(--r-5); }
 .toeslagen__uitleg { margin: var(--r-4) 0 0; color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
-.toeslagen__zij { display: flex; flex-direction: column; align-items: flex-start; }
-.toeslagen__zij > * { width: 100%; }
-.toeslagen__zij .btn { width: auto; }
-.toeslagen__zij .opbouw + .btn { margin-top: var(--r-3); }
+.toeslagen__zij .opbouw > div { padding: var(--r-2) 0; }
+.toeslagen__zij dt { flex-direction: column; align-items: flex-start; }

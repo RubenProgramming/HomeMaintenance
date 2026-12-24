@@ -2,7 +2,7 @@
 
 De app bestaat uit een **kern** en **modules**. De kern doet wat elke module nodig heeft: de database,
 bestanden, Claude, labels, meldingen, de back-up. Een module is één onderwerp: Mijn huis, Vaste lasten,
-Vermogen, Inkomen, Aangifte, Toeslagen. Alles van een module staat bij elkaar, in de backend en in de app onder
+Vermogen, Inkomen, Aangifte, Mijn situatie, Toeslagen. Alles van een module staat bij elkaar, in de backend en in de app onder
 dezelfde naam.
 
 ```
@@ -75,6 +75,9 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
 - **Wie er in huis wonen staat in `people`** (`backend/kern/personen.py`): naam, geboortedatum, kind of volwassene. Vraag
   het met `wie_er_zijn()` en laat het in de app invullen met `ui/Personen.jsx`, nooit nog een keer in je eigen module.
   Het is van het huishouden, dus zet er niets over geld bij.
+- **Wat iemand over zichzelf vertelt staat in Mijn situatie** (`modules/situatie`, bij Instellingen): partner, koop of huur.
+  Vraag het met `mijn_situatie()` en `heeft_toeslagpartner(jaar, mensen)`, en laat het niet nog een keer invullen in je eigen
+  module. Inkomen en vermogen horen daar niet: die komen uit Inkomen en Vermogen (`inkomen_in`, `box3_op_1_januari`).
 - **Bedragen van de overheid staan in `rules`**, per jaar en met de bron. Geef ze in `module.py` op als `jaarregels`
   (`backend/kern/jaarregels.py`, voorbeeld in `modules/toeslagen/bedragen.py`). Ze gelden voor iedereen. Bij het starten
   komen ze uit de code in de database, dus wijzig ze daar. Elk najaar komt er een jaar bij, met rekenvoorbeelden in de tests.

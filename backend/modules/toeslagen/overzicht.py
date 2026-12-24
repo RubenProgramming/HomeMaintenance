@@ -1,8 +1,7 @@
 """Toeslagen in één jaar: je situatie bij elkaar zoeken, uitrekenen, en in gewone taal zeggen waarom.
 
-Wat je zelf invulde gaat voor. De rest komt van de andere modules: loon en winst van Inkomen, vermogen van Vermogen,
-de huur van Vaste lasten, en wie er in huis zijn van de kern. Het inkomen en vermogen van een partner vragen we
-altijd: van een huisgenoot zie je alleen wat die deelt, en daar mag je niet van uitgaan.
+Hier vul je niets in. Loon en winst komen van Inkomen, vermogen van Vermogen, je partner en woning van Mijn situatie,
+en wie er in huis zijn van de kern.
 """
 from datetime import date, datetime, timezone
 
@@ -10,11 +9,11 @@ from kern import adviezen, jaarregels
 from kern.datum import als_dag, vandaag
 from kern.personen import wie_er_zijn
 from modules.inkomen.jaar import inkomen_in
-from modules.lasten.huur import huur_van_je_woning
+from modules.situatie.profiel import heeft_toeslagpartner, mijn_situatie
 from modules.toeslagen import regels
 from modules.toeslagen.gegevens import benefits_col, zet
 from modules.toeslagen.regels import Situatie, Uitkomst
-from modules.vermogen.op_datum import box3_op_1_januari, heeft_eigen_huis
+from modules.vermogen.op_datum import box3_op_1_januari
 
 MODULE = "toeslagen"
 # Hier rekent de Belastingdienst het precies uit
@@ -43,50 +42,53 @@ def standaard_jaar() -> int:
     return nu if nu in bekend or not bekend else bekend[0]
 
 
-def _veld(ingevuld, bekend=None, uitleg: str | None = None) -> dict:
-    return {"value": bekend if ingevuld is None else ingevuld, "entered": ingevuld, "known": bekend, "note": uitleg}
+def _veld(waarde, uitleg: str | None = None) -> dict:
+    return {"value": waarde, "note": uitleg}
 
 
-def _van_inkomen(jaar: int) -> tuple[int | None, str | None]:
+def _van_inkomen(jaar: int) -> dict:
     inkomen = inkomen_in(jaar)
     if not inkomen or not inkomen["total"]:
-        return None, None  # ook als er voor dit jaar nog niets staat: niets is iets anders dan nul
+        return _veld(None)  # ook als er voor dit jaar nog niets staat: niets is iets anders dan nul
     if inkomen["profit"] is None:
-        return inkomen["total"], "Je loon zonder je eigen pensioenpremie, zoals het bij Inkomen staat."
+        return _veld(inkomen["total"], "Je loon zonder je eigen pensioenpremie.")
     if jaar > vandaag().year:
-        return inkomen["total"], "Alleen je loon. Tel zelf de winst erbij die je dat jaar verwacht."
-    return inkomen["total"], "Je loon en je winst tot nu toe, zoals het bij Inkomen staat. Aftrekposten zijn er nog niet af."
+        return _veld(inkomen["total"], "Alleen je loon. De winst van dat jaar is nog niet bekend, dus je krijgt misschien minder.")
+    return _veld(inkomen["total"], "Je loon en je winst tot nu toe. Aftrekposten zijn er nog niet af.")
 
 
-def _van_vermogen(jaar: int) -> tuple[int | None, str | None]:
+def _van_vermogen(jaar: int) -> dict:
     op = box3_op_1_januari(jaar)
     if not op:
-        return None, None
+        return _veld(None)
+    uitleg = ["Je laatste standen, zonder je eigen huis en pensioen." if op["estimate"] else f"Op 1 januari {jaar}, zonder je eigen huis en pensioen."]
+    if op["later"]:
+        uitleg.append(f"Van {_en(op['later'])} is die stand niet bekend. Daar rekenen we met de eerste stand erna.")
     if op["missing"]:
-        return None, f"Bij Vermogen is de stand op 1 januari {jaar} niet bekend van {', '.join(op['missing'])}."
-    return op["total"], "Je laatste standen bij Vermogen, zonder je eigen huis en pensioen." if op["estimate"] else f"Je standen op 1 januari {jaar} bij Vermogen, zonder je eigen huis en pensioen."
+        uitleg.append(f"Van {_en(op['missing'])} is geen stand bekend. Dat telt dus nog niet mee.")
+    return _veld(op["total"], " ".join(uitleg))
 
 
-def _situatie(jaar: int, eigen: dict) -> tuple[dict, Situatie, list[str]]:
+def _en(delen: list[str]) -> str:
+    return f"{', '.join(delen[:-1])} en {delen[-1]}" if len(delen) > 1 else delen[0]
+
+
+def _situatie(jaar: int) -> tuple[dict, Situatie, list[str]]:
     """Voor de app, voor de berekening, en van welke kinderen de geboortedatum mist."""
-    huur = huur_van_je_woning()
-    koop = eigen.get("owner")
+    mijn, mensen = mijn_situatie(), wie_er_zijn()
     velden = {
-        "partner": eigen.get("partner"),
-        "income": _veld(eigen.get("income"), *_van_inkomen(jaar)),
-        "partnerIncome": _veld(eigen.get("partnerIncome")),
-        "assets": _veld(eigen.get("assets"), *_van_vermogen(jaar)),
-        "partnerAssets": _veld(eigen.get("partnerAssets")),
-        "owner": _veld(koop, True if heeft_eigen_huis() else False if huur or eigen.get("rent") else None),
-        "rent": _veld(eigen.get("rent"), huur, "Het contract Huur bij Vaste lasten. Zit er gas, water, licht of service bij, vul dan alleen de kale huur in." if huur else None),
+        "partner": heeft_toeslagpartner(jaar, mensen),
+        "income": _van_inkomen(jaar), "partnerIncome": _veld(mijn["partnerIncome"]),
+        "assets": _van_vermogen(jaar), "partnerAssets": _veld(mijn["partnerAssets"]),
+        "owner": _veld(None if mijn["home"] is None else mijn["home"] == "own"), "rent": _veld(mijn["rent"]),
     }
-    mensen = wie_er_zijn()
     ik = next((p for p in mensen if p["me"]), {})
     kinderen = [p for p in mensen if p["kind"] == "child"]
-    anderen = sum(p["kind"] == "adult" and not p["me"] for p in mensen)
+    # Woon je samen, dan is er nog een volwassene, ook als die niet bij wie er in huis wonen staat
+    anderen = max(sum(p["kind"] == "adult" and not p["me"] for p in mensen), mijn["relation"] in ("cohabiting", "married"))
     situatie = Situatie(
         jaar=jaar, geboren=als_dag(ik.get("birthDate")), partner=velden["partner"],
-        kinderen=tuple(als_dag(k["birthDate"]) for k in kinderen), andere_volwassenen=max(anderen - bool(velden["partner"]), 0),
+        kinderen=tuple(als_dag(k["birthDate"]) for k in kinderen), andere_volwassenen=anderen - bool(velden["partner"]),
         inkomen=velden["income"]["value"], inkomen_partner=velden["partnerIncome"]["value"],
         vermogen=velden["assets"]["value"], vermogen_partner=velden["partnerAssets"]["value"],
         koop=velden["owner"]["value"], huur=velden["rent"]["value"],
@@ -119,7 +121,7 @@ def _reden(soort: str, uit: Uitkomst, s: Situatie, w: dict, zonder_datum: list[s
             "childBirthDate": f"de geboortedatum van {' en '.join(n or 'je kind' for n in zonder_datum)}",
         }
         delen = [teksten[m] for m in uit.mist]
-        return "Om dit uit te rekenen missen we nog " + (f"{', '.join(delen[:-1])} en {delen[-1]}" if len(delen) > 1 else delen[0]) + "."
+        return "Om dit uit te rekenen missen we nog " + _en(delen) + "."
     return {
         "income": lambda: f"Je{' gezamenlijke' if samen else ''} inkomen is te hoog. In jouw situatie krijg je iets tot ongeveer {_euro(regels.inkomensgrens(soort, s, w))} per jaar{samen}.",
         "assets": lambda: f"Je hebt{samen} te veel vermogen. De grens is {_euro(w['maxAssets']['partner' if s.partner is not False else 'single'])} op 1 januari.",
@@ -173,7 +175,7 @@ def onderwerp(soort: str, jaar: int) -> str:
 
 def _reken_uit(jaar: int) -> tuple[dict, dict, dict, list[dict]]:
     eigen = benefits_col.find_one({"year": jaar}) or {}
-    velden, situatie, zonder_datum = _situatie(jaar, eigen)
+    velden, situatie, zonder_datum = _situatie(jaar)
     per_soort = jaarregels.van_jaar(jaar, BEREKEND)
     adviezen_nu = adviezen.van(MODULE)
     uit = []
