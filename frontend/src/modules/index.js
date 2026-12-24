@@ -2,6 +2,7 @@ import aangifte from './aangifte/module'
 import huis from './huis/module'
 import inkomen from './inkomen/module'
 import lasten from './lasten/module'
+import situatie from './situatie/module'
 import toeslagen from './toeslagen/module'
 import vermogen from './vermogen/module'
 
@@ -11,4 +12,4 @@ import vermogen from './vermogen/module'
 // - naam: de naam van de map, dezelfde als in backend/modules
 // - routes: { pad, Pagina, props }
 // - verhuisd: oud adres → nieuw adres, voor bladwijzers en eerdere pushmeldingen
-export const MODULES = [huis, inkomen, vermogen, lasten, aangifte, toeslagen]
+export const MODULES = [huis, inkomen, vermogen, lasten, aangifte, situatie, toeslagen]

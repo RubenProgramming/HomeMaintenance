@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { label, tegelTekst, totaalTekst } from './regels'
+import { label, tegelTekst, totaalTekst, waarInvullen } from './regels'
 
 const t = (rest) => ({ outcome: 'no', status: null, change: null, ...rest })
 
@@ -21,4 +21,9 @@ test('de tegel: nakijken gaat voor het bedrag', () => {
   const jaar = { benefits: [t({ outcome: 'yes', change: 'x' })], monthly: 20000, openMonthly: 0, year: 2027 }
   expect(tegelTekst(jaar).cijfer).toBe('Nakijken')
   expect(tegelTekst({ ...jaar, benefits: [t()], monthly: 0 }).cijfer).toBe('Geen')
+})
+
+test('elke plek waar nog iets mist staat er één keer', () => {
+  const missen = [t({ missing: ['birthDate', 'partner', 'income'] }), t({ missing: ['income', 'rent'] }), t({ missing: [] })]
+  expect(waarInvullen(missen).map((p) => p.naar)).toEqual(['/instellingen/situatie', '/financien/inkomen'])
 })

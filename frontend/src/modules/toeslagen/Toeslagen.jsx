@@ -1,7 +1,8 @@
 import { useContext, useState } from 'react'
+import { Link } from 'react-router'
 import { ChevronRightIcon } from '@heroicons/react/24/outline'
 import { getToeslagen } from './api'
-import { label, totaalTekst, uitkomst } from './regels'
+import { label, totaalTekst, uitkomst, waarInvullen } from './regels'
 import { useApi } from '../../hooks/useApi'
 import { useMelding } from '../../hooks/useMelding'
 import { formatDatum } from '../../utils/datum'
@@ -12,9 +13,7 @@ import { GrootBedrag } from '../../ui/FinTegel'
 import JaarKeuze from '../../ui/JaarKeuze'
 import { LijstFout, LijstLaden } from '../../ui/LijstStatus'
 import Melding from '../../ui/Melding'
-import Personen from '../../ui/Personen'
 import Rij, { Label } from '../../ui/Rij'
-import SituatieSheet from './SituatieSheet'
 import ToeslagSheet from './ToeslagSheet'
 import '../../ui/Lijst.css'
 import '../../ui/Financien.css'
@@ -22,17 +21,19 @@ import './Toeslagen.css'
 
 const JA_NEE = (waarde) => (waarde == null ? null : waarde ? 'Ja' : 'Nee')
 
-// Wat er over je situatie bekend is; leeg = nog invullen
+const SITUATIE = '/instellingen/situatie'
+
+// Waar we mee rekenen, en waar je het wijzigt: [naam, adres, waarde (leeg = onbekend), uitleg]
 function regelsVan({ partner, income, partnerIncome, assets, partnerAssets, owner, rent }) {
   const bedrag = (veld) => (veld.value == null ? null : heleEuros(veld.value))
   return [
-    ['Toeslagpartner', JA_NEE(partner)],
-    ['Je inkomen', bedrag(income)],
-    partner && ['Inkomen partner', bedrag(partnerIncome)],
-    ['Je vermogen', bedrag(assets)],
-    partner && ['Vermogen partner', bedrag(partnerAssets)],
-    ['Eigen huis', JA_NEE(owner.value)],
-    owner.value === false && ['Kale huur', bedrag(rent)],
+    ['Je inkomen', '/financien/inkomen', bedrag(income), income.note],
+    ['Je vermogen', '/financien/vermogen', bedrag(assets), assets.note],
+    ['Toeslagpartner', SITUATIE, JA_NEE(partner)],
+    partner && ['Inkomen partner', SITUATIE, bedrag(partnerIncome)],
+    partner && ['Vermogen partner', SITUATIE, bedrag(partnerAssets)],
+    ['Eigen huis', SITUATIE, JA_NEE(owner.value)],
+    owner.value === false && ['Kale huur', SITUATIE, bedrag(rent)],
   ].filter(Boolean)
 }
 
@@ -42,15 +43,13 @@ function Toeslagen() {
   const [jaar, setJaar] = useState(null) // null = dit jaar
   const { data, traag, fout, herlaad } = useApi(() => getToeslagen(jaar), `${versie}:${jaar}`, { bewaar: `toeslagen:${jaar ?? ''}` })
   const { melding, toon, sluit, ongedaan } = useMelding()
-  const [open, setOpen] = useState(null) // null | 'situatie' | soort toeslag
+  const [open, setOpen] = useState(null) // null | soort toeslag
 
   const kop = <FinKop titel="Toeslagen" terug={['/financien', 'Mijn financiën']} />
   if (!data) return <>{kop}{fout ? <LijstFout melding={fout} opnieuw={herlaad} /> : traag && <LijstLaden rijen={4} bedrag />}</>
 
   const toeslag = data.benefits.find((t) => t.kind === open)
-  const mist = new Set(data.benefits.flatMap((t) => t.missing))
-  const mistSituatie = [...mist].some((wat) => !wat.endsWith('irthDate'))
-  const mistGeboren = mist.has('birthDate') || mist.has('childBirthDate')
+  const invullen = waarInvullen(data.benefits)
   function gewijzigd(tekst) {
     herlaad()
     ververs()
@@ -61,13 +60,13 @@ function Toeslagen() {
     <>
       {kop}
       <JaarKeuze jaren={data.years} jaar={data.year} onKies={setJaar} uitleg={data.applyUntil && `aanvragen kan tot en met ${formatDatum(data.applyUntil)}`} />
-      <GrootBedrag bedrag={data.monthly ? heleEuros(data.monthly) : mist.size ? '–' : heleEuros(0)}>{totaalTekst(data)}</GrootBedrag>
-      {mistSituatie && (
-        <button type="button" className="fin-letop" onClick={() => setOpen('situatie')}>
-          <span>Vul je situatie aan om te zien waar je recht op hebt</span>
+      <GrootBedrag bedrag={data.monthly ? heleEuros(data.monthly) : invullen.length ? '–' : heleEuros(0)}>{totaalTekst(data)}</GrootBedrag>
+      {invullen.map(({ naar, tekst }) => (
+        <Link key={naar} to={naar} className="fin-letop">
+          <span>{tekst}</span>
           <ChevronRightIcon aria-hidden />
-        </button>
-      )}
+        </Link>
+      ))}
 
       <div className="kolommen">
         <div>
@@ -94,23 +93,18 @@ function Toeslagen() {
         </div>
 
         <div className="kolommen__zij toeslagen__zij">
-          <h2 className="inkomen__kop">Je situatie in {data.year}</h2>
+          <h2 className="inkomen__kop">Waar we mee rekenen</h2>
           <dl className="opbouw">
-            {regelsVan(data.situation).map(([naam, waarde]) => (
+            {regelsVan(data.situation).map(([naam, naar, waarde, uitleg]) => (
               <div key={naam}>
-                <dt>{naam}</dt>
+                <dt><Link to={naar}>{naam}</Link>{uitleg && <small>{uitleg}</small>}</dt>
                 <dd className="cijfers">{waarde ?? <span className="zwak-tekst">Onbekend</span>}</dd>
               </div>
             ))}
           </dl>
-          <button type="button" className="btn" onClick={() => setOpen('situatie')}>Wijzigen</button>
-          <h2 className="inkomen__kop">Wie wonen er in huis</h2>
-          {mistGeboren && <p className="gedempt-tekst">Vul de geboortedatum aan: daar hangt het bedrag van af.</p>}
-          <Personen toon={toon} />
         </div>
       </div>
 
-      {open === 'situatie' && <SituatieSheet jaar={data.year} situatie={data.situation} onOpgeslagen={gewijzigd} onSluit={() => setOpen(null)} />}
       {toeslag && <ToeslagSheet jaar={data.year} toeslag={toeslag} rekenhulp={data.calculator} onOpgeslagen={gewijzigd} onSluit={() => setOpen(null)} />}
       <Melding melding={melding} ongedaan={ongedaan} sluit={sluit} />
     </>
