@@ -1,5 +1,4 @@
 import { naarInputDatum } from '../../utils/datum'
-import { naarCenten } from '../../utils/geld'
 
 // Soorten rekeningen bij Vermogen. De backend (vermogen.py) weet welke in box 3 horen.
 // van: hoe je de bank of geldverstrekker noemt; einde: wat er gebeurt als je hem niet meer hebt
@@ -63,14 +62,6 @@ export function verschilDitJaar({ now, history }) {
   if (!begin || begin.date.slice(0, 4) !== now.date.slice(0, 4)) return null
   if (begin.missing.length || now.missing.length) return null
   return now.total - begin.total
-}
-
-// Ingevuld bedrag → centen, of een duidelijke fout
-export function bedragUitForm(tekst, label) {
-  if (!tekst.trim()) return null
-  const centen = naarCenten(tekst)
-  if (centen === null) throw new Error(`Vul bij "${label}" een geldig bedrag in, bijvoorbeeld 1.250,50`)
-  return centen
 }
 
 // "1 jan 2026" gaat bij box 3 via Aangifte; de rest zijn tussentijdse standen (nieuwste eerst)

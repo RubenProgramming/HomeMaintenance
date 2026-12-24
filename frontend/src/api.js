@@ -88,6 +88,12 @@ export const getUitnodiging = (code) => verzoek(`/household/join/${encodeURIComp
 export const neemUitnodigingAan = (code) => verzoek(`/household/join/${encodeURIComponent(code)}`, { methode: 'POST' })
 export const verlaatHuishouden = () => verzoek('/household/leave', { methode: 'POST' })
 
+// Wie er in huis wonen: [{ _id, name, kind: 'adult' | 'child', birthDate, me, member }]. Wijzigen geeft de nieuwe lijst.
+export const getPersonen = () => verzoek('/people')
+export const createPersoon = (persoon) => verzoek('/people', { methode: 'POST', body: persoon })
+export const updatePersoon = (id, persoon) => verzoek(`/people/${id}`, { methode: 'PUT', body: persoon })
+export const deletePersoon = (id) => verzoek(`/people/${id}`, { methode: 'DELETE' })
+
 // Iets van je geld delen met je huishouden, of weer voor jezelf houden (alleen wat van jou is).
 // soort: 'contracts', 'accounts', 'jobs' of 'businesses'
 export const zetGedeeld = (soort, id, gedeeld) =>

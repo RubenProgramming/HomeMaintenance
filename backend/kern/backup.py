@@ -24,7 +24,8 @@ from kern.huishouden import EIGENAAR, VELD
 
 HUIS_OPSLAG = ("handleidingen", "bestanden")  # bestanden van het huis; documenten zijn persoonlijk
 GEMENGD = ("files", "labels")  # deels van het huis, deels van één persoon (dan staat ownerId erbij)
-KERN_EIGEN = ("push_abonnementen", "notifications", "transactions")  # van de kern, en van één persoon
+KERN_EIGEN = ("push_abonnementen", "notifications", "transactions", "insights")  # van de kern, en van één persoon
+KERN_HUIS = ("people",)  # van de kern, en van het huishouden
 # Waar labels vóór die verzameling stonden. Zo is een oude back-up nog terug te zetten; bij het starten zet de app
 # ze over (kern/labels.py). Weghalen als de oude verzamelingen weg zijn.
 OUD_HUIS, OUD_EIGEN = ("rooms", "categories"), ("contract_categories",)
@@ -78,7 +79,7 @@ def deel(db, huishouden, persoon) -> dict[str, dict]:
     uit = {naam: eigen if naam in m.persoonlijk else huis for m in MODULES for naam in m.schemas}
     uit.update({naam: {VELD: huishouden, EIGENAAR: {"$in": [persoon, None]}} for naam in GEMENGD})
     uit.update({**{naam: huis for naam in OUD_HUIS}, **{naam: eigen for naam in OUD_EIGEN}})
-    uit.update({naam: eigen for naam in KERN_EIGEN})
+    uit.update({**{naam: eigen for naam in KERN_EIGEN}, **{naam: huis for naam in KERN_HUIS}})
     for opslag, van in {"documenten": eigen, **{naam: huis for naam in HUIS_OPSLAG}}.items():
         uit[f"{opslag}.files"] = {f"metadata.{veld}": wie for veld, wie in van.items()}
         uit[f"{opslag}.chunks"] = {"files_id": {"$in": db[f"{opslag}.files"].distinct("_id", uit[f"{opslag}.files"])}}

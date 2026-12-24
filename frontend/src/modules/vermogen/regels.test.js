@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bedragUitForm, bijdrage, oudeStanden, vermogenGroepen, verschilDitJaar } from './regels'
+import { bedragUitForm } from '../../utils/geld'
+import { bijdrage, oudeStanden, vermogenGroepen, verschilDitJaar } from './regels'
 
 const nu = new Date('2026-12-21T12:00:00Z')
 const rek = (type, amount, extra) => ({ type, current: amount == null ? null : { date: '2026-12-01T00:00:00Z', amount }, ...extra })

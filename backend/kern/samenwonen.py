@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import HTTPException
 
+from kern import personen
 from kern.backup import GEMENGD, HUIS_OPSLAG, KERN_EIGEN
 from kern.database import NAAM_COLLATIE, db, huishoudens_col, leden_col
 from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
@@ -88,6 +89,7 @@ def sluit_aan(lid: dict, nieuw: ObjectId) -> None:
         db["files"].update_many({VELD: oud, EIGENAAR: None}, {"$set": {VELD: nieuw}})  # de labels zijn hierboven al mee
         for opslag in HUIS_OPSLAG:
             db[f"{opslag}.files"].update_many({f"metadata.{VELD}": oud}, {"$set": {f"metadata.{VELD}": nieuw}})
+    personen.neem_mee(lid["_id"], oud, nieuw, iedereen=alleen)
     _neem_mee(lid["_id"], oud, nieuw, **{GEDEELD: False})
     leden_col.update_one({"_id": lid["_id"]}, {"$set": {VELD: nieuw}})
     if alleen and not leden_col.count_documents({VELD: oud}):
@@ -107,6 +109,7 @@ def ga_weg(lid: dict) -> None:
     huishoudens_col.update_one(
         {"_id": bezig}, {"$setOnInsert": {"name": "Ons huis", "createdAt": datetime.now(timezone.utc)}}, upsert=True
     )
+    personen.neem_mee(lid["_id"], oud, bezig, iedereen=False)
     _neem_mee(lid["_id"], oud, bezig, **{GEDEELD: False})
     leden_col.update_one({"_id": lid["_id"]}, {"$set": {VELD: bezig}, "$unset": {"leavingTo": ""}})
     with als(bezig, lid["_id"]):

@@ -2,7 +2,7 @@
 
 De app bestaat uit een **kern** en **modules**. De kern doet wat elke module nodig heeft: de database,
 bestanden, Claude, labels, meldingen, de back-up. Een module is één onderwerp: Mijn huis, Vaste lasten,
-Vermogen, Inkomen, Aangifte. Alles van een module staat bij elkaar, in de backend en in de app onder
+Vermogen, Inkomen, Aangifte, Toeslagen. Alles van een module staat bij elkaar, in de backend en in de app onder
 dezelfde naam.
 
 ```
@@ -69,6 +69,15 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
   `externalId` in, dan komt dezelfde boeking er maar één keer in.
 - **Een melding die maar één keer mag komen** heeft een sleutel (`Melding.sleutels`). Kijk met `al_verstuurd()`
   (`backend/kern/verstuurd.py`) wat er al geweest is. De kern onthoudt de rest in `notifications`.
+- **Wie er in huis wonen staat in `people`** (`backend/kern/personen.py`): naam, geboortedatum, kind of volwassene. Vraag
+  het met `wie_er_zijn()` en laat het in de app invullen met `ui/Personen.jsx`, nooit nog een keer in je eigen module.
+  Het is van het huishouden, dus zet er niets over geld bij.
+- **Bedragen van de overheid staan in `rules`**, per jaar en met de bron. Geef ze in `module.py` op als `jaarregels`
+  (`backend/kern/jaarregels.py`, voorbeeld in `modules/toeslagen/bedragen.py`). Ze gelden voor iedereen. Bij het starten
+  komen ze uit de code in de database, dus wijzig ze daar. Elk najaar komt er een jaar bij, met rekenvoorbeelden in de tests.
+- **Een advies reken je elke keer opnieuw uit.** In `insights` (`backend/kern/adviezen.py`) staat alleen wat iemand ermee
+  deed, met de uitkomst, gegevens en regels van toen. Zeg altijd waarom, welk gegeven nog mist en waar iemand het kan nakijken.
+  We informeren over regels; een product van een bank of verzekeraar aanraden doen we niet (daar is een vergunning voor nodig).
 - **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
   geldt dat voor `ui`, `hooks`, `utils` en `api.js`. Wat twee modules nodig hebben, gaat naar de kern.
 - **Een omzetting draait precies één keer.** Verandert de vorm van bestaande gegevens, zet dan een functie

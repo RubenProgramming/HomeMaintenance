@@ -7,7 +7,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from kern import backup_route, huishouden_route, meldingen, wie
+from kern import backup_route, huishouden_route, meldingen, personen, wie
 from kern.huishouden import VELD, als
 from kern.opstarten import zet_klaar
 from modules import MODULES
@@ -60,7 +60,7 @@ app.add_middleware(
 def root():
     return {"status": "ok"}
 
-for kern in (meldingen, backup_route, huishouden_route):
+for kern in (meldingen, backup_route, huishouden_route, personen):
     app.include_router(kern.router)
 for module in MODULES:
     for router in module.routers:

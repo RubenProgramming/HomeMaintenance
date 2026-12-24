@@ -18,6 +18,7 @@ function GeldVeld({ label, waarde, onChange, hint = null, ...extra }) {
           value={waarde}
           onChange={(e) => onChange(e.target.value)}
           placeholder="0,00"
+          aria-label={label} // met uitleg erbij hoort het label anders bij het i-knopje
           {...extra}
         />
       </span>

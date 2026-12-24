@@ -8,7 +8,7 @@ from pathlib import Path
 import mongomock
 import pytest
 from bson import ObjectId
-from conftest import ANNA, A, bestanden_in, dag, standen_in, woont_alleen
+from conftest import ANNA, A, bestanden_in, dag, kern_in, standen_in, woont_alleen
 
 from kern.huishouden import als
 from modules import MODULES
@@ -62,6 +62,7 @@ def vol(monkeypatch):
     woont_alleen(monkeypatch)
     bestanden_in(monkeypatch, db)
     standen_in(monkeypatch, db)
+    kern_in(monkeypatch, db)
     zolder, *cats = db["labels"].insert_many([{"name": n} for n in ("Zolder", "Verzekeringen", "Abonnementen", "Wonen")]).inserted_ids
     apparaat, taak = ObjectId(), ObjectId()
     db["assets"].insert_one({"_id": apparaat, "name": "CV-ketel", "roomIds": [zolder], "archivedAt": None})
