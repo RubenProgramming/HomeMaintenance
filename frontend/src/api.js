@@ -86,7 +86,8 @@ export const trekUitnodigingIn = (id) => verzoek(`/household/invites/${id}`, { m
 // → { members: [naam], mine, expiresAt }
 export const getUitnodiging = (code) => verzoek(`/household/join/${encodeURIComponent(code)}`)
 export const neemUitnodigingAan = (code) => verzoek(`/household/join/${encodeURIComponent(code)}`, { methode: 'POST' })
-export const verlaatHuishouden = () => verzoek('/household/leave', { methode: 'POST' })
+// apparaten: 'both' (iedereen houdt ze), 'stay' (blijven bij de ander) of 'take' (gaan met jou mee)
+export const verlaatHuishouden = (apparaten) => verzoek('/household/leave', { methode: 'POST', body: { home: apparaten } })
 
 // Wie er in huis wonen: [{ _id, name, kind: 'adult' | 'child', birthDate, me, member }]. Wijzigen geeft de nieuwe lijst.
 export const getPersonen = () => verzoek('/people')

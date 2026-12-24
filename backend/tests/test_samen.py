@@ -8,9 +8,10 @@ import pytest
 from bson import ObjectId
 from conftest import ANNA, BRAM, CARLA, A, B, dag
 from cryptography.hazmat.primitives.asymmetric import rsa
+from pymongo.errors import OperationFailure
 from test_huishouden import ids, vul
 
-from kern import backup, samenwonen, wie
+from kern import backup, kopie, samenwonen, wie
 from kern.huishouden import EIGENAAR, GEDEELD, VELD
 
 TEAM = "https://mijnteam.cloudflareaccess.com"
@@ -165,6 +166,106 @@ def test_uit_elkaar(app, aan):
     assert wordt(CARLA).get(f"/contracts/{contract}/document").status_code == 200
     assert wordt(CARLA).get("/rooms").json(), "een nieuw huis begint met de standaardruimtes"
     assert wordt(CARLA).post("/household/leave").status_code == 409, "je kunt niet weg als je alleen bent"
+
+
+HUIS = ("assets", "tasks", "logs", "handleidingen.files", "bestanden.files")
+
+
+def in_huis(db, huis) -> dict:
+    """Hoeveel er per soort van dit huis is, zonder wat van één persoon is."""
+    uit = {n: db[n].count_documents({"$or": [{VELD: huis}, {f"metadata.{VELD}": huis}]}) for n in HUIS}
+    return {**uit, "files": db["files"].count_documents({VELD: huis, EIGENAAR: None})}
+
+
+def weg(client, db, wie_, huis):
+    assert client.post("/household/leave", json={"home": huis}).status_code == 204
+    return db["users"].find_one({"_id": wie_})[VELD]
+
+
+def test_weggaan_en_allebei_de_apparaten_houden(app, aan):
+    wordt, db, _ = app
+    vul(wordt(ANNA))
+    voor, originelen = in_huis(db, A), {n: list(db[n].find()) for n in (*HUIS, "files", "handleidingen.chunks", "bestanden.chunks")}
+    assert all(voor.values())
+    nieuw = weg(wordt(CARLA), db, CARLA, "both")
+    assert in_huis(db, A) == in_huis(db, nieuw) == voor
+    assert all(db[n].find_one({"_id": d["_id"]}) == d for n, docs in originelen.items() for d in docs), "de originelen blijven zoals ze waren"
+
+    # De kopie klopt helemaal: ruimte, categorie, taak, logboek en de inhoud van elk bestand
+    def huis_van(client):
+        a = client.get("/assets").json()[0]
+        logs = client.get(f"/assets/{a['_id']}/logs").json()
+        return a, client.get("/tasks").json(), logs
+
+    (oud, oude_taken, oude_logs), (kopie, taken, logs) = huis_van(wordt(ANNA)), huis_van(wordt(CARLA))
+    assert (kopie["name"], kopie["locations"], kopie["category"]) == (oud["name"], oud["locations"], oud["category"])
+    assert kopie["_id"] != oud["_id"] and {t["assetId"] for t in taken} == {kopie["_id"]} and len(taken) == len(oude_taken)
+    assert sorted((r.get("taskId") is not None, len(r["attachments"])) for r in logs) == sorted((r.get("taskId") is not None, len(r["attachments"])) for r in oude_logs)
+    assert {r["taskId"] for r in logs if r.get("taskId")} == {t["_id"] for t in taken}
+    van_a = {str(d["_id"]) for docs in originelen.values() for d in docs}
+    assert not any(i in str([kopie, taken, logs]) for i in van_a), "nergens nog een verwijzing naar een origineel"
+    assert wordt(CARLA).get(f"/assets/{kopie['_id']}/handleiding").content == wordt(ANNA).get(f"/assets/{oud['_id']}/handleiding").content
+
+    # Daarna los van elkaar
+    wordt(CARLA).patch(f"/assets/{kopie['_id']}", json={"name": "Van Carla"})
+    wordt(CARLA).delete(f"/assets/{kopie['_id']}")
+    wordt(CARLA).delete(f"/assets/{kopie['_id']}/definitief")
+    assert in_huis(db, A) == voor and not any(in_huis(db, nieuw).values())
+    assert wordt(ANNA).get(f"/assets/{oud['_id']}/handleiding").status_code == 200
+
+
+def test_weggaan_met_de_apparaten(app, aan):
+    wordt, db, _ = app
+    vul(wordt(ANNA))
+    voor = in_huis(db, A)
+    contract = wordt(ANNA).get("/contracts").json()
+    nieuw = weg(wordt(CARLA), db, CARLA, "take")
+    assert in_huis(db, nieuw) == voor and not any(in_huis(db, A).values())
+    assert wordt(CARLA).get("/assets").json()[0]["locations"] == ["GEHEIM zolder"]
+    assert wordt(ANNA).get("/assets").json() == [] and wordt(ANNA).get("/rooms").json()
+    assert wordt(ANNA).get("/contracts").json() == contract and wordt(CARLA).get("/contracts").json() == [], "geld blijft van ieder zelf"
+
+
+@pytest.mark.parametrize("stap", ["_kopieer_inhoud", "_neem_mee"])
+def test_kopieren_dat_halverwege_stopt(app, aan, monkeypatch, stap):
+    wordt, db, _ = app
+    vul(wordt(ANNA))
+    voor, waar = in_huis(db, A), kopie if stap == "_kopieer_inhoud" else samenwonen
+    echt, keer = getattr(waar, stap), []
+
+    def stopt(*args, **opties):
+        keer.append(1)
+        if len(keer) > 1 or stap == "_neem_mee":
+            raise RuntimeError("geen verbinding")
+        return echt(*args, **opties)
+
+    monkeypatch.setattr(waar, stap, stopt)
+    with pytest.raises(RuntimeError):
+        wordt(CARLA).post("/household/leave", json={"home": "both"})
+    assert db["users"].find_one({"_id": CARLA})[VELD] == A and in_huis(db, A) == voor
+    monkeypatch.setattr(waar, stap, echt)
+    nieuw = weg(wordt(CARLA), db, CARLA, "take")  # een andere keuze telt niet meer: het was al begonnen
+    assert in_huis(db, A) == in_huis(db, nieuw) == voor
+    for opslag in ("handleidingen", "bestanden"):
+        assert db[f"{opslag}.chunks"].count_documents({}) == 2 * voor[f"{opslag}.files"]
+
+
+def test_kopie_past_niet(app, aan, monkeypatch):
+    """Is de database vol, dan is er niets veranderd en kun je iets anders kiezen."""
+    wordt, db, _ = app
+    vul(wordt(ANNA))
+    alles = {n: db[n].count_documents({}) for n in db.list_collection_names()}
+    echt = kopie._kopieer_inhoud
+
+    def vol(*args):
+        echt(*args)
+        raise OperationFailure("you are over your space quota", 8000)
+
+    monkeypatch.setattr(kopie, "_kopieer_inhoud", vol)
+    antwoord = wordt(CARLA).post("/household/leave", json={"home": "both"})
+    assert antwoord.status_code == 503 and "niets veranderd" in antwoord.json()["detail"]
+    assert {n: db[n].count_documents({}) for n in db.list_collection_names()} == alles
+    assert not any(in_huis(db, weg(wordt(CARLA), db, CARLA, "stay")).values())
 
 
 def test_verhuizing_die_halverwege_stopt_kun_je_overdoen(app, aan, monkeypatch):
