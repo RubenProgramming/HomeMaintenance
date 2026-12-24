@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -47,6 +48,11 @@ class NieuweUitnodiging(Uitnodiging):
 class Naam(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=40)
+
+
+class Weggaan(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    home: Literal["both", "stay", "take"]   # wie de apparaten en het onderhoud houdt, zie samenwonen.ga_weg
 
 
 class UitnodigingInhoud(BaseModel):
@@ -145,5 +151,5 @@ def uitnodiging_aannemen(code: str):
 
 
 @router.post("/household/leave", status_code=204)
-def uit_elkaar():
-    samenwonen.ga_weg(_ik())
+def uit_elkaar(keuze: Weggaan | None = None):
+    samenwonen.ga_weg(_ik(), keuze.home if keuze else "stay")

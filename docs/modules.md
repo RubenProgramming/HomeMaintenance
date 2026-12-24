@@ -47,6 +47,9 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
   verwijderen vanzelf alleen binnen het huishouden van wie de app gebruikt. `tests/test_huishouden.py`
   probeert via elk adres bij de gegevens van een ander te komen. Zet in `vul()` ook iets van je nieuwe
   module, en in `LIJVEN` wat je adressen verwachten.
+- **Gaat iemand uit huis**, dan kiest die wie de apparaten houdt (`backend/kern/samenwonen.py`). Bij "iedereen" maakt
+  `kern/kopie.py` een kopie van alle verzamelingen van het huishouden en past elke verwijzing met een `_id` aan. Een nieuwe
+  verzameling van het huishouden gaat vanzelf mee, zolang verwijzingen een `ObjectId` of hetzelfde als tekst zijn.
 - **Alles over geld is van één persoon.** Zet er `persoonlijk=True` bij, en noem de verzameling in `module.py`
   bij `persoonlijk`. Dan ziet ook een huisgenoot er niets van. Mag iemand iets delen, gebruik dan
   `backend/kern/delen.py`: `deel_route` voor de knop, `namens_eigenaar` op de router, `alleen_eigenaar` bij

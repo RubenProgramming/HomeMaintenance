@@ -10,8 +10,9 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 from fastapi import HTTPException
+from pymongo.errors import PyMongoError
 
-from kern import personen
+from kern import kopie, personen
 from kern.backup import GEMENGD, HUIS_OPSLAG, KERN_EIGEN
 from kern.database import NAAM_COLLATIE, db, huishoudens_col, leden_col
 from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
@@ -72,6 +73,15 @@ def voeg_labels_samen(lijst: str, verwijst: list[tuple[str, str, bool]], oud: Ob
         labels.delete_one({"_id": label["_id"]})
 
 
+def _huis_mee(oud: ObjectId, nieuw: ObjectId) -> None:
+    """Alles van het huis naar het nieuwe huishouden, behalve de labels."""
+    for naam in _van_huis():
+        db[naam].update_many({VELD: oud}, {"$set": {VELD: nieuw}})
+    db["files"].update_many({VELD: oud, EIGENAAR: None}, {"$set": {VELD: nieuw}})
+    for opslag in HUIS_OPSLAG:
+        db[f"{opslag}.files"].update_many({f"metadata.{VELD}": oud}, {"$set": {f"metadata.{VELD}": nieuw}})
+
+
 def sluit_aan(lid: dict, nieuw: ObjectId) -> None:
     """Deze persoon komt bij het nieuwe huishouden, met zijn eigen gegevens (privé). Woonde hij alleen, dan
     komen zijn apparaten en onderhoud ook mee."""
@@ -84,11 +94,7 @@ def sluit_aan(lid: dict, nieuw: ObjectId) -> None:
         for module in _modules():
             for naam, verwijst in module.labels.items():
                 voeg_labels_samen(naam, verwijst, oud, nieuw)
-        for naam in _van_huis():
-            db[naam].update_many({VELD: oud}, {"$set": {VELD: nieuw}})
-        db["files"].update_many({VELD: oud, EIGENAAR: None}, {"$set": {VELD: nieuw}})  # de labels zijn hierboven al mee
-        for opslag in HUIS_OPSLAG:
-            db[f"{opslag}.files"].update_many({f"metadata.{VELD}": oud}, {"$set": {f"metadata.{VELD}": nieuw}})
+        _huis_mee(oud, nieuw)
     personen.neem_mee(lid["_id"], oud, nieuw, iedereen=alleen)
     _neem_mee(lid["_id"], oud, nieuw, **{GEDEELD: False})
     leden_col.update_one({"_id": lid["_id"]}, {"$set": {VELD: nieuw}})
@@ -96,21 +102,45 @@ def sluit_aan(lid: dict, nieuw: ObjectId) -> None:
         huishoudens_col.delete_one({"_id": oud})
 
 
-def ga_weg(lid: dict) -> None:
+def ga_weg(lid: dict, huis: str = "stay") -> None:
     """Uit het huishouden, naar een nieuw van jezelf. Je eigen gegevens gaan mee en zijn weer privé.
-    Apparaten en onderhoud horen bij het huis en blijven bij de ander."""
+
+    huis: wat er met de apparaten en het onderhoud gebeurt.
+    - stay: ze blijven bij wie er achterblijft
+    - take: ze gaan mee, en wie achterblijft begint leeg
+    - both: iedereen houdt ze; jij krijgt een kopie (kern/kopie.py)
+    """
     oud = lid[VELD]
     if leden_col.count_documents({VELD: oud}) < 2:
         raise HTTPException(status_code=409, detail="Je bent de enige in dit huishouden")
+    # Vast id per persoon en huishouden, en een vaste keuze: stopt het halverwege, dan gaat het de volgende keer
+    # verder waar het was. Een andere keuze zou dan de ene helft verhuizen en de andere kopiëren.
+    bezig, huis = lid.get("leavingTo") or ObjectId(), lid.get("leavingWith") or huis
+    leden_col.update_one({"_id": lid["_id"]}, {"$set": {"leavingTo": bezig, "leavingWith": huis}})
+    if huis == "both":
+        _kopieer_huis(lid, oud, bezig)
     _maak_los(lid)
-    # Vast id per persoon en huishouden: stopt het halverwege, dan gaat het de volgende keer naar hetzelfde
-    bezig = lid.get("leavingTo") or ObjectId()
-    leden_col.update_one({"_id": lid["_id"]}, {"$set": {"leavingTo": bezig}})
     huishoudens_col.update_one(
         {"_id": bezig}, {"$setOnInsert": {"name": "Ons huis", "createdAt": datetime.now(timezone.utc)}}, upsert=True
     )
+    if huis == "take":
+        _huis_mee(oud, bezig)
+        db["labels"].update_many({VELD: oud, EIGENAAR: None}, {"$set": {VELD: bezig}})
     personen.neem_mee(lid["_id"], oud, bezig, iedereen=False)
     _neem_mee(lid["_id"], oud, bezig, **{GEDEELD: False})
-    leden_col.update_one({"_id": lid["_id"]}, {"$set": {VELD: bezig}, "$unset": {"leavingTo": ""}})
+    leden_col.update_one({"_id": lid["_id"]}, {"$set": {VELD: bezig}, "$unset": {"leavingTo": "", "leavingWith": ""}})
     with als(bezig, lid["_id"]):
         begin(_modules())
+    if huis == "take":  # wie achterblijft begint weer met de standaardruimtes
+        with als(oud, leden_col.find_one({VELD: oud})["_id"]):
+            begin(_modules())
+
+
+def _kopieer_huis(lid: dict, oud: ObjectId, nieuw: ObjectId) -> None:
+    """Lukt het niet, bijvoorbeeld omdat de database vol is, dan blijft alles zoals het was."""
+    try:
+        kopie.maak(_van_huis(), oud, nieuw)
+    except PyMongoError as fout:
+        kopie.gooi_weg(_van_huis(), oud, nieuw)
+        leden_col.update_one({"_id": lid["_id"]}, {"$unset": {"leavingWith": ""}})
+        raise HTTPException(status_code=503, detail="Het kopiëren van de apparaten lukte niet. Er is niets veranderd. Probeer het later nog eens.") from fout

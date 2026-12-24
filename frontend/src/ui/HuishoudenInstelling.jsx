@@ -136,18 +136,42 @@ function HuishoudenInstelling({ toon }) {
       )}
       {open?.uitnodiging && <LinkSheet link={open.uitnodiging} toon={toon} onSluit={() => setOpen(null)} />}
       {open === 'weg' && (
-        <VerwijderSheet
-          titel="Uit dit huishouden gaan?"
-          knop="Uit huis gaan"
-          bezigTekst="Verhuizen…"
-          actie={verlaatHuishouden}
-          onVerwijderd={opnieuwBeginnen}
-          onSluit={() => setOpen(null)}
-        >
-          Je eigen financiën gaan met je mee en zijn weer alleen van jou. De apparaten en het onderhoud blijven bij {anderen}.
-        </VerwijderSheet>
+        <WegSheet anderen={anderen} onSluit={() => setOpen(null)} />
       )}
     </div>
+  )
+}
+
+// Wie de apparaten houdt kies je hier zelf: daarna kun je er niet meer bij als ze bij de ander blijven
+function WegSheet({ anderen, onSluit }) {
+  const [apparaten, setApparaten] = useState('both')
+  const uitleg = {
+    both: `Jij krijgt een kopie van alles bij Mijn huis, met de taken, het logboek en de bestanden. Wat je daarna wijzigt, ziet ${anderen} niet meer.`,
+    stay: `Let op: jouw Mijn huis is daarna leeg. Alles blijft bij ${anderen}.`,
+    take: `Let op: Mijn huis van ${anderen} is daarna leeg. Alles gaat met jou mee.`,
+  }
+  return (
+    <VerwijderSheet
+      titel="Uit dit huishouden gaan?"
+      knop="Uit huis gaan"
+      bezigTekst="Verhuizen…"
+      actie={() => verlaatHuishouden(apparaten)}
+      onVerwijderd={opnieuwBeginnen}
+      onSluit={onSluit}
+      keuze={
+        <label className="veld">
+          <span className="veld__label">Wie houdt de apparaten?</span>
+          <select className="invoer" value={apparaten} onChange={(e) => setApparaten(e.target.value)}>
+            <option value="both">Iedereen houdt ze</option>
+            <option value="stay">Ze blijven bij {anderen}</option>
+            <option value="take">Ze gaan met mij mee</option>
+          </select>
+          <span className="veld__hint">{uitleg[apparaten]}</span>
+        </label>
+      }
+    >
+      Je eigen financiën gaan met je mee en zijn weer alleen van jou.
+    </VerwijderSheet>
   )
 }
 
