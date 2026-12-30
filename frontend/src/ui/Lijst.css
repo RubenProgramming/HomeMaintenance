@@ -199,7 +199,7 @@
 .vinkje:hover:not(:disabled) .vinkje__rondje svg { transform: scale(0.7); color: var(--kl-accent); }
 .vinkje--aan .vinkje__rondje { background: var(--kl-accent); border-color: var(--kl-accent); transform: scale(1.1); }
 .vinkje--aan .vinkje__rondje svg,
-.vinkje--aan:hover .vinkje__rondje svg { transform: scale(1); color: var(--kl-accent-tekst); }
+.vinkje--aan:hover:not(:disabled) .vinkje__rondje svg { transform: scale(1); color: var(--kl-accent-tekst); }
 
 /* ---------- Leeg / laden ---------- */
 .lijst-leeg {

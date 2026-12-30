@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { vandaagInput, vanInputDatum, verschuif } from '../../utils/datum'
-import { aantalOpen, afgerond, openTaken, samenvatting } from './regels'
+import { aantalOpen, afgerond, openTaken, samenvatting, stappenKlaar } from './regels'
 
 const over = (dagen) => vanInputDatum(verschuif(vandaagInput(), { dagen }))
 const lijst = (...items) => ({ items: items.map((t) => ({ dueDate: null, doneAt: null, ...t })) })
@@ -22,4 +22,10 @@ test('samenvatting', () => {
   expect(samenvatting([lijst({ title: 'a' })])).toBe('Niets dat vandaag moet.')
   expect(samenvatting([lijst({ title: 'a', dueDate: over(0) }), lijst({ title: 'b', dueDate: over(-1) })])).toBe('2 taken voor vandaag.')
   expect([0, 1, 2].map(aantalOpen)).toEqual(['Niets te doen', '1 taak open', '2 taken open'])
+})
+
+test('stappen', () => {
+  expect(stappenKlaar({ steps: [] })).toBe(null)
+  expect(stappenKlaar({ steps: [{ done: true }] })).toBe('1 van 1 stap')
+  expect(stappenKlaar({ steps: [{ done: true }, { done: false }, { done: false }] })).toBe('1 van 3 stappen')
 })

@@ -82,9 +82,10 @@ function TaakBewerken({ open, lijsten, acties, toon, herlaad, onSluit }) {
         toon({ tekst })
         herlaad()
       }}
-      onVerwijder={() => {
+      onStappen={herlaad}
+      onVerwijder={(steps) => {
         onSluit()
-        acties.verwijderen(open.lijst, open.taak)
+        acties.verwijderen(open.lijst, { ...open.taak, steps })
       }}
       onSluit={onSluit}
     />

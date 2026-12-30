@@ -4,12 +4,16 @@ import KleinFormulier from '../../ui/KleinFormulier'
 import { naarInputDatum, vanInputDatum } from '../../utils/datum'
 import { vanWie } from '../../utils/huishouden'
 import { createLijst, createTaak, deleteTaak, updateLijst, updateTaak } from './api'
+import { kopieStappen } from './regels'
+import Stappen from './Stappen'
 
 // Een taak bewerken: tekst, datum, notitie en op welk lijstje hij staat.
-// onVerwijder(): haalt de taak weg, met "Ongedaan maken" in de melding van de pagina
-export function TaakSheet({ taak, lijst, lijsten, onOpgeslagen, onVerwijder, onSluit }) {
+// De stappen worden meteen bewaard, de rest met Opslaan. onStappen(): er is een stap gewijzigd.
+// onVerwijder(stappen): haalt de taak weg, met "Ongedaan maken" in de melding van de pagina
+export function TaakSheet({ taak, lijst, lijsten, onOpgeslagen, onStappen, onVerwijder, onSluit }) {
   const { huishouden } = useContext(AppContext)
   const [form, setForm] = useState({ title: taak.title, datum: naarInputDatum(taak.dueDate), notes: taak.notes ?? '', lijst: lijst._id })
+  const [stappen, setStappen] = useState(taak.steps)
   const wijzig = (e) => setForm({ ...form, [e.target.name]: e.target.value })
   const naam = (l) => {
     const wie = vanWie(l, huishouden)
@@ -23,7 +27,7 @@ export function TaakSheet({ taak, lijst, lijsten, onOpgeslagen, onVerwijder, onS
       return onOpgeslagen('Opgeslagen')
     }
     // Eerst erbij, dan pas weg: gaat het mis, dan staat hij dubbel in plaats van nergens
-    await createTaak(form.lijst, { ...gegevens, done: Boolean(taak.doneAt) })
+    await createTaak(form.lijst, { ...gegevens, steps: kopieStappen(stappen), done: Boolean(taak.doneAt) })
     await deleteTaak(lijst._id, taak.id)
     onOpgeslagen(`Verplaatst naar ${lijsten.find((l) => l._id === form.lijst).name}`)
   }
@@ -34,6 +38,15 @@ export function TaakSheet({ taak, lijst, lijsten, onOpgeslagen, onVerwijder, onS
         <span className="veld__label">Wat moet er gebeuren?</span>
         <input className="invoer" name="title" value={form.title} onChange={wijzig} required maxLength={200} autoComplete="off" />
       </label>
+      <Stappen
+        lijstId={lijst._id}
+        taakId={taak.id}
+        stappen={stappen}
+        onWijzig={(nieuw) => {
+          setStappen(nieuw)
+          onStappen()
+        }}
+      />
       <div className="velden__rij">
         <label className="veld">
           <span className="veld__label">Datum</span>
@@ -53,7 +66,7 @@ export function TaakSheet({ taak, lijst, lijsten, onOpgeslagen, onVerwijder, onS
         <span className="veld__label">Notitie</span>
         <textarea className="invoer" name="notes" value={form.notes} onChange={wijzig} maxLength={2000} />
       </label>
-      <button type="button" className="btn btn--weg" onClick={onVerwijder}>Taak verwijderen</button>
+      <button type="button" className="btn btn--weg" onClick={() => onVerwijder(stappen)}>Taak verwijderen</button>
     </KleinFormulier>
   )
 }
