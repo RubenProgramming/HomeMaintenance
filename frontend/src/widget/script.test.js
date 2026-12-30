@@ -110,8 +110,11 @@ test('toevoegen mislukt: zeg waarom en houd vast wat je typte', async () => {
   expect(zonder.vensters[1].uitleg).toMatch(/Geen verbinding/)
 })
 
-test('via Opdrachten: bewaart de taak en antwoordt met tekst, zonder iets te openen', async () => {
-  const uit = await draai(SCRIPT, { formaat: null, server: huis(), opdracht: ' Melk\nen brood ' })
+test.each([
+  ['parameter', { opdracht: ' Melk\nen brood ' }],
+  ['tekst', { opdrachtTeksten: [' Melk\nen brood '] }],
+])('via Opdrachten, als %s: bewaart de taak en antwoordt met tekst, zonder iets te openen', async (_, invoer) => {
+  const uit = await draai(SCRIPT, { formaat: null, server: huis(), ...invoer })
   expect(uit.verzoeken.map((v) => [v.method, v.body])).toEqual([['POST', '{"title":"Melk en brood"}']])
   expect(uit).toMatchObject({ antwoord: 'Toegevoegd: Melk en brood', vensters: [], klaar: true })
   expect(uit.widget).toBeUndefined()
@@ -126,6 +129,37 @@ test('via Opdrachten: lukt het niet, dan staat er waarom en wat je typte', async
 
 test('in een widget vraagt het script nooit iets', async () => {
   expect((await draai(SCRIPT, { formaat: 'large', parameters: { actie: 'toevoegen' }, server: huis() })).vensters).toEqual([])
+})
+
+const AFDRUK = { size: { width: 1170, height: 2532 } }
+const doorzichtig = (formaat, plek) => [[null, 'Doorzichtige achtergrond'], [null, 'Kies schermafdruk'], [null, formaat], [null, plek]]
+
+test.each([
+  ['large', 'Groot', 'Bovenaan', [1014, 1062], [-78, -231]],
+  ['large', 'Groot', 'Onderaan', [1014, 1062], [-78, -819]],
+  ['medium', 'Middel', 'Onderaan', [1014, 474], [-78, -1407]],
+  ['small', 'Klein', 'Rechtsonder', [474, 474], [-618, -1407]],
+])('doorzichtig %s: %s, %s', async (formaat, naam, plek, [width, height], [x, y]) => {
+  const { schijf, vensters } = await draai(SCRIPT, { formaat: null, server: huis(), foto: AFDRUK, invoer: doorzichtig(naam, plek) })
+  expect(vensters.at(-1).titel).toBe('Klaar')
+  const { widget } = await draai(SCRIPT, { formaat, server: huis(), schijf })
+  expect(widget.backgroundImage).toMatchObject({ size: { width, height }, scherp: false, uit: { beeld: AFDRUK, punt: { x, y } } })
+  expect(widget.delen).toHaveLength(1)
+  expect(widget.delen[0]).toMatchObject({ size: { width: width / 3, height: height / 3 }, backgroundColor: { licht: '#fbf7f0/0.6', donker: '#251d18/0.6' } })
+  expect(teksten(widget)).toEqual(await alles({ formaat }))
+  // Een ander formaat blijft gewoon, en terugzetten kan
+  expect((await draai(SCRIPT, { formaat: formaat === 'small' ? 'large' : 'small', server: huis(), schijf })).widget.backgroundImage).toBeUndefined()
+  const terug = await draai(SCRIPT, { formaat: null, server: huis(), schijf, invoer: [[null, 'Gewone achtergrond']] })
+  expect(terug.widget.backgroundImage).toBeUndefined()
+})
+
+test('doorzichtig: een andere foto of annuleren verandert niets', async () => {
+  const begin = doorzichtig('Groot', 'Bovenaan')
+  const anders = await draai(SCRIPT, { formaat: null, server: huis(), foto: { size: { width: 800, height: 600 } }, invoer: begin.slice(0, 2) })
+  expect(anders.vensters.at(-1).titel).toBe('Dit lukt niet')
+  const geenFoto = await draai(SCRIPT, { formaat: null, server: huis(), invoer: begin.slice(0, 2) })
+  const gestopt = await draai(SCRIPT, { formaat: null, server: huis(), foto: AFDRUK, invoer: [...begin.slice(0, 2), [null, 'Annuleren']] })
+  for (const uit of [anders, geenFoto, gestopt]) expect(uit.schijf.size).toBe(0)
 })
 
 test('zonder verbinding: de vorige stand, met de dagen van nu', async () => {

@@ -95,9 +95,12 @@ function ScriptSheet({ script, toon, onSluit }) {
         <li>Installeer de gratis app <a href={SCRIPTABLE} target="_blank" rel="noreferrer">Scriptable</a>.</li>
         <li>Kopieer hieronder het script.</li>
         <li>Open Scriptable, tik op <strong>+</strong> en plak het script. Tik bovenaan op de naam en noem het <strong>Mijn huis</strong>. Had je het al, vervang dan alles in dat script.</li>
-        <li>Tik op afspelen. Je ziet dan een voorbeeld met je eigen taken.</li>
+        <li>Tik op afspelen en kies <strong>Voorbeeld bekijken</strong>. Je ziet dan je eigen taken.</li>
         <li>Houd je beginscherm ingedrukt, voeg een widget van Scriptable toe (groot toont het meest), tik erop en kies bij Script <strong>Mijn huis</strong>.</li>
       </ol>
+      <p className="widget__let-op">
+        Liever wat doorzichtig? Speel het script nog eens af en kies <strong>Doorzichtige achtergrond</strong>.
+      </p>
       <p className="widget__let-op">
         In het script staat een code. Wie die heeft, kan je onderhoudstaken en je algemene lijst lezen en er taken bij
         zetten, en verder niets. Deel het dus niet. Je ziet de code alleen nu.
@@ -128,11 +131,15 @@ function KnopSheet({ onSluit }) {
         <li>Open Opdrachten, maak een nieuwe opdracht en noem hem <strong>Nieuwe taak</strong>.</li>
         <li>Voeg <strong>Vraag om invoer</strong> toe. Kies tekst, met als vraag <strong>Wat moet er gebeuren?</strong></li>
         <li>
-          Voeg <strong>Run Script</strong> van Scriptable toe. Kies het script <strong>Mijn huis</strong>, zet bij Parameter
-          de invoer van de vorige stap, en laat <strong>Run In App</strong> uit.
+          Zoek op <strong>Scriptable</strong> en voeg het blok toe dat een bewaard script uitvoert (<strong>Run saved
+          script</strong>). Kies je widgetscript en klap het blok open met het pijltje.
         </li>
-        <li>Voeg <strong>Toon melding</strong> toe, met daarin het resultaat van Run Script. Zo zie je of het gelukt is.</li>
-        <li>Tik bovenaan op de naam, kies <strong>Zet op beginscherm</strong>, tik op het icoon en kies de foto van stap 1.</li>
+        <li>
+          Kies bij Input Type <strong>Text</strong> en zet in het veld eronder het blokje <strong>Invoer opgegeven</strong>.
+          Zet <strong>Toon bij uitvoeren</strong> en <strong>Open bij uitvoeren</strong> uit.
+        </li>
+        <li>Voeg <strong>Toon melding</strong> toe, met daarin <strong>Script Result</strong>. Zo zie je of het gelukt is.</li>
+        <li>Tik onderaan op de i, kies <strong>Zet op beginscherm</strong>, tik op het icoon en kies de foto van stap 1.</li>
       </ol>
       <p className="widget__let-op">
         De eerste keer vraagt je iPhone om toestemming. Lukt het toevoegen niet, maak dan een nieuw script en vervang het
