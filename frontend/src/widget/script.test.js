@@ -110,6 +110,20 @@ test('toevoegen mislukt: zeg waarom en houd vast wat je typte', async () => {
   expect(zonder.vensters[1].uitleg).toMatch(/Geen verbinding/)
 })
 
+test('via Opdrachten: bewaart de taak en antwoordt met tekst, zonder iets te openen', async () => {
+  const uit = await draai(SCRIPT, { formaat: null, server: huis(), opdracht: ' Melk\nen brood ' })
+  expect(uit.verzoeken.map((v) => [v.method, v.body])).toEqual([['POST', '{"title":"Melk en brood"}']])
+  expect(uit).toMatchObject({ antwoord: 'Toegevoegd: Melk en brood', vensters: [], klaar: true })
+  expect(uit.widget).toBeUndefined()
+})
+
+test('via Opdrachten: lukt het niet, dan staat er waarom en wat je typte', async () => {
+  const antwoord = async (opties) => (await draai(SCRIPT, { formaat: null, ...opties })).antwoord
+  expect(await antwoord({ server: offline, opdracht: 'Melk' })).toBe('Niet toegevoegd: Melk. Geen verbinding met Mijn huis. Probeer het nog eens.')
+  expect(await antwoord({ server: huis({ bij: () => 401 }), opdracht: 'Melk' })).toMatch(/^Niet toegevoegd: Melk. Niet meer gekoppeld/)
+  expect(await antwoord({ server: offline, opdracht: '' })).toBe('Niets toegevoegd: er stond geen taak.')
+})
+
 test('in een widget vraagt het script nooit iets', async () => {
   expect((await draai(SCRIPT, { formaat: 'large', parameters: { actie: 'toevoegen' }, server: huis() })).vensters).toEqual([])
 })

@@ -2,3 +2,5 @@
 .widget__knoppen { display: flex; flex-wrap: wrap; gap: var(--r-2); }
 .widget__stappen { display: flex; flex-direction: column; gap: var(--r-3); margin: 0 0 var(--r-4); padding-left: var(--r-5); }
 .widget__let-op { color: var(--kl-tekst-gedempt); font-size: var(--tekst-sm); }
+.widget__inleiding { margin: 0 0 var(--r-4); }
+.widget__icoon { display: block; margin-top: var(--r-2); border-radius: var(--hoek); }

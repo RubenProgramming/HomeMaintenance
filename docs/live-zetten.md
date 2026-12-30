@@ -195,6 +195,9 @@ gewoon opnieuw om de code uit je mail; de meldingen blijven intussen doorkomen.
 Een webapp kan geen widget maken, de gratis app **Scriptable** wel. **Instellingen → Widget maken** geeft een
 script met de stappen erbij. Je hoeft niets in te stellen in Cloudflare of Google.
 
+Met **Knop voor nieuwe taak** staat er ook hoe je een opdracht maakt in de app Opdrachten van Apple. Die toont een
+invoerveld over je beginscherm en geeft de taak door aan hetzelfde script.
+
 Een widget komt niet langs de inlogpagina. Hij praat daarom rechtstreeks met Cloud Run, met een eigen code
 (`backend/kern/widget.py`). Die code opent alleen `/widget/onderhoud` (de namen van je taken en apparaten en wanneer
 ze moeten) en `/widget/lijstjes` (de open taken op je algemene lijst lezen, en er een bij zetten). Wijzigen, afvinken
