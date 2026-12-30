@@ -183,7 +183,8 @@ function onderhoudLijst(plek, { open, volgende }, hoeveel, metApparaat) {
 function maakVlak(widget, formaat) {
   widget.backgroundColor = KLEUR.vlak
   const foto = leesAchtergrond(formaat)
-  if (!foto) {
+  const scherm = SCHERMEN[Device.screenResolution().height]
+  if (!foto || !scherm) {
     widget.setPadding(14, 14, 12, 14)
     return widget
   }
@@ -191,9 +192,12 @@ function maakVlak(widget, formaat) {
   widget.setPadding(0, 0, 0, 0)
   const vlak = widget.addStack()
   vlak.layoutVertically()
-  vlak.size = new Size(foto.size.width / 3, foto.size.height / 3) // 3 beeldpunten per punt op al deze iPhones
+  // Niet de maat van de foto gebruiken: die leest Scriptable in een widget verkleind in. 3 beeldpunten per punt op al deze
+  // iPhones, en iets te groot, zodat er langs de rand geen streepje zonder waas blijft.
+  const [breed, hoog] = FORMATEN.find((f) => f.formaat === formaat).maat.map((m) => scherm[m] / 3 + 2 * OVER_DE_RAND)
+  vlak.size = new Size(breed, hoog)
   vlak.backgroundColor = KLEUR.waas
-  vlak.setPadding(14, 14, 12, 14)
+  vlak.setPadding(...[14, 14, 12, 14].map((rand) => rand + OVER_DE_RAND))
   return vlak
 }
 
@@ -242,9 +246,11 @@ function beginscherm(scherm, stand, formaat) {
 // ---------- Doorzichtige achtergrond ----------
 
 // Een widget van Scriptable kan niet echt doorzichtig zijn. Daarom knippen we uit een schermafdruk van je lege beginscherm
-// het stuk waar de widget staat. Maten in beeldpunten per schermhoogte, uit de scripts van mzeryck en ShawnSWu.
+// het stuk waar de widget staat. Maten in beeldpunten per schermhoogte, uit de scripts van mzeryck en ShawnSWu; 2532
+// is nagemeten op een schermafdruk van iOS 26.
+const OVER_DE_RAND = 6
 const SCHERMEN = {
-  2532: { klein: 474, breed: 1014, hoog: 1062, links: 78, rechts: 618, boven: 231, midden: 819, onder: 1407 },
+  2532: { klein: 485, breed: 1024, hoog: 1073, links: 73, rechts: 612, boven: 201, midden: 789, onder: 1377 },
   2556: { klein: 474, breed: 1017, hoog: 1062, links: 81, rechts: 624, boven: 240, midden: 828, onder: 1416 },
   2622: { klein: 486, breed: 1032, hoog: 1098, links: 87, rechts: 633, boven: 261, midden: 872, onder: 1485 },
   2796: { klein: 510, breed: 1092, hoog: 1146, links: 98, rechts: 681, boven: 252, midden: 888, onder: 1524 },

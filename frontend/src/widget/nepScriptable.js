@@ -27,7 +27,7 @@ const font = (gewicht, rond) => (maat) => ({ gewicht, maat, rond })
 // draaien blijft bestaan. formaat null = in Scriptable zelf. invoer: wat je in elk venster typt en kiest ([tekst, knop]).
 // foto: { size } die je kiest uit Foto's.
 // opdracht en opdrachtTeksten: wat de app Opdrachten meegeeft, als parameter of als tekst.
-export async function draai(script, { formaat = 'large', server, schijf = new Map(), parameters = {}, invoer = [], opdracht = null, opdrachtTeksten = [], foto = null }) {
+export async function draai(script, { formaat = 'large', server, schijf = new Map(), parameters = {}, invoer = [], opdracht = null, opdrachtTeksten = [], foto = null, schermhoogte = 2532 }) {
   const uit = { verzoeken: [], schijf, vensters: [] }
   class Color {
     constructor(hex, dekking = 1) { this.licht = this.donker = dekking === 1 ? hex : `${hex}/${dekking}` }
@@ -65,6 +65,7 @@ export async function draai(script, { formaat = 'large', server, schijf = new Ma
     getImage() { return { size: this.size, uit: this.getekend, scherp: this.respectScreenScale } }
   }
   const omgeving = {
+    Device: { screenResolution: () => ({ width: 1170, height: schermhoogte }) },
     DrawContext,
     Photos: { fromLibrary: async () => foto ?? Promise.reject(new Error('geen foto')) },
     Point: class { constructor(x, y) { Object.assign(this, { x, y }) } },
@@ -90,7 +91,13 @@ export async function draai(script, { formaat = 'large', server, schijf = new Ma
         writeString: (pad, tekst) => schijf.set(pad, tekst),
         readString: (pad) => schijf.get(pad),
         writeImage: (pad, beeld) => schijf.set(pad, beeld),
-        readImage: (pad) => schijf.get(pad),
+        // Verkleind tot hoogstens 500 breed of hoog, zoals op een echte iPhone in een widget
+        readImage: (pad) => {
+          const beeld = schijf.get(pad)
+          const { width, height } = beeld.size
+          const deel = Math.min(1, 500 / Math.max(width, height))
+          return { ...beeld, size: { width: width * deel, height: height * deel } }
+        },
       }),
     },
     config: { widgetFamily: formaat, runsInWidget: formaat !== null },
