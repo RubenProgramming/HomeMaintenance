@@ -3,9 +3,17 @@ import { dagenTot } from '../../utils/datum'
 // Moet vandaag, of had al gemoeten
 export const isNu = (taak) => taak.dueDate != null && dagenTot(taak.dueDate) <= 0
 
-// Wat nog moet: vandaag en te laat eerst (oudste datum bovenaan), daarna de nieuwste taak bovenaan
+export const SORTERINGEN = { newest: 'Nieuwste eerst', oldest: 'Oudste eerst', alphabet: 'Alfabetisch' }
+
+// lijst.items staat op volgorde van toevoegen
+function sorteer(taken, sortering) {
+  if (sortering === 'alphabet') return taken.sort((a, b) => a.title.localeCompare(b.title, 'nl', { numeric: true, sensitivity: 'base' }))
+  return sortering === 'oldest' ? taken : taken.reverse()
+}
+
+// Wat nog moet: vandaag en te laat altijd eerst (oudste datum bovenaan), daarna zoals gekozen (lijst.sort)
 export function openTaken(lijst) {
-  const open = lijst.items.filter((t) => !t.doneAt).reverse()
+  const open = sorteer(lijst.items.filter((t) => !t.doneAt), lijst.sort)
   const nu = open.filter(isNu).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   return [...nu, ...open.filter((t) => !isNu(t))]
 }

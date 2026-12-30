@@ -7,7 +7,7 @@ from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar
 from kern.helpers import find_or_404, parse_object_id
 from modules.lijstjes import regels
 from modules.lijstjes.gegevens import todo_lists_col
-from modules.lijstjes.modellen import Lijst, LijstNieuw, LijstWrite, StapUpdate, StapWrite, TaakUpdate, TaakWrite
+from modules.lijstjes.modellen import Lijst, LijstNieuw, LijstUpdate, StapUpdate, StapWrite, TaakUpdate, TaakWrite
 
 router = APIRouter(tags=["Lijstjes"], dependencies=[namens_eigenaar(list_id=todo_lists_col)])
 deel_route(router, "lists", todo_lists_col, "Lijst niet gevonden")
@@ -48,8 +48,11 @@ def lijst_toevoegen(lijst: LijstNieuw):
 
 
 @router.patch("/lists/{list_id}", response_model=Lijst)
-def lijst_hernoemen(list_id: str, lijst: LijstWrite):
-    return _wijzig(list_id, {"$set": {"name": lijst.name}})
+def lijst_wijzigen(list_id: str, wijziging: LijstUpdate):
+    velden = wijziging.model_dump(exclude_unset=True)
+    if not velden:
+        raise HTTPException(status_code=422, detail="Geen velden om te wijzigen")
+    return _wijzig(list_id, {"$set": velden})
 
 
 @router.delete("/lists/{list_id}", status_code=204, dependencies=[alleen_eigenaar])

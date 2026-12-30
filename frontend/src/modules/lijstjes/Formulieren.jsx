@@ -79,7 +79,7 @@ export function LijstSheet({ lijst = null, onOpgeslagen, onSluit }) {
   const { samen, anderen } = vanWie({}, huishouden)
 
   async function bewaar() {
-    onOpgeslagen(lijst ? await updateLijst(lijst._id, naam.trim()) : await createLijst({ name: naam.trim(), shared: gedeeld }))
+    onOpgeslagen(lijst ? await updateLijst(lijst._id, { name: naam.trim() }) : await createLijst({ name: naam.trim(), shared: gedeeld }))
   }
 
   return (

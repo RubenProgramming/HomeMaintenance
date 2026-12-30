@@ -168,3 +168,14 @@ def test_taak_met_stappen_terugzetten(app):
     lijst = maak(client)
     na = client.post(f"/lists/{lijst}/items", json={"title": "Taart", "steps": [{"title": "Meel", "done": True}, {"title": "Ei"}]}).json()
     assert [(s["title"], s["done"]) for s in na["items"][0]["steps"]] == [("Meel", True), ("Ei", False)]
+
+
+def test_sortering_onthouden(app):
+    client = app[0](ANNA)
+    lijst = maak(client, "Bestuur", "Zaal", "Agenda")
+    assert client.get("/lists").json()[0]["sort"] == "newest"
+    na = client.patch(f"/lists/{lijst}", json={"sort": "alphabet"}).json()
+    assert (na["name"], na["sort"], titels(na)) == ("Bestuur", "alphabet", ["Zaal", "Agenda"])
+    assert client.patch(f"/lists/{lijst}", json={"name": "Vereniging"}).json()["sort"] == "alphabet"
+    for fout in ({}, {"sort": "kleur"}, {"sort": None}):
+        assert client.patch(f"/lists/{lijst}", json=fout).status_code == 422

@@ -1,5 +1,5 @@
 import { useMelding } from '../../hooks/useMelding'
-import { createTaak, deleteTaak, updateTaak } from './api'
+import { createTaak, deleteTaak, updateLijst, updateTaak } from './api'
 import { kopieStappen } from './regels'
 
 // Wat je met een taak kunt doen, met de melding onderin.
@@ -24,6 +24,7 @@ export function useTaken(herlaad) {
   const zetKlaar = (lijst, taak, done) => updateTaak(lijst._id, taak.id, { done })
 
   const acties = {
+    sorteren: (lijst, sort) => doe(() => updateLijst(lijst._id, { sort })),
     toevoegen: (lijst, title) => doe(() => createTaak(lijst._id, { title })),
     afvinken: (lijst, taak) =>
       doe(() => zetKlaar(lijst, taak, true), {
