@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckIcon, DocumentTextIcon } from '@heroicons/react/20/solid'
 import { datumLabel, formatDatum, urgentie } from '../../utils/datum'
+import { stappenKlaar } from './regels'
 import '../../ui/Lijst.css'
 
 const TIJD_VINK = 280 // ms: vinkje vult zich
@@ -13,6 +14,7 @@ function TaakRij({ taak, index, onVink, onOpen }) {
   const [fase, setFase] = useState('rust') // rust → om → weg
   const klaar = Boolean(taak.doneAt)
   const aan = klaar !== (fase !== 'rust')
+  const stappen = stappenKlaar(taak)
   const niveau = !klaar && taak.dueDate ? urgentie(taak.dueDate) : null
 
   async function vink() {
@@ -33,6 +35,7 @@ function TaakRij({ taak, index, onVink, onOpen }) {
           </button>
           <div className="rij__hoofd">
             <button type="button" className="rij__titel rij__link rij__knop" onClick={onOpen}>{taak.title}</button>
+            {stappen && <span className="rij__meta cijfers">{stappen}</span>}
           </div>
           {taak.notes && <DocumentTextIcon className="rij__info" aria-label="Met notitie" />}
           {niveau && (

@@ -24,6 +24,18 @@ TODO_LISTS_SCHEMA = {
                         "dueDate": {"bsonType": ["date", "null"]},
                         "notes": {"bsonType": ["string", "null"]},
                         "doneAt": {"bsonType": ["date", "null"]},  # leeg = nog te doen
+                        "steps": {
+                            "bsonType": "array",
+                            "items": {
+                                "bsonType": "object",
+                                "required": ["id", "title", "done"],
+                                "properties": {
+                                    "id": {"bsonType": "string"},
+                                    "title": {"bsonType": "string", "minLength": 1},
+                                    "done": {"bsonType": "bool"},
+                                },
+                            },
+                        },
                     },
                 },
             },

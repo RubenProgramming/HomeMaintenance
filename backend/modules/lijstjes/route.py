@@ -7,7 +7,7 @@ from kern.delen import alleen_eigenaar, deel_route, namens_eigenaar
 from kern.helpers import find_or_404, parse_object_id
 from modules.lijstjes import regels
 from modules.lijstjes.gegevens import todo_lists_col
-from modules.lijstjes.modellen import Lijst, LijstNieuw, LijstWrite, TaakUpdate, TaakWrite
+from modules.lijstjes.modellen import Lijst, LijstNieuw, LijstWrite, StapUpdate, StapWrite, TaakUpdate, TaakWrite
 
 router = APIRouter(tags=["Lijstjes"], dependencies=[namens_eigenaar(list_id=todo_lists_col)])
 deel_route(router, "lists", todo_lists_col, "Lijst niet gevonden")
@@ -21,7 +21,7 @@ def _lijst(list_id: str) -> dict:
 
 
 def _wijzig(list_id: str, wijziging: dict, taak: str | None = None) -> dict:
-    zoek = {"_id": parse_object_id(list_id, "id")} | ({"items.id": taak} if taak else {})
+    zoek = {"_id": parse_object_id(list_id, "id")} | ({"items": {"$elemMatch": {"id": taak}}} if taak else {})
     if not todo_lists_col.update_one(zoek, wijziging).matched_count:
         raise HTTPException(status_code=404, detail="Taak niet gevonden" if taak else "Lijst niet gevonden")
     return _lijst(list_id)
@@ -29,6 +29,10 @@ def _wijzig(list_id: str, wijziging: dict, taak: str | None = None) -> dict:
 
 def _klaar(done: bool) -> datetime | None:
     return datetime.now(timezone.utc) if done else None
+
+
+def _stap(stap: StapWrite) -> dict:
+    return {"id": str(ObjectId()), **stap.model_dump()}
 
 
 @router.get("/lists", response_model=list[Lijst])
@@ -63,7 +67,8 @@ def afgeronde_taken_wissen(list_id: str):
 
 @router.post("/lists/{list_id}/items", response_model=Lijst, status_code=201)
 def taak_toevoegen(list_id: str, taak: TaakWrite):
-    doc = {"id": str(ObjectId()), **taak.model_dump(exclude={"done", "position"}), "doneAt": _klaar(taak.done)}
+    doc = {"id": str(ObjectId()), **taak.model_dump(exclude={"done", "position", "steps"}), "doneAt": _klaar(taak.done),
+           "steps": [_stap(s) for s in taak.steps]}
     plek = {} if taak.position is None else {"$position": taak.position}
     return _wijzig(list_id, {"$push": {"items": {"$each": [doc], **plek}}})
 
@@ -81,3 +86,32 @@ def taak_wijzigen(list_id: str, item_id: str, wijziging: TaakUpdate):
 @router.delete("/lists/{list_id}/items/{item_id}", response_model=Lijst)
 def taak_verwijderen(list_id: str, item_id: str):
     return _wijzig(list_id, {"$pull": {"items": {"id": item_id}}}, item_id)
+
+
+@router.post("/lists/{list_id}/items/{item_id}/steps", response_model=Lijst, status_code=201)
+def stap_toevoegen(list_id: str, item_id: str, stap: StapWrite):
+    return _wijzig(list_id, {"$push": {"items.$.steps": _stap(stap)}}, item_id)
+
+
+@router.patch("/lists/{list_id}/items/{item_id}/steps/{step_id}", response_model=Lijst)
+def stap_afvinken(list_id: str, item_id: str, step_id: str, wijziging: StapUpdate):
+    for _ in range(3):
+        plek = _plek_van_stap(_lijst(list_id), item_id, step_id)
+        # Schoof er net iets op door een ander, dan klopt de plek niet meer en zoeken we hem opnieuw
+        zoek = {"_id": parse_object_id(list_id, "id"), f"{plek}.id": step_id}
+        if todo_lists_col.update_one(zoek, {"$set": {f"{plek}.done": wijziging.done}}).matched_count:
+            return _lijst(list_id)
+    raise HTTPException(status_code=409, detail="Het lijstje is net gewijzigd. Probeer het nog eens.")
+
+
+def _plek_van_stap(lijst: dict, item_id: str, step_id: str) -> str:
+    for t, taak in enumerate(lijst["items"]):
+        for s, stap in enumerate(taak.get("steps", [])):
+            if (taak["id"], stap["id"]) == (item_id, step_id):
+                return f"items.{t}.steps.{s}"
+    raise HTTPException(status_code=404, detail="Stap niet gevonden")
+
+
+@router.delete("/lists/{list_id}/items/{item_id}/steps/{step_id}", response_model=Lijst)
+def stap_verwijderen(list_id: str, item_id: str, step_id: str):
+    return _wijzig(list_id, {"$pull": {"items.$.steps": {"id": step_id}}}, item_id)

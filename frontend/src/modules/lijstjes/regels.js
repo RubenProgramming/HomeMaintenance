@@ -13,6 +13,14 @@ export function openTaken(lijst) {
 // Wat af is, laatst afgevinkt bovenaan
 export const afgerond = (lijst) => lijst.items.filter((t) => t.doneAt).sort((a, b) => b.doneAt.localeCompare(a.doneAt))
 
+// "1 van 3 stappen", of null zonder stappen
+export function stappenKlaar({ steps }) {
+  return steps?.length ? `${steps.filter((s) => s.done).length} van ${steps.length} ${steps.length === 1 ? 'stap' : 'stappen'}` : null
+}
+
+// Stappen zoals een nieuwe taak ze meekrijgt (bij verplaatsen of terugzetten)
+export const kopieStappen = (stappen = []) => stappen.map(({ title, done }) => ({ title, done }))
+
 export function aantalOpen(aantal) {
   if (aantal === 0) return 'Niets te doen'
   return `${aantal} ${aantal === 1 ? 'taak' : 'taken'} open`

@@ -1,5 +1,6 @@
 import { useMelding } from '../../hooks/useMelding'
 import { createTaak, deleteTaak, updateTaak } from './api'
+import { kopieStappen } from './regels'
 
 // Wat je met een taak kunt doen, met de melding onderin.
 // Gebruik:  const { acties, toon, ...melding } = useTaken(herlaad)
@@ -38,7 +39,7 @@ export function useTaken(herlaad) {
         tekst: `Verwijderd: ${taak.title}`,
         ongedaan: async () => {
           const { title, dueDate, notes, doneAt } = taak
-          await createTaak(lijst._id, { title, dueDate, notes, done: Boolean(doneAt), position: lijst.items.findIndex((t) => t.id === taak.id) })
+          await createTaak(lijst._id, { title, dueDate, notes, steps: kopieStappen(taak.steps), done: Boolean(doneAt), position: lijst.items.findIndex((t) => t.id === taak.id) })
           herlaad()
         },
       }),

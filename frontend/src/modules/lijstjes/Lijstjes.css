@@ -8,6 +8,14 @@
 .lijstje .rij__titel, .kolommen__hoofd .taakrij .rij__titel { white-space: normal; overflow-wrap: anywhere; }
 .lijstje__datum, .taakrij > .rij__info:last-child { margin-right: var(--r-2); }
 
+/* Stappen in het formulier van een taak */
+.stappen { margin: 0 0 var(--r-1); padding: 0; border: 1px solid var(--kl-rand); border-radius: var(--hoek); background: var(--kl-vlak); list-style: none; }
+.stappen li { display: flex; align-items: center; gap: var(--r-2); min-height: 44px; padding: 0 var(--r-1) 0 var(--r-3); }
+.stappen li + li { border-top: 1px solid var(--kl-rand); }
+.stappen__titel { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.stappen__klaar .stappen__titel { color: var(--kl-tekst-zwak); text-decoration: line-through; }
+.stappen__nieuw { margin: 0; }
+
 .lijstje__meer { display: inline-flex; align-items: center; min-height: var(--tikdoel); margin-left: var(--r-1); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
 .lijstje__maak { margin-top: var(--r-3); }
 .lijstje__klaar { margin-top: var(--tussen-delen); }

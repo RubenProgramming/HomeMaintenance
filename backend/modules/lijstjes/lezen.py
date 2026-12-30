@@ -11,7 +11,8 @@ def lijstjes(ook_afgerond: bool = False) -> dict:
                 "naam": lijst["name"],
                 "aantal_open": sum(not t["doneAt"] for t in lijst["items"]),
                 "taken": [
-                    {"wat": t["title"], "voor": datum(t.get("dueDate")), "notitie": t.get("notes"), "afgerond_op": datum(t["doneAt"])}
+                    {"wat": t["title"], "voor": datum(t.get("dueDate")), "notitie": t.get("notes"), "afgerond_op": datum(t["doneAt"]),
+                     "stappen": [{"wat": s["title"], "klaar": s["done"]} for s in t.get("steps", [])]}
                     for t in lijst["items"] if ook_afgerond or not t["doneAt"]
                 ],
             }

@@ -185,7 +185,7 @@ D = "2026-01-01T00:00:00Z"
 # Geldige inhoud voor alle wijzigingen; elk adres pakt degene die erbij past
 LIJVEN = [
     {"json": lijf} for lijf in (
-        {}, {"shared": True}, {"name": "Gekaapt"}, {"title": "Gekaapt"}, {"notes": "Gekaapt"}, {"employer": "Gekaapt"}, {"date": D, "amount": 1},
+        {}, {"shared": True}, {"done": True}, {"name": "Gekaapt"}, {"title": "Gekaapt"}, {"notes": "Gekaapt"}, {"employer": "Gekaapt"}, {"date": D, "amount": 1},
         {"since": D, "salary": 1}, {"kind": "cost", "date": D, "amount": 1}, {"into": str(ObjectId())},
         {"name": "Gekaapt", "kind": "child"},
     )

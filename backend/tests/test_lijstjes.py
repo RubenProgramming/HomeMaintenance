@@ -102,7 +102,7 @@ def test_leesfunctie_geeft_wat_open_staat(app):
     with als(A, ANNA):
         [klussen] = lijstjes()["lijstjes"]
         assert klussen["aantal_open"] == 1
-        assert klussen["taken"] == [{"wat": "Lamp", "voor": "2026-12-31", "notitie": None, "afgerond_op": None}]
+        assert klussen["taken"] == [{"wat": "Lamp", "voor": "2026-12-31", "notitie": None, "afgerond_op": None, "stappen": []}]
         assert len(lijstjes(ook_afgerond=True)["lijstjes"][0]["taken"]) == 2
 
 
@@ -141,3 +141,30 @@ def test_melding_voor_vandaag_en_te_laat(app):
         assert melding(dag).bericht["titel"] == "Vandaag: Notulen"
     with als(B, BRAM):
         assert melding(dag) is None
+
+
+def test_stappen_in_een_taak(app):
+    wordt, db, _ = app
+    client = wordt(ANNA)
+    lijst = maak(client, "Bestuur", "Oud", "Vergadering")
+    db["todo_lists"].update_one({}, {"$unset": {"items.1.steps": ""}})  # van voor er stappen waren
+    taak = client.get("/lists").json()[0]["items"][1]
+    assert taak["steps"] == []
+    pad = f"/lists/{lijst}/items/{taak['id']}/steps"
+    for stap in ("Zaal", "Agenda", "Koffie"):
+        client.post(pad, json={"title": stap})
+    stappen = client.get("/lists").json()[0]["items"][1]["steps"]
+    na = client.patch(f"{pad}/{stappen[1]['id']}", json={"done": True}).json()
+    assert [(s["title"], s["done"]) for s in na["items"][1]["steps"]] == [("Zaal", False), ("Agenda", True), ("Koffie", False)]
+    assert (na["items"][0]["steps"], na["items"][1]["doneAt"]) == ([], None)
+    na = client.delete(f"{pad}/{stappen[0]['id']}").json()
+    assert [s["title"] for s in na["items"][1]["steps"]] == ["Agenda", "Koffie"]
+    assert client.patch(f"{pad}/{stappen[0]['id']}", json={"done": True}).status_code == 404
+    assert client.patch(f"/lists/{lijst}/items/{na['items'][0]['id']}/steps/{stappen[1]['id']}", json={"done": False}).status_code == 404
+
+
+def test_taak_met_stappen_terugzetten(app):
+    client = app[0](ANNA)
+    lijst = maak(client)
+    na = client.post(f"/lists/{lijst}/items", json={"title": "Taart", "steps": [{"title": "Meel", "done": True}, {"title": "Ei"}]}).json()
+    assert [(s["title"], s["done"]) for s in na["items"][0]["steps"]] == [("Meel", True), ("Ei", False)]
