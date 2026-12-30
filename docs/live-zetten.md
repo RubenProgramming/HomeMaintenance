@@ -196,8 +196,9 @@ Een webapp kan geen widget maken, de gratis app **Scriptable** wel. **Instelling
 script met de stappen erbij. Je hoeft niets in te stellen in Cloudflare of Google.
 
 Een widget komt niet langs de inlogpagina. Hij praat daarom rechtstreeks met Cloud Run, met een eigen code
-(`backend/kern/widget.py`). Die code opent alleen `GET /widget/onderhoud`: de namen van je taken en apparaten en
-wanneer ze moeten. Eén code per persoon; een nieuwe maakt de vorige ongeldig, en intrekken kan bij Instellingen.
+(`backend/kern/widget.py`). Die code opent alleen `/widget/onderhoud` (de namen van je taken en apparaten en wanneer
+ze moeten) en `/widget/lijstjes` (de open taken op je algemene lijst lezen, en er een bij zetten). Wijzigen, afvinken
+en verwijderen kan er niet mee. Een code van vóór de lijstjes opent alleen het onderhoud. Eén code per persoon; een nieuwe maakt de vorige ongeldig, en intrekken kan bij Instellingen.
 Haal je iemand uit de policy van Cloudflare Access, dan blijft de widget van die persoon werken tot die hem intrekt
 of het veld `widget` in de verzameling `users` weg is.
 

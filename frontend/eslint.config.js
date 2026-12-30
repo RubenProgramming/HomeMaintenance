@@ -23,7 +23,7 @@ export default defineConfig([
     files: ['**/*.scriptable.js'],
     languageOptions: {
       globals: Object.fromEntries(
-        ['Color', 'FileManager', 'Font', 'ListWidget', 'Request', 'Script', 'Size', 'config'].map((naam) => [naam, 'readonly']),
+        ['Alert', 'Color', 'FileManager', 'Font', 'ListWidget', 'Request', 'Script', 'Size', 'args', 'config'].map((naam) => [naam, 'readonly']),
       ),
     },
   },

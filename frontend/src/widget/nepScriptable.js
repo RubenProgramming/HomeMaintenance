@@ -23,9 +23,10 @@ class Vak {
 
 const font = (gewicht, rond) => (maat) => ({ gewicht, maat, rond })
 
-// antwoord: { status, taken } of 'geen verbinding'. schijf: Map die tussen twee keer draaien blijft bestaan.
-export async function draai(script, { formaat = 'medium', antwoord, schijf = new Map() }) {
-  const uit = { verzoeken: [], schijf }
+// server(adres, verzoek) → { status, json }, of een fout als er geen verbinding is. schijf: Map die tussen twee keer
+// draaien blijft bestaan. formaat null = in Scriptable zelf. invoer: wat je in elk venster typt en kiest ([tekst, knop]).
+export async function draai(script, { formaat = 'large', server, schijf = new Map(), parameters = {}, invoer = [] }) {
+  const uit = { verzoeken: [], schijf, vensters: [] }
   class Color {
     constructor(hex) { this.licht = this.donker = hex }
     static dynamic(licht, donker) { return { licht: licht.licht, donker: donker.donker } }
@@ -36,17 +37,35 @@ export async function draai(script, { formaat = 'medium', antwoord, schijf = new
       uit.verzoeken.push(this)
     }
     async loadJSON() {
-      if (antwoord === 'geen verbinding') throw new Error('offline')
-      this.response = { statusCode: antwoord.status }
-      return antwoord.taken
+      const { status, json } = await server(this.adres, this)
+      this.response = { statusCode: status }
+      return json
+    }
+    async loadString() { return JSON.stringify(await this.loadJSON()) }
+  }
+  class Alert {
+    constructor() { this.knoppen = [] }
+    addTextField(hint, tekst) { this.tekst = tekst }
+    addAction(naam) { this.knoppen.push(naam) }
+    addCancelAction() {}
+    textFieldValue() { return this.tekst }
+    async present() {
+      uit.vensters.push({ titel: this.title, uitleg: this.message, tekst: this.tekst })
+      if (this.tekst === undefined) return -1 // alleen een melding
+      if (!invoer.length) throw new Error('Onverwacht venster')
+      const [tekst, knop] = invoer.shift()
+      this.tekst = tekst ?? this.tekst
+      return this.knoppen.indexOf(knop)
     }
   }
   const omgeving = {
+    Alert,
+    args: { queryParameters: parameters },
     Color,
     Request,
     ListWidget: class extends Vak {
       constructor() { super('widget') }
-      async presentMedium() { uit.widget = this }
+      async presentLarge() { uit.widget = this }
     },
     Size: class { constructor(breed, hoog) { Object.assign(this, { breed, hoog }) } },
     Font: {
@@ -64,7 +83,7 @@ export async function draai(script, { formaat = 'medium', antwoord, schijf = new
       }),
     },
     config: { widgetFamily: formaat, runsInWidget: formaat !== null },
-    Script: { setWidget: (widget) => { uit.widget = widget }, complete: () => { uit.klaar = true } },
+    Script: { name: () => 'Mijn huis', setWidget: (widget) => { uit.widget = widget }, complete: () => { uit.klaar = true } },
   }
   const AsyncFunction = (async () => {}).constructor
   await new AsyncFunction(...Object.keys(omgeving), script)(...Object.values(omgeving))

@@ -30,9 +30,9 @@ ZONDER_PERSOON = {"/push/dagelijks", "/docs", "/openapi.json"}
 
 @app.middleware("http")
 async def controleer_sleutel(request: Request, call_next):
-    if request.url.path in widget.OPEN_MET_CODE and request.method == "GET":
+    if recht := widget.OPEN_MET_CODE.get((request.method, request.url.path)):
         # Een widget komt niet langs Cloudflare en heeft de sleutel dus niet, maar wel een eigen code
-        persoon = await run_in_threadpool(widget.wie_heeft, request.headers.get("Authorization"))
+        persoon = await run_in_threadpool(widget.wie_heeft, request.headers.get("Authorization"), recht)
         if not persoon:
             return JSONResponse(status_code=401, content={"detail": "Deze widget is niet meer gekoppeld"})
         with als(persoon[VELD], persoon["_id"]):

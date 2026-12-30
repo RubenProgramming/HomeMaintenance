@@ -87,8 +87,10 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
 - **Een advies reken je elke keer opnieuw uit.** In `insights` (`backend/kern/adviezen.py`) staat alleen wat iemand ermee
   deed, met de uitkomst, gegevens en regels van toen. Zeg altijd waarom, welk gegeven nog mist en waar iemand het kan nakijken.
   We informeren over regels; een product van een bank of verzekeraar aanraden doen we niet (daar is een vergunning voor nodig).
-- **Een widget leest alleen adressen uit `OPEN_MET_CODE`** (`backend/kern/widget.py`). Die staan open voor internet, met een
-  code per persoon in plaats van de inlog. Zet er alleen iets bij dat alleen leest, en niets over geld.
+- **Een widget komt alleen bij wat in `OPEN_MET_CODE` staat** (`backend/kern/widget.py`). Die adressen staan open voor
+  internet, met een code per persoon in plaats van de inlog. Zet er niets over geld bij, en niets dat iets wijzigt of
+  weggooit wat er al staat. Komt er iets bij, geef het dan een eigen recht: bestaande codes krijgen dat niet vanzelf.
+  Het script zelf staat in `frontend/src/widget`; het draait in de tests op een namaak van Scriptable.
 - **De kern kent geen modules.** Hij loopt de lijst langs en gebruikt wat ze zelf opgeven. In de app
   geldt dat voor `ui`, `hooks`, `utils` en `api.js`. Wat twee modules nodig hebben, gaat naar de kern.
 - **Een omzetting draait precies één keer.** Verandert de vorm van bestaande gegevens, zet dan een functie
