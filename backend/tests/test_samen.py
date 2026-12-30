@@ -12,7 +12,8 @@ from pymongo.errors import OperationFailure
 from test_huishouden import ids, vul
 
 from kern import backup, kopie, samenwonen, wie
-from kern.huishouden import EIGENAAR, GEDEELD, VELD
+from kern.huishouden import EIGENAAR, GEDEELD, VELD, als
+from modules.lijstjes.regels import zorg_voor_algemene_lijst
 
 TEAM = "https://mijnteam.cloudflareaccess.com"
 SOORTEN = ("contracts", "accounts", "jobs", "businesses")
@@ -153,6 +154,8 @@ def test_uitnodigen_en_samenvoegen(app, aan):
 def test_uit_elkaar(app, aan):
     wordt, db, _ = app
     vul(wordt(CARLA))
+    with als(A, CARLA):
+        zorg_voor_algemene_lijst()  # heeft iedereen, en hij gaat mee in plaats van dat er een tweede bij komt
     contract = ids(db)["contracts"][0]
     wordt(CARLA).put(f"/contracts/{contract}/shared", json={"shared": True})
     eigen = alles_van(db, EIGENAAR, CARLA)

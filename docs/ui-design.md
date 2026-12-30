@@ -10,7 +10,7 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 - **Per apparaat, niet per taak:** je ziet je apparaten en per apparaat of er iets achterstallig is.
   Er is geen apart takenscherm meer.
 - **Eén duim:** de dringendste klus staat bovenaan met één grote knop "Klaar".
-- **Simpel:** twee werelden, Mijn huis en Mijn financiën. Toevoegen doe je met de "+" op de pagina zelf.
+- **Simpel:** drie plekken, Mijn huis, Mijn financiën en Lijstjes. Toevoegen doe je met de "+" op de pagina zelf.
 
 ## Visuele taal
 | Onderwerp | Keuze |
@@ -36,7 +36,7 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 ## Schermen
 | Scherm | Indeling |
 |---|---|
-| Navigatie | Mobiel: **zwevende balk** (pil) onderin met Mijn huis · Mijn financiën; instellingen achter het tandwiel bovenin. Desktop: dezelfde twee in de balk bovenaan, met het tandwiel rechts. |
+| Navigatie | Mobiel: **zwevende balk** (pil) onderin met Mijn huis · Mijn financiën · Lijstjes, het icoon boven de naam; instellingen achter het tandwiel bovenin. Desktop: dezelfde drie in de balk bovenaan, met het tandwiel rechts. |
 | Mijn financiën | Tegels met het belangrijkste cijfer: Inkomen, Vermogen, Vaste lasten. Aangifte is geen bedrag maar iets om af te maken: die tegel toont een balkje (`ui/Voortgang.jsx`, "3 van 8 binnen"). Box 2 is een kleine regel eronder. Doorklikken gaat van groot naar klein: Vermogen (rij per groep) → groep (lijst) → één rekening op een eigen pagina. Het oogje verbergt alle bedragen. |
 | Inkomen en Vermogen | Zelfde opbouw: hoofdcijfer, lijst, en daaronder het overzicht per jaar. |
 | Vaste lasten | Een kop met totaal alleen boven een categorie met meer dan één contract; de rest staat bij elkaar met de categorie in de rij. "Per maand" staat alleen bovenaan. |
@@ -48,6 +48,7 @@ richtingen en daarna gemengd: het warme thema van "Woonboek", de apparaattegels 
 | Apparaatpaneel | Tik op een tegel: sheet met de volgende klus (`modules/huis/KlusKaart.jsx`: Klaar, Later en een ⋯-menu), handleiding en links, overige taken, "+ Taak" en door naar de apparaatpagina. |
 | Planning | Alle taken per tijdvak. Op een telefoon staat onder de taak alleen het apparaat; ruimte en interval staan er op een breed scherm bij, en altijd in het taakoverzicht. |
 | Apparaatpagina | Bovenaan Onderhoud: de volgende klus als dezelfde `KlusKaart`, de overige taken als lijst eronder, zodat elke klus er één keer staat. Dan links en handleiding (nog geen: één regel), logboek als tijdlijn met de totale kosten, gegevens en bestanden. |
+| Lijstjes | Bovenaan de algemene lijst, met een veld om meteen iets toe te voegen en de eerste zes taken. Daaronder (breed: rechts) de andere lijstjes met hoeveel er open staat. Een lijstje heeft een eigen pagina; wat af is staat daar ingeklapt onder "Afgerond". Volgorde: vandaag en te laat eerst, daarna de nieuwste bovenaan. Tik op een taak om datum, notitie of lijstje te wijzigen. |
 | Archief | `/archief`: dezelfde tegels voor gearchiveerde apparaten; tik = apparaatpagina (terugzetten of definitief verwijderen). |
 | Toevoegen ("+") | Ongewijzigde flow (rondgang per ruimte of taak bij bestaand apparaat), in de nieuwe stijl. |
 

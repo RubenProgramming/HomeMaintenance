@@ -2,7 +2,7 @@
 
 De app bestaat uit een **kern** en **modules**. De kern doet wat elke module nodig heeft: de database,
 bestanden, Claude, labels, meldingen, de back-up. Een module is één onderwerp: Mijn huis, Vaste lasten,
-Vermogen, Inkomen, Aangifte, Mijn situatie, Toeslagen. Alles van een module staat bij elkaar, in de backend en in de app onder
+Vermogen, Inkomen, Aangifte, Mijn situatie, Toeslagen, Lijstjes. Alles van een module staat bij elkaar, in de backend en in de app onder
 dezelfde naam.
 
 ```
@@ -56,6 +56,9 @@ De tests bewaken deze afspraken (`backend/tests/test_modules.py` en `frontend/sr
   weggooien, en `zichtbaar` of `van_iedereen` in lijsten. De rekenregels werken altijd met de gegevens van
   één persoon en hoeven niets van delen te weten. Aangifte is van ieder apart en kun je niet delen. In de app
   doen `hooks/useDelen.js` en `ui/VanWie.jsx` de rest.
+- **Lijstjes** (`modules/lijstjes`) zijn ook van één persoon en te delen. De taken staan in de lijst zelf en gaan dus mee. Wie een
+  lijst ziet mag erin toevoegen, wijzigen en afvinken; de lijst verwijderen mag alleen de eigenaar. Iedereen heeft één algemene lijst (`main`).
+  Onderhoud aan apparaten hoort hier niet: dat staat bij Mijn huis.
 - **Bestanden gaan via `Bijlagen`** (`backend/kern/bestanden.py`). Maak er in `gegevens.py` één aan, zoals
   `polissen = Bijlagen("contract", documenten)`, en gebruik `bewaar`, `van`, `stuur` en `alles_weg`. Wat er van
   een bestand bekend is staat in `files`, nooit in het contract of apparaat zelf.

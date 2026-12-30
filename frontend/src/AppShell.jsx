@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { Cog6ToothIcon, CurrencyEuroIcon, HomeIcon } from '@heroicons/react/24/outline'
+import { CheckCircleIcon, Cog6ToothIcon, CurrencyEuroIcon, HomeIcon } from '@heroicons/react/24/outline'
 import { getHuishouden } from './api'
 import { useApi } from './hooks/useApi'
 import { useScrollPlek } from './hooks/useScrollPlek'
@@ -17,11 +17,12 @@ import { leesStoring, probeerOpnieuw, volgStoring, zetStoring } from './utils/ve
 
 import './AppShell.css'
 
-// Twee werelden: Mijn huis (je apparaten en wat er moet) en Mijn financiën (inkomen, vermogen,
-// vaste lasten en de aangifte). Toevoegen doe je op de pagina zelf.
+// Drie plekken: Mijn huis (je apparaten en wat er moet), Mijn financiën (inkomen, vermogen,
+// vaste lasten en de aangifte) en Lijstjes (je eigen to-do's). Toevoegen doe je op de pagina zelf.
 const MENU = [
   { naar: '/', label: 'Mijn huis', icoon: HomeIcon, hoort: (pad) => pad === '/' || pad === '/archief' || pad.startsWith('/apparaten') },
   { naar: '/financien', label: 'Mijn financiën', icoon: CurrencyEuroIcon, hoort: (pad) => pad.startsWith('/financien') },
+  { naar: '/lijstjes', label: 'Lijstjes', icoon: CheckCircleIcon, hoort: (pad) => pad.startsWith('/lijstjes') },
 ]
 
 // Heeft iemand "minder beweging" aan staan?
@@ -29,7 +30,7 @@ const rustig = () => window.matchMedia('(prefers-reduced-motion: reduce)').match
 
 // Het frame om elke pagina:
 // - desktop (≥ 768px): een rustige balk bovenaan, met de instellingen rechts
-// - mobiel: een zwevende balk onderin met de twee werelden; instellingen achter het tandwiel bovenin
+// - mobiel: een zwevende balk onderin met de drie plekken; instellingen achter het tandwiel bovenin
 // <Outlet /> is de plek waar React Router de huidige pagina invult.
 function AppShell() {
   const themaState = useThema()

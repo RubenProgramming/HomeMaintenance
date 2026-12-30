@@ -87,7 +87,7 @@
     bottom: calc(env(safe-area-inset-bottom) + var(--r-3));
     z-index: 30;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: column; /* elke knop zo breed als zijn tekst, de rest eerlijk verdeeld */
     gap: var(--r-1);
     width: min(380px, calc(100vw - 2 * var(--r-4)));
     height: var(--tabbalk-hoogte);
@@ -99,13 +99,15 @@
   }
   .tabbalk__item {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--r-2);
     border-radius: var(--hoek-pil);
     color: var(--kl-balk-zacht);
-    font-size: var(--tekst-sm);
+    font-size: var(--tekst-xs);
     font-weight: var(--gewicht-vet);
+    line-height: 1.3;
+    white-space: nowrap;
     text-decoration: none;
   }
   .tabbalk__item svg { width: var(--icoon-lg); height: var(--icoon-lg); }

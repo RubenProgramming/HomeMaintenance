@@ -1,0 +1,17 @@
+.lijstje__kop { display: flex; align-items: center; gap: var(--r-2); margin: 0 0 var(--r-3) var(--r-1); font-size: var(--tekst-xl); }
+.lijstje__kop a { color: inherit; }
+.lijstje__kop .tag { font-family: var(--font); letter-spacing: 0; }
+
+.lijstje { max-width: 720px; }
+.lijstje__nieuw { display: flex; align-items: center; gap: var(--r-2); margin-bottom: var(--r-3); }
+.lijstje__nieuw .btn { flex: none; }
+.lijstje .rij__titel, .kolommen__hoofd .taakrij .rij__titel { white-space: normal; overflow-wrap: anywhere; }
+.lijstje__datum, .taakrij > .rij__info:last-child { margin-right: var(--r-2); }
+
+.lijstje__meer { display: inline-flex; align-items: center; min-height: var(--tikdoel); margin-left: var(--r-1); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
+.lijstje__maak { margin-top: var(--r-3); }
+.lijstje__klaar { margin-top: var(--tussen-delen); }
+
+@media (max-width: 899px) {
+  .lijstje__andere { margin-top: var(--tussen-delen); }
+}
