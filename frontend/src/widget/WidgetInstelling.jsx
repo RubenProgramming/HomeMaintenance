@@ -132,8 +132,8 @@ function KnopSheet({ onSluit }) {
           script</strong>). Kies je widgetscript en klap het blok open met het pijltje.
         </li>
         <li>
-          Kies bij Input Type <strong>Text</strong> en zet in het veld eronder het antwoord op je vraag. Zet <strong>Toon
-          bij uitvoeren</strong> en <strong>Open bij uitvoeren</strong> uit.
+          Kies bij Input Type <strong>Text</strong> en zet in het veld eronder het blokje <strong>Invoer opgegeven</strong>.
+          Zet <strong>Toon bij uitvoeren</strong> en <strong>Open bij uitvoeren</strong> uit.
         </li>
         <li>Voeg <strong>Toon melding</strong> toe, met daarin <strong>Script Result</strong>. Zo zie je of het gelukt is.</li>
         <li>Tik onderaan op de i, kies <strong>Zet op beginscherm</strong>, tik op het icoon en kies de foto van stap 1.</li>
