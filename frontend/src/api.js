@@ -76,7 +76,7 @@ export const testPush = () => verzoek('/push/test', { methode: 'POST' })
 
 // ---------- Widget ----------
 
-// → { createdAt }: leeg als er geen widget is
+// → { createdAt, rights }: createdAt is leeg als er geen widget is; rights: 'onderhoud', 'lijstjes'
 export const getWidget = () => verzoek('/widget-code')
 // → { code, address }: de code krijg je alleen nu te zien, en de vorige werkt niet meer
 export const maakWidget = () => verzoek('/widget-code', { methode: 'POST' })

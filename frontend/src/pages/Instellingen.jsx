@@ -7,7 +7,7 @@ import { ThemaContext } from '../ui/themaContext'
 import Kop from '../ui/Kop'
 import LabelBeheer from '../ui/LabelBeheer'
 import PushInstelling from '../ui/PushInstelling'
-import WidgetInstelling from '../modules/huis/widget/WidgetInstelling'
+import WidgetInstelling from '../widget/WidgetInstelling'
 import HuishoudenInstelling from '../ui/HuishoudenInstelling'
 import BackupInstelling from '../ui/BackupInstelling'
 import Melding from '../ui/Melding'
@@ -87,7 +87,7 @@ function Instellingen() {
       <section className="instelling" aria-labelledby="kop-widget">
         <div className="instelling__uitleg">
           <h2 id="kop-widget"><DevicePhoneMobileIcon aria-hidden />Widget</h2>
-          <p>Het onderhoud dat te laat is of deze week moet, op het beginscherm van je iPhone.</p>
+          <p>Je algemene lijst en het onderhoud voor deze week, op het beginscherm van je iPhone.</p>
         </div>
         <WidgetInstelling toon={toon} />
       </section>
