@@ -74,6 +74,14 @@ export const afmeldenPush = (endpoint) =>
 
 export const testPush = () => verzoek('/push/test', { methode: 'POST' })
 
+// ---------- Widget ----------
+
+// → { createdAt }: leeg als er geen widget is
+export const getWidget = () => verzoek('/widget-code')
+// → { code, address }: de code krijg je alleen nu te zien, en de vorige werkt niet meer
+export const maakWidget = () => verzoek('/widget-code', { methode: 'POST' })
+export const trekWidgetIn = () => verzoek('/widget-code', { methode: 'DELETE' })
+
 // ---------- Huishouden ----------
 
 // → { signIn, canEnable, members: [{ _id, name, email, me }], invites: [{ _id, expiresAt }] }

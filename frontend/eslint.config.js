@@ -18,4 +18,13 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // Draait niet in de browser maar in de app Scriptable op een iPhone
+    files: ['**/*.scriptable.js'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['Color', 'FileManager', 'Font', 'ListWidget', 'Request', 'Script', 'Size', 'config'].map((naam) => [naam, 'readonly']),
+      ),
+    },
+  },
 ])

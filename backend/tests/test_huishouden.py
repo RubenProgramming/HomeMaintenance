@@ -195,8 +195,9 @@ LIJVEN = [
 VAST = {"year": "2026", "jaar": "2026", "date": "2026-01-01", "datum": "2026-01-01"}
 
 
-# Een back-up is een zip (zie test_samen.py), en weggaan verhuist je eigen gegevens
-OVERSLAAN = {"/backup", "/household/leave"}
+# Een back-up is een zip (zie test_samen.py), weggaan verhuist je eigen gegevens, en een widget heeft een eigen
+# code (zie test_widget.py)
+OVERSLAAN = {"/backup", "/household/leave", "/widget/onderhoud"}
 
 
 def klop_overal_aan(client, main_app, proef: set[str], verboden) -> None:
