@@ -191,6 +191,16 @@ Het icoon en het manifest staan achter Cloudflare Access; de app vraagt ze op me
 (`crossorigin="use-credentials"` in `index.html`). Verloopt je Access-sessie, dan vraagt de app
 gewoon opnieuw om de code uit je mail; de meldingen blijven intussen doorkomen.
 
+### 7c. Widget op je iPhone
+Een webapp kan geen widget maken, de gratis app **Scriptable** wel. **Instellingen → Widget maken** geeft een
+script met de stappen erbij. Je hoeft niets in te stellen in Cloudflare of Google.
+
+Een widget komt niet langs de inlogpagina. Hij praat daarom rechtstreeks met Cloud Run, met een eigen code
+(`backend/kern/widget.py`). Die code opent alleen `GET /widget/onderhoud`: de namen van je taken en apparaten en
+wanneer ze moeten. Eén code per persoon; een nieuwe maakt de vorige ongeldig, en intrekken kan bij Instellingen.
+Haal je iemand uit de policy van Cloudflare Access, dan blijft de widget van die persoon werken tot die hem intrekt
+of het veld `widget` in de verzameling `users` weg is.
+
 ## 8. Handleidingen laten lezen door Claude (optioneel)
 De app kan een handleiding (PDF) bewaren en tonen; dat werkt zonder extra instellingen.
 Voor **Onderhoud voorstellen** (Claude haalt onderhoud, merk, model en specificaties uit de PDF)

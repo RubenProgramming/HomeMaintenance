@@ -7,7 +7,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from kern import backup_route, huishouden_route, meldingen, personen, wie
+from kern import backup_route, huishouden_route, meldingen, personen, widget, wie
 from kern.huishouden import VELD, als
 from kern.opstarten import zet_klaar
 from modules import MODULES
@@ -30,6 +30,13 @@ ZONDER_PERSOON = {"/push/dagelijks", "/docs", "/openapi.json"}
 
 @app.middleware("http")
 async def controleer_sleutel(request: Request, call_next):
+    if request.url.path in widget.OPEN_MET_CODE and request.method == "GET":
+        # Een widget komt niet langs Cloudflare en heeft de sleutel dus niet, maar wel een eigen code
+        persoon = await run_in_threadpool(widget.wie_heeft, request.headers.get("Authorization"))
+        if not persoon:
+            return JSONResponse(status_code=401, content={"detail": "Deze widget is niet meer gekoppeld"})
+        with als(persoon[VELD], persoon["_id"]):
+            return await call_next(request)
     vrij = request.url.path == "/" or request.method == "OPTIONS"  # "/" = health check
     if APP_SLEUTEL and not vrij:
         meegestuurd = request.headers.get("X-App-Sleutel", "")
@@ -60,7 +67,7 @@ app.add_middleware(
 def root():
     return {"status": "ok"}
 
-for kern in (meldingen, backup_route, huishouden_route, personen):
+for kern in (meldingen, backup_route, huishouden_route, personen, widget):
     app.include_router(kern.router)
 for module in MODULES:
     for router in module.routers:

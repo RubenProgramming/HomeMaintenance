@@ -1,0 +1,75 @@
+// Een namaak-Scriptable voor de test: onthoudt wat er in de widget komt, zodat we het script echt kunnen draaien.
+// Alleen wat hier staat bestaat; gebruikt het script iets anders, dan gaat de test stuk.
+
+class Vak {
+  constructor(soort) {
+    this.soort = soort
+    this.delen = []
+  }
+  addText(tekst) {
+    if (typeof tekst !== 'string') throw new Error('addText wil tekst') // zo doet Scriptable het ook
+    return this.erbij({ soort: 'tekst', tekst, centerAlignText() { this.midden = true } })
+  }
+  addStack() { return this.erbij(new Vak('stack')) }
+  addSpacer(lengte) { return this.erbij({ soort: 'ruimte', lengte }) }
+  erbij(deel) {
+    this.delen.push(deel)
+    return deel
+  }
+  setPadding(...rand) { this.rand = rand }
+  layoutVertically() { this.verticaal = true }
+  centerAlignContent() { this.midden = true }
+}
+
+const font = (gewicht, rond) => (maat) => ({ gewicht, maat, rond })
+
+// antwoord: { status, taken } of 'geen verbinding'. schijf: Map die tussen twee keer draaien blijft bestaan.
+export async function draai(script, { formaat = 'medium', antwoord, schijf = new Map() }) {
+  const uit = { verzoeken: [], schijf }
+  class Color {
+    constructor(hex) { this.licht = this.donker = hex }
+    static dynamic(licht, donker) { return { licht: licht.licht, donker: donker.donker } }
+  }
+  class Request {
+    constructor(adres) {
+      this.adres = adres
+      uit.verzoeken.push(this)
+    }
+    async loadJSON() {
+      if (antwoord === 'geen verbinding') throw new Error('offline')
+      this.response = { statusCode: antwoord.status }
+      return antwoord.taken
+    }
+  }
+  const omgeving = {
+    Color,
+    Request,
+    ListWidget: class extends Vak {
+      constructor() { super('widget') }
+      async presentMedium() { uit.widget = this }
+    },
+    Size: class { constructor(breed, hoog) { Object.assign(this, { breed, hoog }) } },
+    Font: {
+      systemFont: font(400), mediumSystemFont: font(500), semiboldSystemFont: font(600), boldSystemFont: font(700),
+      boldRoundedSystemFont: font(700, true),
+    },
+    FileManager: {
+      local: () => ({
+        documentsDirectory: () => '/documenten',
+        joinPath: (a, b) => `${a}/${b}`,
+        fileExists: (pad) => schijf.has(pad),
+        remove: (pad) => schijf.delete(pad),
+        writeString: (pad, tekst) => schijf.set(pad, tekst),
+        readString: (pad) => schijf.get(pad),
+      }),
+    },
+    config: { widgetFamily: formaat, runsInWidget: formaat !== null },
+    Script: { setWidget: (widget) => { uit.widget = widget }, complete: () => { uit.klaar = true } },
+  }
+  const AsyncFunction = (async () => {}).constructor
+  await new AsyncFunction(...Object.keys(omgeving), script)(...Object.values(omgeving))
+  return uit
+}
+
+// Alle tekst in de widget, van boven naar beneden
+export const teksten = (vak) => vak.delen.flatMap((deel) => (deel.delen ? teksten(deel) : deel.soort === 'tekst' ? [deel.tekst] : []))
