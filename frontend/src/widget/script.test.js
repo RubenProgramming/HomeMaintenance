@@ -135,18 +135,21 @@ const AFDRUK = { size: { width: 1170, height: 2532 } }
 const doorzichtig = (formaat, plek) => [[null, 'Doorzichtige achtergrond'], [null, 'Kies schermafdruk'], [null, formaat], [null, plek]]
 
 test.each([
-  ['large', 'Groot', 'Bovenaan', [1014, 1062], [-78, -231]],
-  ['large', 'Groot', 'Onderaan', [1014, 1062], [-78, -819]],
-  ['medium', 'Middel', 'Onderaan', [1014, 474], [-78, -1407]],
-  ['small', 'Klein', 'Rechtsonder', [474, 474], [-618, -1407]],
+  ['large', 'Groot', 'Bovenaan', [1024, 1073], [-73, -201]],
+  ['large', 'Groot', 'Onderaan', [1024, 1073], [-73, -789]],
+  ['medium', 'Middel', 'Onderaan', [1024, 485], [-73, -1377]],
+  ['small', 'Klein', 'Rechtsonder', [485, 485], [-612, -1377]],
 ])('doorzichtig %s: %s, %s', async (formaat, naam, plek, [width, height], [x, y]) => {
   const { schijf, vensters } = await draai(SCRIPT, { formaat: null, server: huis(), foto: AFDRUK, invoer: doorzichtig(naam, plek) })
   expect(vensters.at(-1).titel).toBe('Klaar')
   const { widget } = await draai(SCRIPT, { formaat, server: huis(), schijf })
-  expect(widget.backgroundImage).toMatchObject({ size: { width, height }, scherp: false, uit: { beeld: AFDRUK, punt: { x, y } } })
+  expect([...schijf.values()].find((v) => v.uit).size).toEqual({ width, height })
+  expect(widget.backgroundImage).toMatchObject({ scherp: false, uit: { beeld: AFDRUK, punt: { x, y } } })
   expect(widget.delen).toHaveLength(1)
-  expect(widget.delen[0]).toMatchObject({ size: { width: width / 3, height: height / 3 }, backgroundColor: { licht: '#fbf7f0/0.6', donker: '#251d18/0.6' } })
+  expect(widget.delen[0]).toMatchObject({ size: { width: width / 3 + 12, height: height / 3 + 12 }, rand: [20, 20, 18, 20], backgroundColor: { licht: '#fbf7f0/0.6', donker: '#251d18/0.6' } })
   expect(teksten(widget)).toEqual(await alles({ formaat }))
+  // Op een onbekend scherm blijft hij gewoon
+  expect((await draai(SCRIPT, { formaat, server: huis(), schijf, schermhoogte: 1334 })).widget.backgroundImage).toBeUndefined()
   // Een ander formaat blijft gewoon, en terugzetten kan
   expect((await draai(SCRIPT, { formaat: formaat === 'small' ? 'large' : 'small', server: huis(), schijf })).widget.backgroundImage).toBeUndefined()
   const terug = await draai(SCRIPT, { formaat: null, server: huis(), schijf, invoer: [[null, 'Gewone achtergrond']] })
