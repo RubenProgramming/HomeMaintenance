@@ -110,8 +110,11 @@ test('toevoegen mislukt: zeg waarom en houd vast wat je typte', async () => {
   expect(zonder.vensters[1].uitleg).toMatch(/Geen verbinding/)
 })
 
-test('via Opdrachten: bewaart de taak en antwoordt met tekst, zonder iets te openen', async () => {
-  const uit = await draai(SCRIPT, { formaat: null, server: huis(), opdracht: ' Melk\nen brood ' })
+test.each([
+  ['parameter', { opdracht: ' Melk\nen brood ' }],
+  ['tekst', { opdrachtTeksten: [' Melk\nen brood '] }],
+])('via Opdrachten, als %s: bewaart de taak en antwoordt met tekst, zonder iets te openen', async (_, invoer) => {
+  const uit = await draai(SCRIPT, { formaat: null, server: huis(), ...invoer })
   expect(uit.verzoeken.map((v) => [v.method, v.body])).toEqual([['POST', '{"title":"Melk en brood"}']])
   expect(uit).toMatchObject({ antwoord: 'Toegevoegd: Melk en brood', vensters: [], klaar: true })
   expect(uit.widget).toBeUndefined()

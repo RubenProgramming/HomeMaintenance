@@ -300,8 +300,8 @@ async function voegToe() {
   }
 }
 
-// Vanuit de app Opdrachten: die vraagt de taak zelf, in een veldje over je beginscherm, en geeft hem hier door als
-// parameter. Scriptable blijft dan dicht, dus hier niets laten zien: de tekst gaat terug naar de opdracht.
+// Vanuit de app Opdrachten: die vraagt de taak zelf, in een veldje over je beginscherm, en geeft hem hier door. Het ene
+// blok van Scriptable doet dat als parameter, het andere als tekst (Input Type: Text). Scriptable blijft dan dicht, dus hier niets laten zien: de tekst gaat terug naar de opdracht.
 async function voegToeViaOpdracht(parameter) {
   const taak = String(parameter).replace(/\s+/g, ' ').trim()
   if (!taak) return 'Niets toegevoegd: er stond geen taak.'
@@ -336,6 +336,7 @@ async function toon() {
   else await widget.presentLarge()
 }
 
-if (args.shortcutParameter != null) Script.setShortcutOutput(await voegToeViaOpdracht(args.shortcutParameter))
+const uitOpdracht = args.shortcutParameter ?? args.plainTexts?.[0]
+if (uitOpdracht != null) Script.setShortcutOutput(await voegToeViaOpdracht(uitOpdracht))
 else await toon()
 Script.complete()

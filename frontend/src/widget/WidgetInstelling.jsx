@@ -128,11 +128,15 @@ function KnopSheet({ onSluit }) {
         <li>Open Opdrachten, maak een nieuwe opdracht en noem hem <strong>Nieuwe taak</strong>.</li>
         <li>Voeg <strong>Vraag om invoer</strong> toe. Kies tekst, met als vraag <strong>Wat moet er gebeuren?</strong></li>
         <li>
-          Voeg <strong>Run Script</strong> van Scriptable toe. Kies het script <strong>Mijn huis</strong>, zet bij Parameter
-          de invoer van de vorige stap, en laat <strong>Run In App</strong> uit.
+          Zoek op <strong>Scriptable</strong> en voeg het blok toe dat een bewaard script uitvoert (<strong>Run saved
+          script</strong>). Kies je widgetscript en klap het blok open met het pijltje.
         </li>
-        <li>Voeg <strong>Toon melding</strong> toe, met daarin het resultaat van Run Script. Zo zie je of het gelukt is.</li>
-        <li>Tik bovenaan op de naam, kies <strong>Zet op beginscherm</strong>, tik op het icoon en kies de foto van stap 1.</li>
+        <li>
+          Kies bij Input Type <strong>Text</strong> en zet in het veld eronder het antwoord op je vraag. Zet <strong>Toon
+          bij uitvoeren</strong> en <strong>Open bij uitvoeren</strong> uit.
+        </li>
+        <li>Voeg <strong>Toon melding</strong> toe, met daarin <strong>Script Result</strong>. Zo zie je of het gelukt is.</li>
+        <li>Tik onderaan op de i, kies <strong>Zet op beginscherm</strong>, tik op het icoon en kies de foto van stap 1.</li>
       </ol>
       <p className="widget__let-op">
         De eerste keer vraagt je iPhone om toestemming. Lukt het toevoegen niet, maak dan een nieuw script en vervang het
