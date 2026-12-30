@@ -104,7 +104,7 @@ export const updatePersoon = (id, persoon) => verzoek(`/people/${id}`, { methode
 export const deletePersoon = (id) => verzoek(`/people/${id}`, { methode: 'DELETE' })
 
 // Iets van je geld delen met je huishouden, of weer voor jezelf houden (alleen wat van jou is).
-// soort: 'contracts', 'accounts', 'jobs' of 'businesses'
+// soort: 'contracts', 'accounts', 'jobs', 'businesses' of 'lists'
 export const zetGedeeld = (soort, id, gedeeld) =>
   verzoek(`/${soort}/${id}/shared`, { methode: 'PUT', body: { shared: gedeeld } })
 

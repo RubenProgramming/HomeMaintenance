@@ -144,6 +144,8 @@ def vul(client) -> None:
     post("/people", json={"name": "GEHEIM kind", "kind": "child", "birthDate": "2020-05-01T00:00:00Z"})
     assert client.patch("/situation", json={"relation": "married", "partnerIncome": 777}).status_code == 200
     assert client.put("/benefits/2026/zorgtoeslag", json={"status": "done", "received": 777}).status_code == 200
+    lijst = post("/lists", json={"name": "GEHEIM lijst"})["_id"]
+    post(f"/lists/{lijst}/items", json={"title": "GEHEIM taak"})
     client.get("/wealth")
     client.get("/tax/items?year=2026")
 
@@ -243,7 +245,7 @@ def test_huisgenoot_komt_niet_bij_je_geld(app):
 
 
 GELD = {"contracts", "labels contract_category eigen", "accounts", "jobs", "businesses", "tax_items", "files  eigen",
-        "documenten.files", "push_abonnementen", "benefits", "insights", "situations"}
+        "documenten.files", "push_abonnementen", "benefits", "insights", "situations", "todo_lists"}
 
 
 def test_b_komt_nergens_bij(app):

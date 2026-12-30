@@ -87,6 +87,7 @@ def woont_alleen(monkeypatch) -> None:
     from modules.inkomen import zzp
     from modules.lasten import rekeningen
     from modules.lasten import route as lasten
+    from modules.lijstjes import regels as lijstjes
     from modules.vermogen import regels, route
 
     alleen = {
@@ -95,7 +96,7 @@ def woont_alleen(monkeypatch) -> None:
         "tel_zichtbaar": lambda col, zoek: col.count_documents(zoek),
         "los_in_huis": lambda col, zoek, wijziging: col.update_many(zoek, wijziging),
     }
-    for module in (inkomen, zzp, lasten, rekeningen, regels, route):
+    for module in (inkomen, zzp, lasten, rekeningen, lijstjes, regels, route):
         for naam, functie in alleen.items():
             if hasattr(module, naam):
                 monkeypatch.setattr(module, naam, functie)
