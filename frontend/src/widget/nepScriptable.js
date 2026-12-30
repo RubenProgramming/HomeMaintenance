@@ -25,7 +25,8 @@ const font = (gewicht, rond) => (maat) => ({ gewicht, maat, rond })
 
 // server(adres, verzoek) → { status, json }, of een fout als er geen verbinding is. schijf: Map die tussen twee keer
 // draaien blijft bestaan. formaat null = in Scriptable zelf. invoer: wat je in elk venster typt en kiest ([tekst, knop]).
-export async function draai(script, { formaat = 'large', server, schijf = new Map(), parameters = {}, invoer = [] }) {
+// opdracht: wat de app Opdrachten als parameter meegeeft.
+export async function draai(script, { formaat = 'large', server, schijf = new Map(), parameters = {}, invoer = [], opdracht = null }) {
   const uit = { verzoeken: [], schijf, vensters: [] }
   class Color {
     constructor(hex) { this.licht = this.donker = hex }
@@ -60,7 +61,7 @@ export async function draai(script, { formaat = 'large', server, schijf = new Ma
   }
   const omgeving = {
     Alert,
-    args: { queryParameters: parameters },
+    args: { queryParameters: parameters, shortcutParameter: opdracht },
     Color,
     Request,
     ListWidget: class extends Vak {
@@ -83,7 +84,7 @@ export async function draai(script, { formaat = 'large', server, schijf = new Ma
       }),
     },
     config: { widgetFamily: formaat, runsInWidget: formaat !== null },
-    Script: { name: () => 'Mijn huis', setWidget: (widget) => { uit.widget = widget }, complete: () => { uit.klaar = true } },
+    Script: { name: () => 'Mijn huis', setWidget: (widget) => { uit.widget = widget }, setShortcutOutput: (tekst) => { uit.antwoord = tekst }, complete: () => { uit.klaar = true } },
   }
   const AsyncFunction = (async () => {}).constructor
   await new AsyncFunction(...Object.keys(omgeving), script)(...Object.values(omgeving))

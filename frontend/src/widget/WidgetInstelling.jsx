@@ -15,6 +15,7 @@ function WidgetInstelling({ toon }) {
   const { data, fout, herlaad } = useApi(getWidget, null, { bewaar: 'widget' })
   const [bezig, setBezig] = useState(false)
   const [script, setScript] = useState(null)
+  const [knopUitleg, setKnopUitleg] = useState(false)
 
   async function doe(actie) {
     setBezig(true)
@@ -53,11 +54,15 @@ function WidgetInstelling({ toon }) {
         <button type="button" className="btn" disabled={bezig} onClick={maak}>
           {data.createdAt ? 'Nieuw script maken' : 'Widget maken'}
         </button>
+        {data.createdAt && data.rights.includes('lijstjes') && (
+          <button type="button" className="btn" onClick={() => setKnopUitleg(true)}>Knop voor nieuwe taak</button>
+        )}
         {data.createdAt && (
           <button type="button" className="btn btn--weg" disabled={bezig} onClick={trekIn}>Intrekken</button>
         )}
       </div>
       {script && <ScriptSheet script={script} toon={toon} onSluit={() => setScript(null)} />}
+      {knopUitleg && <KnopSheet onSluit={() => setKnopUitleg(false)} />}
     </div>
   )
 }
@@ -96,6 +101,42 @@ function ScriptSheet({ script, toon, onSluit }) {
       <p className="widget__let-op">
         In het script staat een code. Wie die heeft, kan je onderhoudstaken en je algemene lijst lezen en er taken bij
         zetten, en verder niets. Deel het dus niet. Je ziet de code alleen nu.
+      </p>
+    </Sheet>
+  )
+}
+
+// Een widget kan geen invoerveld tonen, de app Opdrachten van Apple wel: over je beginscherm, zonder een app te openen.
+// Hoe dat veld eruitziet bepaalt iOS. Een opdracht is niet als bestand mee te geven, dus je maakt hem zelf.
+function KnopSheet({ onSluit }) {
+  return (
+    <Sheet
+      titel="Knop voor nieuwe taak"
+      onSluit={onSluit}
+      focusVeld={false}
+      voet={({ sluit }) => <button type="button" className="btn btn--primair" onClick={sluit}>Klaar</button>}
+    >
+      <p className="widget__inleiding">
+        Tik op de knop, typ je taak in het veldje over je beginscherm en hij staat op je algemene lijst. Je maakt hem één
+        keer in de app Opdrachten van Apple. De widget moet al werken.
+      </p>
+      <ol className="widget__stappen">
+        <li>
+          Houd dit icoon ingedrukt en bewaar het in Foto&apos;s.
+          <img className="widget__icoon" src="/icons/nieuwe-taak.png" alt="Icoon: huis met een plus" width="72" height="72" />
+        </li>
+        <li>Open Opdrachten, maak een nieuwe opdracht en noem hem <strong>Nieuwe taak</strong>.</li>
+        <li>Voeg <strong>Vraag om invoer</strong> toe. Kies tekst, met als vraag <strong>Wat moet er gebeuren?</strong></li>
+        <li>
+          Voeg <strong>Run Script</strong> van Scriptable toe. Kies het script <strong>Mijn huis</strong>, zet bij Parameter
+          de invoer van de vorige stap, en laat <strong>Run In App</strong> uit.
+        </li>
+        <li>Voeg <strong>Toon melding</strong> toe, met daarin het resultaat van Run Script. Zo zie je of het gelukt is.</li>
+        <li>Tik bovenaan op de naam, kies <strong>Zet op beginscherm</strong>, tik op het icoon en kies de foto van stap 1.</li>
+      </ol>
+      <p className="widget__let-op">
+        De eerste keer vraagt je iPhone om toestemming. Lukt het toevoegen niet, maak dan een nieuw script en vervang het
+        oude in Scriptable. Met Siri werkt het ook: zeg de naam van de opdracht.
       </p>
     </Sheet>
   )

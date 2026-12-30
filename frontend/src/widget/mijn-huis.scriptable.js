@@ -300,28 +300,42 @@ async function voegToe() {
   }
 }
 
-// ---------- Tonen ----------
-
-if (!config.runsInWidget && args.queryParameters.actie === 'toevoegen') await voegToe()
-
-const formaat = config.widgetFamily ?? 'large' // in Scriptable zelf: een voorbeeld, en na toevoegen de nieuwe stand
-const { taken = [], lijst = { name: 'Algemeen', items: [] }, oud, fout } = await haalAlles()
-const metDagen = taken.map((taak) => ({ ...taak, dagen: dagenTot(taak.due) }))
-const stand = {
-  naam: lijst.name,
-  todos: opVolgorde(lijst),
-  open: metDagen.filter((taak) => taak.dagen <= DAGEN_VOORUIT),
-  volgende: metDagen.find((taak) => taak.dagen > DAGEN_VOORUIT),
-  oud,
-  fout,
+// Vanuit de app Opdrachten: die vraagt de taak zelf, in een veldje over je beginscherm, en geeft hem hier door als
+// parameter. Scriptable blijft dan dicht, dus hier niets laten zien: de tekst gaat terug naar de opdracht.
+async function voegToeViaOpdracht(parameter) {
+  const taak = String(parameter).replace(/\s+/g, ' ').trim()
+  if (!taak) return 'Niets toegevoegd: er stond geen taak.'
+  const fout = await bewaar(taak)
+  return fout ? `Niet toegevoegd: ${taak}. ${fout}` : `Toegevoegd: ${taak}`
 }
 
-const widget = new ListWidget()
-widget.url = APP
-widget.refreshAfterDate = new Date(Date.now() + VERVERS_NA * 60 * 1000)
-if (formaat.startsWith('accessory')) toegangsscherm(widget, stand, formaat)
-else beginscherm(widget, stand, formaat)
+// ---------- Tonen ----------
 
-if (config.runsInWidget) Script.setWidget(widget)
-else await widget.presentLarge()
+async function toon() {
+  if (!config.runsInWidget && args.queryParameters.actie === 'toevoegen') await voegToe()
+
+  const formaat = config.widgetFamily ?? 'large' // in Scriptable zelf: een voorbeeld, en na toevoegen de nieuwe stand
+  const { taken = [], lijst = { name: 'Algemeen', items: [] }, oud, fout } = await haalAlles()
+  const metDagen = taken.map((taak) => ({ ...taak, dagen: dagenTot(taak.due) }))
+  const stand = {
+    naam: lijst.name,
+    todos: opVolgorde(lijst),
+    open: metDagen.filter((taak) => taak.dagen <= DAGEN_VOORUIT),
+    volgende: metDagen.find((taak) => taak.dagen > DAGEN_VOORUIT),
+    oud,
+    fout,
+  }
+
+  const widget = new ListWidget()
+  widget.url = APP
+  widget.refreshAfterDate = new Date(Date.now() + VERVERS_NA * 60 * 1000)
+  if (formaat.startsWith('accessory')) toegangsscherm(widget, stand, formaat)
+  else beginscherm(widget, stand, formaat)
+
+  if (config.runsInWidget) Script.setWidget(widget)
+  else await widget.presentLarge()
+}
+
+if (args.shortcutParameter != null) Script.setShortcutOutput(await voegToeViaOpdracht(args.shortcutParameter))
+else await toon()
 Script.complete()
