@@ -1,8 +1,11 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from kern.modellen import Persoonlijk, pyObjectId
+
+Sortering = Literal["newest", "oldest", "alphabet"]
 
 
 class LijstWrite(BaseModel):
@@ -12,6 +15,13 @@ class LijstWrite(BaseModel):
 
 class LijstNieuw(LijstWrite):
     shared: bool = False  # meteen delen met je huishouden
+
+
+class LijstUpdate(BaseModel):
+    """Alleen wat je meestuurt verandert."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(default=None, min_length=1, max_length=60)
+    sort: Sortering = None
 
 
 class StapWrite(BaseModel):
@@ -63,4 +73,5 @@ class Lijst(Persoonlijk):
     id: pyObjectId = Field(alias="_id")
     name: str
     main: bool = False  # de algemene lijst van de eigenaar
+    sort: Sortering = "newest"  # de app sorteert zelf; items staat altijd op volgorde van toevoegen
     items: list[Taak]

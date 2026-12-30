@@ -17,7 +17,7 @@ import VerwijderSheet from '../../ui/VerwijderSheet'
 import { vanWie } from '../../utils/huishouden'
 import { deleteLijst, getLijsten, wisAfgerond } from './api'
 import { LijstSheet, TaakSheet } from './Formulieren'
-import { aantalOpen, afgerond, isNu, openTaken, samenvatting } from './regels'
+import { aantalOpen, afgerond, isNu, openTaken, samenvatting, SORTERINGEN } from './regels'
 import TaakRij from './TaakRij'
 import { useTaken } from './useTaken'
 import './Lijstjes.css'
@@ -51,6 +51,22 @@ function SnelToevoegen({ lijst, onToevoegen }) {
       <input className="invoer" value={tekst} onChange={(e) => setTekst(e.target.value)} maxLength={200} placeholder="Taak toevoegen" aria-label={`Taak toevoegen aan ${lijst.name}`} autoComplete="off" enterKeyHint="done" />
       <button type="submit" className="btn btn--primair btn--icoon" aria-label="Toevoegen" title="Toevoegen"><PlusIcon aria-hidden /></button>
     </form>
+  )
+}
+
+// Volgorde kiezen, pas als er iets te sorteren valt. Het lijstje onthoudt de keuze.
+function Sorteren({ lijst, taken, acties }) {
+  const [keuze, setKeuze] = useState(null) // meteen laten zien, ook als het bewaren nog loopt
+  if (taken.length < 2) return null
+  async function kies(sort) {
+    setKeuze(sort)
+    await acties.sorteren(lijst, sort)
+    setKeuze(null)
+  }
+  return (
+    <select className="invoer lijstje__sorteren" value={keuze ?? lijst.sort} onChange={(e) => kies(e.target.value)} aria-label={`${lijst.name} sorteren`}>
+      {Object.entries(SORTERINGEN).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+    </select>
   )
 }
 
@@ -118,7 +134,10 @@ function Lijstjes() {
         <div className="kolommen__hoofd">
           {algemeen && (
             <section aria-labelledby="kop-algemeen">
-              <h2 id="kop-algemeen" className="lijstje__kop"><Link to={`/lijstjes/${algemeen._id}`}>{algemeen.name}</Link><VanWie ding={algemeen} /></h2>
+              <div className="lijstje__regel">
+                <h2 id="kop-algemeen" className="lijstje__kop"><Link to={`/lijstjes/${algemeen._id}`}>{algemeen.name}</Link><VanWie ding={algemeen} /></h2>
+                <Sorteren lijst={algemeen} taken={taken} acties={acties} />
+              </div>
               <SnelToevoegen lijst={algemeen} onToevoegen={acties.toevoegen} />
               {taken.length > 0 && <Taken lijst={algemeen} taken={taken.slice(0, EERSTE)} acties={acties} onOpen={setOpen} />}
               {(taken.length > EERSTE || klaar > 0) && (
@@ -224,6 +243,7 @@ function Lijstje({ lijst, lijsten, terug, herlaad }) {
 
       <div className="lijstje">
         <SnelToevoegen lijst={lijst} onToevoegen={acties.toevoegen} />
+        <Sorteren lijst={lijst} taken={taken} acties={acties} />
         {taken.length > 0 && <Taken lijst={lijst} taken={taken} acties={acties} onOpen={setOpen} />}
         {klaar.length > 0 && (
           <div className="lijstje__klaar">

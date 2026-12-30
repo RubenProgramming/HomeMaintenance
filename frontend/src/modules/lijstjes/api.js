@@ -1,12 +1,13 @@
 // Aanroepen naar backend/modules/lijstjes. Delen gaat via zetGedeeld('lists', …) in api.js.
 import { verzoek } from '../../api'
 
-// [{ _id, name, main, ownerId, shared, items: [{ id, title, dueDate, notes, doneAt, steps: [{ id, title, done }] }] }]
+// [{ _id, name, main, sort, ownerId, shared, items: [{ id, title, dueDate, notes, doneAt, steps: [{ id, title, done }] }] }]
 // main: de algemene lijst. Elke wijziging van een taak geeft de hele lijst terug.
 export const getLijsten = () => verzoek('/lists')
 // lijst: { name, shared? }
 export const createLijst = (lijst) => verzoek('/lists', { methode: 'POST', body: lijst })
-export const updateLijst = (id, naam) => verzoek(`/lists/${id}`, { methode: 'PATCH', body: { name: naam } })
+// wijziging: { name } en/of { sort }
+export const updateLijst = (id, wijziging) => verzoek(`/lists/${id}`, { methode: 'PATCH', body: wijziging })
 export const deleteLijst = (id) => verzoek(`/lists/${id}`, { methode: 'DELETE' })
 export const wisAfgerond = (id) => verzoek(`/lists/${id}/done`, { methode: 'DELETE' })
 

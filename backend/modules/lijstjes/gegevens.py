@@ -13,6 +13,7 @@ TODO_LISTS_SCHEMA = {
             "name": {"bsonType": "string", "minLength": 1},
             "main": {"bsonType": "bool"},  # de algemene lijst: iedereen heeft er één, en die blijft
             "order": {"bsonType": ["int", "long"]},
+            "sort": {"enum": ["newest", "oldest", "alphabet"]},  # niet ingevuld = newest
             "items": {
                 "bsonType": "array",
                 "items": {

@@ -16,6 +16,12 @@
 .stappen__klaar .stappen__titel { color: var(--kl-tekst-zwak); text-decoration: line-through; }
 .stappen__nieuw { margin: 0; }
 
+/* Rustig: tekst met een pijltje, zonder rand */
+.lijstje__regel { display: flex; align-items: center; margin-bottom: var(--r-3); }
+.lijstje__regel .lijstje__kop { margin-bottom: 0; }
+.invoer.lijstje__sorteren { display: block; width: auto; margin-left: auto; padding-left: var(--r-2); border-color: transparent; background-color: transparent; color: var(--kl-tekst-gedempt); font-weight: var(--gewicht-medium); }
+.lijstje > .lijstje__sorteren { margin-bottom: var(--r-1); }
+
 .lijstje__meer { display: inline-flex; align-items: center; min-height: var(--tikdoel); margin-left: var(--r-1); font-size: var(--tekst-sm); font-weight: var(--gewicht-vet); }
 .lijstje__maak { margin-top: var(--r-3); }
 .lijstje__klaar { margin-top: var(--tussen-delen); }

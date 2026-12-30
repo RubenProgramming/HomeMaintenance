@@ -29,3 +29,10 @@ test('stappen', () => {
   expect(stappenKlaar({ steps: [{ done: true }] })).toBe('1 van 1 stap')
   expect(stappenKlaar({ steps: [{ done: true }, { done: false }, { done: false }] })).toBe('1 van 3 stappen')
 })
+
+test('sorteren, met vandaag en te laat altijd bovenaan', () => {
+  const l = lijst({ title: 'zaal' }, { title: 'Émile bellen' }, { title: 'taak 10' }, { title: 'Taak 2' }, { title: 'vandaag', dueDate: over(0) })
+  expect(titels(openTaken({ ...l, sort: 'alphabet' }))).toEqual(['vandaag', 'Émile bellen', 'Taak 2', 'taak 10', 'zaal'])
+  expect(titels(openTaken({ ...l, sort: 'oldest' }))).toEqual(['vandaag', 'zaal', 'Émile bellen', 'taak 10', 'Taak 2'])
+  expect(titels(l.items)[0]).toBe('zaal') // de lijst zelf verandert niet
+})
