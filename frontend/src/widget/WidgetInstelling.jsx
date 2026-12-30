@@ -95,9 +95,12 @@ function ScriptSheet({ script, toon, onSluit }) {
         <li>Installeer de gratis app <a href={SCRIPTABLE} target="_blank" rel="noreferrer">Scriptable</a>.</li>
         <li>Kopieer hieronder het script.</li>
         <li>Open Scriptable, tik op <strong>+</strong> en plak het script. Tik bovenaan op de naam en noem het <strong>Mijn huis</strong>. Had je het al, vervang dan alles in dat script.</li>
-        <li>Tik op afspelen. Je ziet dan een voorbeeld met je eigen taken.</li>
+        <li>Tik op afspelen en kies <strong>Voorbeeld bekijken</strong>. Je ziet dan je eigen taken.</li>
         <li>Houd je beginscherm ingedrukt, voeg een widget van Scriptable toe (groot toont het meest), tik erop en kies bij Script <strong>Mijn huis</strong>.</li>
       </ol>
+      <p className="widget__let-op">
+        Liever wat doorzichtig? Speel het script nog eens af en kies <strong>Doorzichtige achtergrond</strong>.
+      </p>
       <p className="widget__let-op">
         In het script staat een code. Wie die heeft, kan je onderhoudstaken en je algemene lijst lezen en er taken bij
         zetten, en verder niets. Deel het dus niet. Je ziet de code alleen nu.

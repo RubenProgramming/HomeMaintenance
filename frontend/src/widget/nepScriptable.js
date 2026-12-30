@@ -25,11 +25,12 @@ const font = (gewicht, rond) => (maat) => ({ gewicht, maat, rond })
 
 // server(adres, verzoek) → { status, json }, of een fout als er geen verbinding is. schijf: Map die tussen twee keer
 // draaien blijft bestaan. formaat null = in Scriptable zelf. invoer: wat je in elk venster typt en kiest ([tekst, knop]).
+// foto: { size } die je kiest uit Foto's.
 // opdracht en opdrachtTeksten: wat de app Opdrachten meegeeft, als parameter of als tekst.
-export async function draai(script, { formaat = 'large', server, schijf = new Map(), parameters = {}, invoer = [], opdracht = null, opdrachtTeksten = [] }) {
+export async function draai(script, { formaat = 'large', server, schijf = new Map(), parameters = {}, invoer = [], opdracht = null, opdrachtTeksten = [], foto = null }) {
   const uit = { verzoeken: [], schijf, vensters: [] }
   class Color {
-    constructor(hex) { this.licht = this.donker = hex }
+    constructor(hex, dekking = 1) { this.licht = this.donker = dekking === 1 ? hex : `${hex}/${dekking}` }
     static dynamic(licht, donker) { return { licht: licht.licht, donker: donker.donker } }
   }
   class Request {
@@ -52,14 +53,21 @@ export async function draai(script, { formaat = 'large', server, schijf = new Ma
     textFieldValue() { return this.tekst }
     async present() {
       uit.vensters.push({ titel: this.title, uitleg: this.message, tekst: this.tekst })
-      if (this.tekst === undefined) return -1 // alleen een melding
+      if (!this.knoppen.length) return -1 // alleen een melding
       if (!invoer.length) throw new Error('Onverwacht venster')
       const [tekst, knop] = invoer.shift()
       this.tekst = tekst ?? this.tekst
       return this.knoppen.indexOf(knop)
     }
   }
+  class DrawContext {
+    drawImageAtPoint(beeld, punt) { this.getekend = { beeld, punt } }
+    getImage() { return { size: this.size, uit: this.getekend, scherp: this.respectScreenScale } }
+  }
   const omgeving = {
+    DrawContext,
+    Photos: { fromLibrary: async () => foto ?? Promise.reject(new Error('geen foto')) },
+    Point: class { constructor(x, y) { Object.assign(this, { x, y }) } },
     Alert,
     args: { queryParameters: parameters, shortcutParameter: opdracht, plainTexts: opdrachtTeksten },
     Color,
@@ -68,7 +76,7 @@ export async function draai(script, { formaat = 'large', server, schijf = new Ma
       constructor() { super('widget') }
       async presentLarge() { uit.widget = this }
     },
-    Size: class { constructor(breed, hoog) { Object.assign(this, { breed, hoog }) } },
+    Size: class { constructor(width, height) { Object.assign(this, { width, height }) } },
     Font: {
       systemFont: font(400), mediumSystemFont: font(500), semiboldSystemFont: font(600), boldSystemFont: font(700),
       boldRoundedSystemFont: font(700, true),
@@ -81,6 +89,8 @@ export async function draai(script, { formaat = 'large', server, schijf = new Ma
         remove: (pad) => schijf.delete(pad),
         writeString: (pad, tekst) => schijf.set(pad, tekst),
         readString: (pad) => schijf.get(pad),
+        writeImage: (pad, beeld) => schijf.set(pad, beeld),
+        readImage: (pad) => schijf.get(pad),
       }),
     },
     config: { widgetFamily: formaat, runsInWidget: formaat !== null },

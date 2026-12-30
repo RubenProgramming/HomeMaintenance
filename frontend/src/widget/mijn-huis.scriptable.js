@@ -13,6 +13,7 @@ const VERVERS_NA = 60 // minuten; iOS bepaalt zelf het echte moment
 const kleur = (licht, donker) => Color.dynamic(new Color(licht), new Color(donker))
 const KLEUR = {
   vlak: kleur('#fbf7f0', '#251d18'),
+  waas: Color.dynamic(new Color('#fbf7f0', 0.6), new Color('#251d18', 0.6)), // over je achtergrondfoto; houdt de tekst leesbaar
   tekst: kleur('#2e2118', '#f4eee4'),
   zwak: kleur('#6f5b4a', '#b09d8a'),
   rood: kleur('#9b2c26', '#f29a8c'),
@@ -178,9 +179,26 @@ function onderhoudLijst(plek, { open, volgende }, hoeveel, metApparaat) {
   if (volgende) tekst(plek, `Hierna: ${volgende.title}, ${wanneer(volgende)}`, Font.systemFont(11), KLEUR.zwak, 2)
 }
 
-function beginscherm(widget, stand, formaat) {
+// Het vlak waar alles op komt. Met een doorzichtige achtergrond: je foto, met een waas in de kleur van de app eroverheen.
+function maakVlak(widget, formaat) {
   widget.backgroundColor = KLEUR.vlak
-  widget.setPadding(14, 14, 12, 14)
+  const foto = leesAchtergrond(formaat)
+  if (!foto) {
+    widget.setPadding(14, 14, 12, 14)
+    return widget
+  }
+  widget.backgroundImage = foto
+  widget.setPadding(0, 0, 0, 0)
+  const vlak = widget.addStack()
+  vlak.layoutVertically()
+  vlak.size = new Size(foto.size.width / 3, foto.size.height / 3) // 3 beeldpunten per punt op al deze iPhones
+  vlak.backgroundColor = KLEUR.waas
+  vlak.setPadding(14, 14, 12, 14)
+  return vlak
+}
+
+function beginscherm(scherm, stand, formaat) {
+  const widget = maakVlak(scherm, formaat)
   const { fout, oud, open } = stand
 
   if (fout) {
@@ -219,6 +237,94 @@ function beginscherm(widget, stand, formaat) {
     const dag = oud.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
     tekst(widget, `Geen verbinding, stand van ${dag}`, Font.systemFont(10), KLEUR.zwak)
   }
+}
+
+// ---------- Doorzichtige achtergrond ----------
+
+// Een widget van Scriptable kan niet echt doorzichtig zijn. Daarom knippen we uit een schermafdruk van je lege beginscherm
+// het stuk waar de widget staat. Maten in beeldpunten per schermhoogte, uit de scripts van mzeryck en ShawnSWu.
+const SCHERMEN = {
+  2532: { klein: 474, breed: 1014, hoog: 1062, links: 78, rechts: 618, boven: 231, midden: 819, onder: 1407 },
+  2556: { klein: 474, breed: 1017, hoog: 1062, links: 81, rechts: 624, boven: 240, midden: 828, onder: 1416 },
+  2622: { klein: 486, breed: 1032, hoog: 1098, links: 87, rechts: 633, boven: 261, midden: 872, onder: 1485 },
+  2796: { klein: 510, breed: 1092, hoog: 1146, links: 98, rechts: 681, boven: 252, midden: 888, onder: 1524 },
+  2868: { klein: 510, breed: 1092, hoog: 1146, links: 114, rechts: 696, boven: 276, midden: 912, onder: 1548 },
+}
+const FORMATEN = [
+  { naam: 'Groot', formaat: 'large', maat: ['breed', 'hoog'], plekken: { Bovenaan: ['links', 'boven'], Onderaan: ['links', 'midden'] } },
+  {
+    naam: 'Middel', formaat: 'medium', maat: ['breed', 'klein'],
+    plekken: { Bovenaan: ['links', 'boven'], 'In het midden': ['links', 'midden'], Onderaan: ['links', 'onder'] },
+  },
+  {
+    naam: 'Klein', formaat: 'small', maat: ['klein', 'klein'],
+    plekken: {
+      Linksboven: ['links', 'boven'], Rechtsboven: ['rechts', 'boven'], 'Links in het midden': ['links', 'midden'],
+      'Rechts in het midden': ['rechts', 'midden'], Linksonder: ['links', 'onder'], Rechtsonder: ['rechts', 'onder'],
+    },
+  },
+]
+
+function achtergrondPad(formaat) {
+  const bestanden = FileManager.local()
+  return bestanden.joinPath(bestanden.documentsDirectory(), `mijn-huis-achtergrond-${formaat}.png`)
+}
+
+function leesAchtergrond(formaat) {
+  const pad = achtergrondPad(formaat)
+  return FileManager.local().fileExists(pad) ? FileManager.local().readImage(pad) : null
+}
+
+// Geeft de gekozen knop terug, of null bij annuleren
+async function kies(titel, uitleg, knoppen) {
+  const vraag = new Alert()
+  vraag.title = titel
+  vraag.message = uitleg
+  for (const knop of knoppen) vraag.addAction(knop)
+  vraag.addCancelAction('Annuleren')
+  return knoppen[await vraag.present()] ?? null
+}
+
+async function maakDoorzichtig() {
+  const uitleg = 'Je hebt een schermafdruk nodig van een lege pagina van je beginscherm. Houd je beginscherm ingedrukt, veeg naar rechts door tot de lege pagina en maak daar de afdruk.'
+  if (!(await kies('Doorzichtige achtergrond', uitleg, ['Kies schermafdruk']))) return
+  let foto
+  try {
+    foto = await Photos.fromLibrary()
+  } catch {
+    return // geen foto gekozen
+  }
+  const scherm = SCHERMEN[foto.size.height]
+  if (!scherm) return meld('Dit lukt niet', 'Dit is geen schermafdruk, of deze iPhone ken ik nog niet.')
+  const naam = await kies('Hoe groot is je widget?', '', FORMATEN.map((f) => f.naam))
+  if (!naam) return
+  const { formaat, maat, plekken } = FORMATEN.find((f) => f.naam === naam)
+  const plek = await kies('Waar staat hij?', '', Object.keys(plekken))
+  if (!plek) return
+  const [breed, hoog] = maat.map((m) => scherm[m])
+  const [x, y] = plekken[plek].map((p) => scherm[p])
+  const doek = new DrawContext()
+  doek.size = new Size(breed, hoog)
+  doek.respectScreenScale = false
+  doek.drawImageAtPoint(foto, new Point(-x, -y))
+  FileManager.local().writeImage(achtergrondPad(formaat), doek.getImage())
+  await meld('Klaar', 'Je widget krijgt deze achtergrond zodra iOS hem ververst. Verplaats je hem of kies je een andere achtergrondfoto, doe dit dan opnieuw.')
+}
+
+function maakGewoon() {
+  for (const { formaat } of FORMATEN) {
+    if (leesAchtergrond(formaat)) FileManager.local().remove(achtergrondPad(formaat))
+  }
+}
+
+// Als je het script zelf afspeelt in Scriptable
+async function menu() {
+  const [voorbeeld, doorzichtig, gewoon] = ['Voorbeeld bekijken', 'Doorzichtige achtergrond', 'Gewone achtergrond']
+  const heeftFoto = FORMATEN.some(({ formaat }) => leesAchtergrond(formaat))
+  const keuze = await kies('Mijn huis', '', [voorbeeld, doorzichtig, ...(heeftFoto ? [gewoon] : [])])
+  if (keuze === doorzichtig) await maakDoorzichtig()
+  if (keuze === gewoon) maakGewoon()
+  return keuze === voorbeeld || keuze === gewoon
 }
 
 // ---------- Toegangsscherm (iOS kiest daar zelf de kleur) ----------
@@ -301,7 +407,8 @@ async function voegToe() {
 }
 
 // Vanuit de app Opdrachten: die vraagt de taak zelf, in een veldje over je beginscherm, en geeft hem hier door. Het ene
-// blok van Scriptable doet dat als parameter, het andere als tekst (Input Type: Text). Scriptable blijft dan dicht, dus hier niets laten zien: de tekst gaat terug naar de opdracht.
+// blok van Scriptable doet dat als parameter, het andere als tekst (Input Type: Text). Scriptable blijft dan dicht, dus
+// hier niets laten zien: de tekst gaat terug naar de opdracht.
 async function voegToeViaOpdracht(parameter) {
   const taak = String(parameter).replace(/\s+/g, ' ').trim()
   if (!taak) return 'Niets toegevoegd: er stond geen taak.'
@@ -312,7 +419,10 @@ async function voegToeViaOpdracht(parameter) {
 // ---------- Tonen ----------
 
 async function toon() {
-  if (!config.runsInWidget && args.queryParameters.actie === 'toevoegen') await voegToe()
+  if (!config.runsInWidget) {
+    if (args.queryParameters.actie === 'toevoegen') await voegToe()
+    else if (!(await menu())) return
+  }
 
   const formaat = config.widgetFamily ?? 'large' // in Scriptable zelf: een voorbeeld, en na toevoegen de nieuwe stand
   const { taken = [], lijst = { name: 'Algemeen', items: [] }, oud, fout } = await haalAlles()
